@@ -16,8 +16,8 @@
 | 2.1 | Preparación del entorno | **Completada** |
 | 2.2 | Arquitectura tecnológica | **Completada** |
 | 2.3 | Creación del repositorio | **Completada** |
-| 2.4 | Documentación inicial | **Implementada, pendiente de aprobación final** |
-| 2.5 | Inicialización del frontend | **Pendiente** |
+| 2.4 | Documentación inicial | **Aprobada y completada** |
+| 2.5 | Inicialización del frontend | **Aprobada y completada** |
 | 2.6 | Configuración de Supabase | **Pendiente** |
 | 2.7 | Modelo de datos y seguridad | **Pendiente** |
 | 2.8 | Validación técnica | **Pendiente** |
@@ -31,11 +31,11 @@
 
 ### Etapa 2.5 — Inicialización del frontend
 
-- Requiere aprobación final y autorización expresa de cierre de 2.4.
-- Usar Node.js 24.20.0, npm 11.19.0, `package-lock.json` versionado y `npm ci` según las decisiones aprobadas.
-- Inicializar únicamente React, TypeScript estricto, Vite, Tailwind CSS, React Router y ESLint según el alcance autorizado, con versiones estables y compatibles verificadas durante la instalación.
-- Crear la estructura modular base sin implementar funcionalidades de negocio.
-- El modelo lógico, la matriz RLS y los contratos RPC no bloquean esta inicialización estructural; se resolverán en sus etapas correspondientes.
+- Base React, TypeScript estricto, Vite, Tailwind CSS, React Router y ESLint inicializada.
+- `package-lock.json` generado y reproducibilidad comprobada mediante `npm ci`.
+- Estructura modular, inicio, vista informativa y ruta 404 implementados sin lógica de negocio.
+- Build, lint, tipos y respuesta HTTP local verificados automáticamente.
+- Revisión visual, responsive, accesibilidad y navegación interactiva completadas exitosamente según confirmación del propietario del proyecto.
 
 ### Etapas 2.6 a 2.8 — Plataforma y validación técnica
 
@@ -74,7 +74,7 @@ Los módulos pueden agruparse como indica el plan, pero la autorización concret
 
 ## Dependencias entre entregables
 
-- No iniciar 2.5 antes de la aprobación final de 2.4 y su autorización expresa.
+- No iniciar 2.6 sin autorización expresa; la etapa permanece pendiente.
 - Las decisiones de runtime, lockfile y base inicial ya están aprobadas; cualquier dependencia adicional se evaluará solo cuando sea necesaria.
 - El modelo lógico, la matriz RLS y los contratos RPC son dependencias de 2.7 y de la funcionalidad que los use, no de la estructura inicial del frontend en 2.5.
 - El motor de fidelización de la etapa 4 depende de contratos de transacción, idempotencia y concurrencia aprobados.

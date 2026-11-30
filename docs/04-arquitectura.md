@@ -2,7 +2,7 @@
 
 ## Estado y objetivos
 
-Arquitectura inicial implementada a nivel documental y pendiente de aprobación final dentro de la etapa 2.4. Prioriza entrega rápida del MVP, aislamiento multiempresa, consistencia transaccional y bajo costo operativo. No autoriza todavía la inicialización del frontend, Supabase ni dependencias.
+Arquitectura inicial aprobada. La estructura frontend de la etapa 2.5 fue validada manualmente, aprobada y completada. Supabase y las funcionalidades de negocio no están inicializados.
 
 ## Vista de contexto
 
@@ -28,21 +28,19 @@ No habrá microservicios ni backend independiente en .NET o Java durante el MVP.
 - Diseño mobile-first y responsive; PWA con operaciones transaccionales exclusivamente online.
 - React Hook Form, Zod, TanStack Query, Vitest y Playwright son propuestas pendientes de validación antes de instalarlas.
 
-Estructura objetivo conceptual, no creada todavía:
+Estructura frontend actual:
 
 ```text
 src/
-  app/              # composición, rutas y proveedores
-  features/         # módulos funcionales
-  shared/           # componentes y utilidades transversales
-  integrations/     # cliente y adaptadores de Supabase
-supabase/
-  migrations/       # evolución versionada
-  tests/            # pruebas pgTAP, si se aprueba
+  app/              # composición, layout y rutas
+  features/
+    home/           # pantalla inicial
+    about/          # información del proyecto
+    not-found/      # ruta 404
 docs/
 ```
 
-La estructura física definitiva se validará al iniciar el frontend; este esquema no autoriza crear carpetas o código en la etapa actual.
+No se crearon carpetas vacías, capas de integración ni abstracciones sin uso. Las funcionalidades futuras se incorporarán por módulos cuando sean autorizadas.
 
 ### Runtime y dependencias aprobados
 
@@ -52,7 +50,19 @@ La estructura física definitiva se validará al iniciar el frontend; este esque
 - Versiones estables y compatibles de la base inicial, verificadas durante la instalación autorizada.
 - Dependencias adicionales únicamente cuando exista una necesidad concreta y aprobación correspondiente.
 
-No hay paquetes instalados en la etapa 2.4.
+Versiones instaladas y bloqueadas por `package-lock.json` en la etapa 2.5:
+
+| Componente | Versión |
+|---|---:|
+| React / React DOM | 19.3.1 |
+| React Router | 8.5.3 |
+| Vite | 8.4.0 |
+| TypeScript | 6.0.3 |
+| Tailwind CSS / plugin Vite | 4.3.5 |
+| ESLint | 10.16.0 |
+| typescript-eslint | 8.74.0 |
+
+TypeScript 6.0.3 se eligió por ser la versión estable más reciente dentro del rango oficial soportado por `typescript-eslint 8.74.0` (`>=4.8.4 <6.1.0`). TypeScript 7.0.2 no se instaló para evitar un conflicto de compatibilidad.
 
 ## Backend gestionado y datos
 

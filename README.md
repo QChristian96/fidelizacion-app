@@ -1,6 +1,6 @@
 # fidelizacion-app
 
-SaaS multiempresa de fidelización para pequeños y medianos negocios de Perú. El producto se encuentra en etapa de documentación y diseño inicial; todavía no existe una aplicación implementada.
+SaaS multiempresa de fidelización para pequeños y medianos negocios de Perú. El repositorio contiene la base estructural del frontend; todavía no existen funcionalidades de negocio ni integración con Supabase.
 
 ## Alcance del MVP
 
@@ -17,6 +17,25 @@ Las exclusiones y reglas completas se encuentran en la documentación enlazada a
 
 React, TypeScript estricto, Vite, Tailwind CSS, React Router, ESLint y Supabase (Auth, PostgreSQL y Storage). Node.js 24.20.0 y npm 11.19.0 son la base aprobada; `package-lock.json` será obligatorio y las instalaciones reproducibles usarán `npm ci`. Las operaciones críticas se resolverán en PostgreSQL mediante funciones RPC transaccionales, RLS y permisos explícitos. Algunas bibliotecas de formularios, validación, acceso a datos y pruebas continúan pendientes de validación.
 
+## Desarrollo local
+
+Requisitos: Node.js 24.20.0 y npm 11.19.0.
+
+```powershell
+npm ci
+npm run dev
+```
+
+En PowerShell con ejecución de scripts restringida se puede usar `npm.cmd ci` y `npm.cmd run dev` sin modificar la política del sistema.
+
+Comandos de validación:
+
+```powershell
+npm run typecheck
+npm run lint
+npm run build
+```
+
 ## Documentación
 
 1. [Visión del producto](docs/01-vision-producto.md)
@@ -32,7 +51,7 @@ React, TypeScript estricto, Vite, Tailwind CSS, React Router, ESLint y Supabase 
 
 ## Estado
 
-La documentación inicial está implementada y pendiente de aprobación final. Consultar [docs/09-progreso.md](docs/09-progreso.md) antes de iniciar cualquier trabajo. No se han inicializado el frontend, Supabase ni las dependencias.
+Las etapas 2.4 y 2.5 están aprobadas y completadas. La etapa 2.6 permanece pendiente de inicio y Supabase continúa sin instalar ni configurar. Consultar [docs/09-progreso.md](docs/09-progreso.md) antes de iniciar cualquier trabajo.
 
 ## Colaboración
 

@@ -59,7 +59,16 @@
 - Repositorio en `D:\PROYECTOS\fidelizacion-app`.
 - Supabase CLI pendiente de instalación local al proyecto durante la etapa autorizada correspondiente.
 
-El modelo lógico, la matriz RLS y los contratos RPC se resolverán en 2.7 y no bloquean una futura inicialización exclusivamente estructural del frontend en 2.5. La etapa 2.5 no está iniciada ni autorizada por este registro.
+## Registro técnico de la etapa 2.5
+
+- Base instalada: React 19.3.1, React DOM 19.3.1, React Router 8.5.3, Vite 8.4.0, Tailwind CSS 4.3.5 y ESLint 10.16.0.
+- TypeScript 6.0.3 se seleccionó frente a 7.0.2 porque `typescript-eslint 8.74.0` declara soporte hasta versiones menores que 6.1.0.
+- El plugin oficial `@tailwindcss/vite` 4.3.5 integra Tailwind con Vite.
+- Las versiones instaladas quedaron exactas en `package.json` y bloqueadas en `package-lock.json` versión 3.
+- `npm ci` completó una instalación reproducible sin conflictos ni vulnerabilidades reportadas.
+- La política de ejecución de PowerShell bloquea `npm.ps1`; se utilizó `npm.cmd` sin cambiar la seguridad del sistema.
+
+El modelo lógico, la matriz RLS y los contratos RPC se resolverán en 2.7. La etapa 2.5 fue aprobada y completada tras la validación manual confirmada por el propietario; 2.6 permanece pendiente y no ha comenzado.
 
 ## Regla de actualización
 
