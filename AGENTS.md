@@ -1,0 +1,49 @@
+# Instrucciones permanentes para agentes
+
+Estas instrucciones aplican a todo el repositorio y a toda tarea futura.
+
+## Inicio de cada tarea
+
+1. Leer este archivo y `docs/09-progreso.md`.
+2. Leer la documentación relevante al módulo o etapa asignada.
+3. Confirmar el alcance, las restricciones y el estado de las decisiones técnicas.
+4. Si existen contradicciones o falta una decisión necesaria, informar y detener esa parte del trabajo; no inventar una solución.
+
+## Alcance y cambios
+
+- Respetar estrictamente el alcance asignado y no avanzar automáticamente a otra etapa.
+- No modificar módulos ajenos a la tarea.
+- No cambiar reglas de negocio, arquitectura ni decisiones aprobadas sin autorización explícita.
+- No convertir propuestas o asuntos pendientes en decisiones aprobadas.
+- No inventar funcionalidades adicionales.
+- Mantener sincronizada la documentación afectada por cada cambio autorizado, incluida la trazabilidad de requerimientos, reglas y pruebas.
+- Instalar dependencias solo cuando hayan sido aprobadas y sean necesarias.
+
+## Seguridad y datos
+
+- No debilitar RLS, permisos, validaciones de servidor, auditoría ni otros controles de seguridad para solucionar errores.
+- Aplicar mínimo privilegio y aislamiento estricto entre negocios.
+- No exponer claves privilegiadas al frontend ni almacenar secretos, credenciales o archivos `.env` en Git.
+- No permitir escrituras directas de saldos desde clientes.
+- No realizar operaciones destructivas, borrar datos, reescribir historial o eliminar recursos sin autorización explícita.
+- Minimizar los datos personales y nunca incluirlos dentro de identificadores o códigos QR.
+- No presentar datos ficticios, semillas o simulaciones como datos reales.
+
+## Calidad y validación
+
+- No declarar una prueba, compilación, migración o validación como exitosa si no fue ejecutada.
+- Distinguir claramente entre validaciones ejecutadas, no ejecutadas y no aplicables.
+- Las operaciones críticas deben conservar transaccionalidad, idempotencia, control de concurrencia y auditoría.
+- No realizar commits, crear recursos remotos ni desplegar sin autorización.
+
+## Cierre de cada tarea
+
+Informar de forma concisa:
+
+1. Archivos creados o modificados.
+2. Decisiones aplicadas o decisiones aún pendientes.
+3. Validaciones y pruebas ejecutadas, con su resultado real.
+4. Errores encontrados.
+5. Riesgos y pendientes.
+
+Detenerse al completar el alcance solicitado. Mantener respuestas concisas para optimizar el consumo de tokens.
