@@ -34,6 +34,10 @@
 | DT-021 | Aprobada | Runtime y gestor base: Node.js 24.20.0 y npm 11.19.0. |
 | DT-022 | Aprobada | `package-lock.json` será obligatorio y versionado; las instalaciones reproducibles utilizarán `npm ci`. |
 | DT-023 | Aprobada | Durante la instalación autorizada se usarán versiones estables y compatibles, verificando la compatibilidad del conjunto antes de aceptar el resultado. |
+| DT-024 | Aprobada | Supabase CLI se instala localmente con versión exacta y se ejecuta mediante el gestor del proyecto; no se usa instalación global ni vínculo remoto. |
+| DT-025 | Aprobada | El frontend usa únicamente Project URL y Publishable key mediante variables `VITE_*`; claves secretas, `service_role` y contraseñas quedan prohibidas en el cliente. |
+| DT-026 | Aprobada | El ambiente remoto de desarrollo usa el repositorio privado GitHub en `main`, Supabase Cloud `fidelizacion-dev` y Cloudflare Pages Direct Upload `fidelizacion-dev`. |
+| DT-027 | Aprobada | GitHub Actions valida instalación, tipos, lint y build antes de desplegar `dist/` con Wrangler local; usa permisos mínimos y control de concurrencia. |
 
 ## Decisiones pendientes
 
@@ -44,7 +48,7 @@
 | DP-004 | Contrato de idempotencia, bloqueo y manejo de errores RPC | Antes de M07/M08. |
 | DP-005 | Matriz detallada de roles, políticas RLS y acceso a Storage | Antes de implementar datos expuestos. |
 | DP-006 | Protección antiabuso y límites de frecuencia para invitados y QR | Antes del piloto, idealmente antes de exponer esos flujos. |
-| DP-007 | Hosting frontend, CI/CD, observabilidad y manejo de incidentes | Antes de staging/producción. |
+| DP-007 | Hosting y CI/CD de producción, observabilidad y manejo de incidentes | Antes de producción. |
 | DP-008 | Respaldo, restauración, retención y recuperación | Antes de operar con datos reales. |
 | DP-009 | Política legal, privacidad, términos y retención de datos | Antes del piloto. |
 | DP-010 | Matriz de navegadores/dispositivos y condiciones medibles de rendimiento, accesibilidad, calidad y carga | Antes de la validación técnica de 2.8. |
@@ -57,7 +61,7 @@
 - OpenCode 2.1.2 y VS Code 1.145.2.
 - Docker 29.5.3 operativo.
 - Repositorio en `D:\PROYECTOS\fidelizacion-app`.
-- Supabase CLI pendiente de instalación local al proyecto durante la etapa autorizada correspondiente.
+- Supabase CLI 3.4.0 instalado localmente al proyecto.
 
 ## Registro técnico de la etapa 2.5
 
@@ -68,7 +72,26 @@
 - `npm ci` completó una instalación reproducible sin conflictos ni vulnerabilidades reportadas.
 - La política de ejecución de PowerShell bloquea `npm.ps1`; se utilizó `npm.cmd` sin cambiar la seguridad del sistema.
 
-El modelo lógico, la matriz RLS y los contratos RPC se resolverán en 2.7. La etapa 2.5 fue aprobada y completada tras la validación manual confirmada por el propietario; 2.6 permanece pendiente y no ha comenzado.
+El modelo lógico, la matriz RLS y los contratos RPC se resolverán en 2.7. La etapa 2.5 fue aprobada y completada tras la validación manual confirmada por el propietario.
+
+## Registro técnico de la etapa 2.6
+
+- Supabase CLI 3.4.0 y `@supabase/supabase-js` 2.120.0 instalados con versiones exactas.
+- El changelog 3.4.0 cambia el formato generado por `init` a JSONC; se aplicó la conversión oficial a `supabase/config.toml`.
+- Stack independiente `fidelizacion-app`, sin autenticación del CLI ni vínculo a proyecto remoto.
+- Servicios opcionales no requeridos deshabilitados para reducir consumo.
+- Clave pública moderna `sb_publishable_*` usada en `.env.local`; clave `anon` heredada disponible por compatibilidad del stack, pero no utilizada.
+- Conectividad real comprobada desde el módulo frontend mediante `supabase-js` contra Storage, sin crear buckets, tablas o usuarios.
+- Etapa 2.6 implementada y pendiente de validación manual y remota. Etapa 2.7 no iniciada.
+
+## Registro CI/CD de desarrollo
+
+- Wrangler 4.169.1 exacto, compatible con Node.js 24.20.0.
+- GitHub Actions oficiales fijadas por SHA: checkout 7.0.1 y setup-node 7.1.0.
+- `GITHUB_TOKEN` limitado a lectura de contenido; Cloudflare usa un token separado con Pages Edit.
+- Variables públicas del build separadas de `CLOUDFLARE_API_TOKEN`, almacenado exclusivamente como repository secret.
+- Workflow restringido a `main`, con una sola ejecución de despliegue concurrente y cancelación de la anterior.
+- Primer despliegue no ejecutado por la restricción de no realizar commit ni push; etapa 2.7 no iniciada.
 
 ## Regla de actualización
 

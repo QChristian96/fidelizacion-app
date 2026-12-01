@@ -36,6 +36,16 @@ Estas instrucciones aplican a todo el repositorio y a toda tarea futura.
 - Las operaciones críticas deben conservar transaccionalidad, idempotencia, control de concurrencia y auditoría.
 - No realizar commits, crear recursos remotos ni desplegar sin autorización.
 
+## CI/CD y ambientes remotos
+
+- El despliegue de desarrollo se ejecuta únicamente desde `main` mediante `.github/workflows/deploy-development.yml`.
+- Toda modificación del workflow, sus permisos, disparadores o destino requiere autorización explícita.
+- Usar `vars.VITE_SUPABASE_URL` y `vars.VITE_SUPABASE_PUBLISHABLE_KEY` como configuración pública del build remoto.
+- `CLOUDFLARE_API_TOKEN` debe permanecer exclusivamente en GitHub Secrets; no imprimirlo, copiarlo a variables `VITE_*` ni almacenarlo en archivos.
+- No usar claves `secret`, `service_role`, contraseñas o credenciales privilegiadas en el frontend o en variables públicas de GitHub.
+- No desplegar si fallan `npm ci`, TypeScript, ESLint o el build.
+- No vincular Supabase CLI local con el proyecto remoto ni ejecutar cambios remotos de base de datos sin una tarea autorizada.
+
 ## Cierre de cada tarea
 
 Informar de forma concisa:

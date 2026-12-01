@@ -2,7 +2,7 @@
 
 ## Estado y objetivos
 
-Arquitectura inicial aprobada. La estructura frontend de la etapa 2.5 fue validada manualmente, aprobada y completada. Supabase y las funcionalidades de negocio no están inicializados.
+Arquitectura inicial aprobada. La estructura frontend de 2.5 está completada; Supabase local y CI/CD de desarrollo de 2.6 están implementados, pendientes de validación manual y remota. No existen funcionalidades de negocio.
 
 ## Vista de contexto
 
@@ -77,6 +77,26 @@ TypeScript 6.0.3 se eligió por ser la versión estable más reciente dentro del
 - RLS y privilegios explícitos como controles de acceso a datos.
 - Funciones RPC PostgreSQL para acumulaciones, confirmaciones de canje y reversiones.
 
+### Instancia local de la etapa 2.6
+
+- Supabase CLI 3.4.0 instalado como dependencia de desarrollo exacta; no existe instalación global del proyecto.
+- `@supabase/supabase-js` 2.120.0 instalado como dependencia exacta.
+- Proyecto local independiente `fidelizacion-app`, sin inicio de sesión, vínculo o recursos remotos.
+- Configuración versionable en `supabase/config.toml`. CLI 3.4.0 crea JSONC por defecto; se convirtió a TOML mediante el comando oficial por compatibilidad con la decisión del proyecto.
+- Servicios activos necesarios: PostgreSQL, Kong/API, PostgREST, Auth, Storage, Postgres Meta y Studio.
+- Servicios deshabilitados: Realtime, SMTP local, protocolo S3, Storage vectorial, Edge Runtime, Analytics, pooler e imágenes. El seed automático también está deshabilitado.
+- El cliente frontend se inicializa con `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY`; valida presencia y formato sin registrar valores.
+- La instancia 3.4.0 proporciona una clave `sb_publishable_*`, utilizada por el frontend. La clave `anon` heredada también aparece por compatibilidad del stack, pero no se usa.
+
+| Servicio | Puerto host |
+|---|---:|
+| API / Auth / Storage | 54321 |
+| PostgreSQL | 54322 |
+| Studio | 54323 |
+| Shadow database | 54320, reservado pero sin escucha actual |
+
+Los puertos 54324–54329 no están publicados. Docker Desktop publica 54321–54323 como `0.0.0.0`/IPv6; el esquema oficial de configuración de la CLI heredada no ofrece un bind por proyecto. No se alteró la configuración global de Docker ni el firewall. Esta exposición local debe revisarse manualmente según la red del equipo.
+
 ## Patrón de consistencia
 
 `loyalty_accounts` mantendrá el saldo materializado y `loyalty_transactions` el historial inmutable y auditable. Toda modificación de saldo deberá ocurrir dentro de la misma transacción que registra el movimiento correspondiente. El frontend no tendrá permiso para escribir saldos directamente.
@@ -116,7 +136,18 @@ Los mecanismos SQL concretos, restricciones, niveles de bloqueo y formato de cla
 
 ## Despliegue y ambientes
 
-El desarrollo local utilizará Docker y Supabase CLI cuando se autorice su inicialización. Los ambientes futuros serán local, staging y producción, con una base independiente por ambiente. No se han definido proveedor de hosting frontend, CI/CD, dominios, observabilidad ni estrategia final de respaldo.
+El desarrollo local utiliza Docker y Supabase CLI exclusivamente para pruebas aisladas. El ambiente remoto de desarrollo usa Supabase Cloud `fidelizacion-dev` y Cloudflare Pages Direct Upload `fidelizacion-dev`. Producción, dominios, observabilidad y estrategia final de respaldo continúan pendientes.
+
+### CI/CD de desarrollo
+
+- Repositorio privado `QChristian96/fidelizacion-app`, rama `main` y remoto `origin` verificado.
+- Workflow por push a `main` y `workflow_dispatch`, restringido a `main`.
+- `GITHUB_TOKEN` con `contents: read`; acciones oficiales `checkout` 7.0.1 y `setup-node` 7.1.0 fijadas por SHA.
+- Concurrencia única `fidelizacion-dev-pages` con cancelación de ejecuciones anteriores.
+- Gates obligatorios: `npm ci`, TypeScript, ESLint, build y comprobación del artefacto SPA.
+- Wrangler 4.169.1 local y exacto despliega `dist/`; el token Cloudflare solo se inyecta en el paso final.
+- El build recibe únicamente URL y Publishable key de Supabase Cloud mediante GitHub Variables. El cliente rechaza claves `secret`, `service_role` o `anon` heredadas.
+- Pages usa fallback SPA nativo al no existir `dist/404.html`; React Router muestra la página 404 interna.
 
 ### Entorno local verificado
 
@@ -130,10 +161,10 @@ El desarrollo local utilizará Docker y Supabase CLI cuando se autorice su inici
 | OpenCode | 2.1.2. |
 | VS Code | 1.145.2. |
 | Docker | 29.5.3, operativo. |
-| Supabase CLI | Pendiente de instalación local al proyecto. |
+| Supabase CLI | 3.4.0, dependencia local del proyecto. |
 | Ruta | `D:\PROYECTOS\fidelizacion-app`. |
 
-Este inventario habilita la planificación de la inicialización del frontend, pero no implica que Vite o dependencias ya estén instalados.
+Durante la validación de 2.6 el stack requerido consumió aproximadamente 653 MiB de memoria. La memoria libre de Windows descendió temporalmente de 6.36 GB a 0.76 GB y finalizó en 2.69 GB; no se observaron errores ni reinicios, pero se recomienda detener Supabase cuando no esté en uso. Docker informó 7.413 GB en imágenes y 137.3 MB en volúmenes totales del engine, cifras que incluyen recursos ajenos al proyecto. El espacio libre observado al finalizar fue 37.54 GB en `C:` y 709.04 GB en `D:`.
 
 ## Trazabilidad arquitectónica
 

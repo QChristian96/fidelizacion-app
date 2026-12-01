@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router'
 
 import { App } from './app/App'
+import './integrations/supabase/client'
 import './index.css'
 
 const rootElement = document.getElementById('root')

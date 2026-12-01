@@ -18,7 +18,7 @@
 | 2.3 | Creación del repositorio | **Completada** |
 | 2.4 | Documentación inicial | **Aprobada y completada** |
 | 2.5 | Inicialización del frontend | **Aprobada y completada** |
-| 2.6 | Configuración de Supabase | **Pendiente** |
+| 2.6 | Configuración de Supabase y CI/CD de desarrollo | **Implementada, pendiente de validación manual y remota** |
 | 2.7 | Modelo de datos y seguridad | **Pendiente** |
 | 2.8 | Validación técnica | **Pendiente** |
 | 3 | Autenticación y negocios | **Pendiente** |
@@ -39,7 +39,7 @@
 
 ### Etapas 2.6 a 2.8 — Plataforma y validación técnica
 
-- 2.6 instalará/configurará Supabase CLI local al proyecto y el entorno local autorizado.
+- 2.6 configuró Supabase local aislado, cliente para Supabase Cloud y despliegue automatizado a Cloudflare Pages; quedan pendientes la validación manual local y el primer workflow remoto.
 - 2.7 definirá el modelo lógico, migraciones iniciales, matriz RLS, permisos y contratos RPC.
 - 2.8 validará técnicamente entorno, aislamiento, migraciones y contratos antes de funcionalidad de negocio.
 
@@ -74,7 +74,7 @@ Los módulos pueden agruparse como indica el plan, pero la autorización concret
 
 ## Dependencias entre entregables
 
-- No iniciar 2.6 sin autorización expresa; la etapa permanece pendiente.
+- No iniciar 2.7 sin completar la validación manual y aprobación de 2.6, además de recibir autorización expresa.
 - Las decisiones de runtime, lockfile y base inicial ya están aprobadas; cualquier dependencia adicional se evaluará solo cuando sea necesaria.
 - El modelo lógico, la matriz RLS y los contratos RPC son dependencias de 2.7 y de la funcionalidad que los use, no de la estructura inicial del frontend en 2.5.
 - El motor de fidelización de la etapa 4 depende de contratos de transacción, idempotencia y concurrencia aprobados.
