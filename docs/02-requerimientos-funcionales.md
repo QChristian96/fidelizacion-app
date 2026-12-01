@@ -6,6 +6,16 @@
 - Prioridad actual: todos los requerimientos aquí incluidos pertenecen al MVP, salvo que se indique que son una restricción o asunto pendiente.
 - Las referencias `RN-*` enlazan con [reglas de negocio](03-reglas-negocio.md).
 
+## Reclasificación por entrega (EV-01)
+
+La entrega EV-01 implementa el subconjunto de identidad, negocios e incorporación. No se modifican los enunciados de los requerimientos; solo se registra su entrega.
+
+| Estado | Requerimientos |
+|---|---|
+| Implementados en EV-01 | RF-AUT-001–006 (roles contextuales y vinculación de correo incluidas), RF-ADM-001, RF-ADM-003–006, RF-NEG-001–004 (configuración inicial y sucursal principal), RF-CLI-001–003, RF-CLI-006, RF-PRG-001 (solo sellos), RF-PRG-003, RF-PRG-004, RF-PWA-003 (códigos de incorporación) |
+| Parciales en EV-01 | RF-ADM-002 (solo aprobar/rechazar; suspender, reactivar y cerrar quedan pendientes), RF-NEG-003 (creación de la sucursal inicial; administración múltiple posterior), RF-PER-004 (validación de contexto en las RPC de EV-01; gestión de empleados posterior) |
+| Pendientes de próximas entregas | RF-PER-001–003, RF-PRG-002, RF-PRG-005–007, RF-MOV-001–007, RF-CAN-001–009, RF-REP-001–004, RF-PWA-001, RF-PWA-002, RF-PWA-004 |
+
 ## M01 — Autenticación
 
 | ID | Requerimiento | Reglas relacionadas |
@@ -16,6 +26,8 @@
 | RF-AUT-004 | La interfaz advertirá que una cuenta invitada no vinculada puede perderse al eliminarse la sesión del dispositivo. | RN-ID-004 |
 | RF-AUT-005 | El sistema no fusionará automáticamente identidades independientes. | RN-ID-005 |
 | RF-AUT-006 | Una identidad podrá tener roles distintos según el negocio o contexto de plataforma. | RN-ID-001, RN-SEG-002 |
+
+Nota EV-01-HF01: RF-AUT-003 implementa la vinculación de correo preservando el UUID de la sesión, pero la recuperación en otro dispositivo requiere un mecanismo de autenticación posterior que aún no se ha verificado. Queda para EV-04 y la interfaz no debe afirmar que la cuenta ya es recuperable.
 
 ## M02 — Administración SaaS
 

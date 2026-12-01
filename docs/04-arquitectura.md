@@ -2,7 +2,7 @@
 
 ## Estado y objetivos
 
-Arquitectura inicial aprobada. La estructura frontend de 2.5 está completada; Supabase local y CI/CD de desarrollo de 2.6 están implementados, pendientes de validación manual y remota. No existen funcionalidades de negocio.
+Arquitectura inicial aprobada. Frontend, Supabase y CI/CD de desarrollo están validados. EV-01 implementa identidad, negocios e incorporación de clientes con migraciones, RLS, RPC y pantallas funcionales; acumulaciones, canjes e inventario siguen pendientes.
 
 ## Vista de contexto
 
@@ -143,11 +143,43 @@ El desarrollo local utiliza Docker y Supabase CLI exclusivamente para pruebas ai
 - Repositorio privado `QChristian96/fidelizacion-app`, rama `main` y remoto `origin` verificado.
 - Workflow por push a `main` y `workflow_dispatch`, restringido a `main`.
 - `GITHUB_TOKEN` con `contents: read`; acciones oficiales `checkout` 7.0.1 y `setup-node` 7.1.0 fijadas por SHA.
-- Concurrencia única `fidelizacion-dev-pages` con cancelación de ejecuciones anteriores.
-- Gates obligatorios: `npm ci`, TypeScript, ESLint, build y comprobación del artefacto SPA.
-- Wrangler 4.169.1 local y exacto despliega `dist/`; el token Cloudflare solo se inyecta en el paso final.
+- Concurrencia única `fidelizacion-dev-pipeline` sin cancelación (`cancel-in-progress: false`). El job de migraciones usa además un grupo propio `fidelizacion-dev-migrations`, también sin cancelación, para no interrumpir una aplicación en curso.
+- Los jobs `verify` y `database` no reciben credenciales remotas de Supabase. Gates obligatorios: `npm ci`, TypeScript, ESLint, build, comprobación del artefacto SPA, pgTAP, guard local, rechazo de destinos remotos, verificación de exposición del esquema `private` y pruebas de concurrencia en un job aislado.
+- El artefacto `dist` validado se publica como artifact y el job de despliegue lo descarga; no se recompila.
+- El job `migrations` depende de `verify` y `database`, se ejecuta solo en `main` y es el único que recibe las credenciales remotas `SUPABASE_ACCESS_TOKEN` y `SUPABASE_DB_PASSWORD`, además de la variable `SUPABASE_PROJECT_ID` y la URL pública `VITE_SUPABASE_URL`. Vincula solo el project ref configurado, valida su coherencia con la URL, consulta el historial remoto, ejecuta un dry-run, aplica las migraciones pendientes y vuelve a verificar el historial.
+- El job de migraciones no usa `reset`, `repair`, `seed`, `include-all`, roles ni cambios destructivos. Usa `--skip-vault` y no imprime secretos.
+- El despliegue depende también de `migrations`: si la aplicación o la verificación del historial fallan, no se publica el frontend. Wrangler 4.169.1 local y exacto despliega el artefacto descargado; el token Cloudflare solo se inyecta en el paso final.
 - El build recibe únicamente URL y Publishable key de Supabase Cloud mediante GitHub Variables. El cliente rechaza claves `secret`, `service_role` o `anon` heredadas.
 - Pages usa fallback SPA nativo al no existir `dist/404.html`; React Router muestra la página 404 interna.
+
+### Migraciones de base y despliegue
+
+- Las migraciones se versionan en `supabase/migrations` y se aplican localmente con `supabase db reset --no-seed` sobre un stack aislado.
+- El job de base levanta Supabase efímero, guarda el estado local en un archivo temporal sin imprimir claves, ejecuta `supabase test db`, el guard local, la comprobación de que `private` no aparece en el Data API y `npm run test:concurrency`; no recibe credenciales remotas.
+- El historial remoto se obtiene con `supabase migration list --remote --output-format json`; no existe un manifiesto manual. `scripts/check-migration-history.mjs` bloquea migraciones remotas ausentes localmente, versiones locales ausentes del historial, duplicados y huecos en el orden. Antes del push permite pendientes al final; después del push exige coincidencia completa.
+- Antes de aplicar se ejecuta `supabase db push --dry-run --remote --skip-vault`. La aplicación real solo ocurre después de superar TypeScript, ESLint, build, pgTAP, guard local, concurrencia y la validación previa del historial.
+- Tras aplicar se vuelve a consultar el historial y se exige que todas las migraciones locales figuren en remoto. Cualquier inconsistencia bloquea el despliegue; no se corrige automáticamente con `repair` ni se fuerza con `include-all`.
+- La aplicación remota de migraciones todavía no se ha ejecutado. El workflow queda preparado, pero su primera ejecución requiere autorización expresa y revisión previa.
+- Un fallo de migración o de pruebas bloquea el despliegue; no se compensa deshabilitando RLS, grants o validaciones.
+
+### Política de migraciones incrementales
+
+- Las migraciones ya publicadas en `main` son inmutables. Cualquier corrección se realiza en una migración nueva; no se edita el archivo aplicado.
+- Los cambios deben ser compatibles con el frontend anterior durante la transición. Se prefiere el patrón expandir–migrar–contraer: añadir columnas, tablas o RPC nuevas, mantener las anteriores y retirarlas solo en una migración posterior autorizada.
+- Los contratos RPC conservan parámetros y claves de respuesta existentes durante la transición; los cambios incompatibles requieren una RPC nueva y una ventana de coexistencia.
+- No se eliminan tablas, columnas, funciones o datos de forma destructiva sin autorización explícita, respaldo y confirmación de que el frontend anterior ya no los usa.
+- Toda migración nueva debe pasar pgTAP, concurrencia, guard local, typecheck, lint y build antes de llegar al job remoto.
+
+### Configuración manual de Auth remoto
+
+La configuración remota de Auth no se aplica automáticamente desde `config.toml` ni desde el workflow. Debe realizarse manualmente en el Dashboard de Supabase para `fidelizacion-dev`:
+
+1. **URL Configuration**: Site URL `https://fidelizacion-dev.pages.dev`; añadir como redirect exacto `https://fidelizacion-dev.pages.dev/cuenta`, que es el destino usado por `emailRedirectTo`. Las URLs locales permanecen solo en la configuración local.
+2. **Anonymous Sign-Ins**: habilitar; el frontend usa `signInAnonymously()`. Mantener el límite por IP de 30 solicitudes por hora o el valor aprobado.
+3. **Email**: habilitar el proveedor, confirmación de correo y cambio seguro de correo. Configurar SMTP propio con remitente verificado; el SMTP por defecto de Supabase solo entrega a miembros del equipo y tiene límites no aptos para producción. Si se convierte una cuenta invitada en permanente con `updateUser({email})`, revisar la opción de manual linking que Supabase exige para vincular identidades; la configuración local actual no la habilita y la prueba automatizada no cubre ese flujo.
+4. **CAPTCHA**: habilitar Turnstile o hCaptcha con su secret en el Dashboard. Requisito previo: el frontend debe enviar `captchaToken` en las llamadas de Auth; EV-01 no integra ese token, por lo que no debe activarse la exigencia de CAPTCHA hasta autorizar y probar esa integración.
+5. **Rate limits**: revisar los límites de correo, sign-in/sign-up y usuarios anónimos antes del piloto. No se debilitan las confirmaciones de correo para compensar límites.
+6. **Primer administrador**: tras aplicar las migraciones, ejecutar `private.assign_first_platform_admin(uuid)` con un rol privilegiado y un usuario permanente confirmado.
 
 ### Entorno local verificado
 

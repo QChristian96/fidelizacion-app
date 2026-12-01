@@ -1,10 +1,10 @@
 # Progreso del proyecto
 
-Última actualización documental: 2026-11-30.
+Última actualización documental: 2026-12-01.
 
 ## Estado general
 
-El frontend, Supabase local aislado y CI/CD del ambiente remoto de desarrollo están configurados. No hay registro/login, migraciones, RPC, tablas ni funcionalidades de negocio. No se realizaron commits, push o despliegues durante esta tarea.
+EV-01 (identidad, negocios e incorporación de clientes) está implementada y validada en el Supabase local aislado. EV-01-HF01 corrigió los hallazgos de seguridad y EV-01-HF02 automatizó la verificación y aplicación de migraciones remotas, corrigió la asignación inicial y documentó los hallazgos pendientes sin ampliar el alcance funcional. No se aplicaron migraciones ni cambios al proyecto remoto, no se crearon ambientes adicionales y no se realizaron commit ni push. La documentación 2.7.1 quedó cerrada y reclasificada por entrega.
 
 ## Etapas
 
@@ -16,16 +16,18 @@ El frontend, Supabase local aislado y CI/CD del ambiente remoto de desarrollo es
 | 2.3 — Creación del repositorio | **Completada** | Repositorio local en rama `main`. |
 | 2.4 — Documentación inicial | **Aprobada y completada** | Cierre documental autorizado el 2026-11-30. |
 | 2.5 — Inicialización del frontend | **Aprobada y completada** | Validaciones automáticas y pruebas manuales completadas exitosamente. |
-| 2.6 — Supabase y CI/CD de desarrollo | **Implementada, pendiente de validación manual y remota** | Configuración local, cliente Cloud y workflow de Pages preparados. |
-| 2.7 — Modelo de datos y seguridad | **Pendiente** | Modelo lógico, matriz RLS y contratos RPC se resolverán aquí. |
-| 2.8 — Validación técnica | **Pendiente** | Depende de 2.5–2.7 según el alcance validado. |
-| 3 — Autenticación y negocios | **Pendiente** | Sin implementación. |
+| 2.6 — Supabase y CI/CD de desarrollo | **Aprobada y completada** | Actions exitoso en `960a802`; Pages y rutas remotas validadas. |
+| 2.7 — Modelo de datos y seguridad | **Implementada para EV-01** | Modelo lógico cerrado; modelo físico y RLS de EV-01 aplicados localmente. |
+| 2.7.1 — Consolidación del modelo lógico | **Aprobada y cerrada** | 25 entidades lógicas, ER, integridad, trazabilidad y reclasificación por entrega. |
+| 2.7.2 — Modelo físico, RLS y RPC | **Implementada para EV-01** | Cuatro migraciones, 14 tablas, RLS, grants y 11 RPC. |
+| 2.8 — Validación técnica | **Parcial** | 83 aserciones pgTAP, 24 verificaciones de concurrencia, guard local, verificación del Data API, typecheck, lint y build. |
+| 3 — Autenticación y negocios | **EV-01 implementada; pendiente de revisión** | Auth, asignación administrativa privilegiada, negocios, programa de sellos e incorporación. |
 | 4 — Motor de fidelización | **Pendiente** | Sin implementación. |
 | 5 — Experiencia móvil y reportes | **Pendiente** | Sin implementación. |
 | 6 — Pruebas y despliegue | **Pendiente** | Sin implementación. |
 | 7 — Piloto comercial | **Pendiente** | Sin ejecución. |
 
-No se debe iniciar 2.7 sin completar y aprobar la validación manual de 2.6 y recibir autorización expresa.
+EV-01 está implementada; las próximas entregas requieren autorización expresa y no deben iniciarse automáticamente.
 
 ## Trabajo realizado en 2.4
 
@@ -54,7 +56,7 @@ No se debe iniciar 2.7 sin completar y aprobar la validación manual de 2.6 y re
 - Trazabilidad consolidada: **correcta**; 58 RF, 17 RNF, 63 RN y 71 criterios de aceptación, sin identificadores duplicados ni referencias huérfanas de RF/RNF/RN/DT.
 - Cobertura RNF original: **completa**; los 15 conceptos informados tienen correspondencia explícita, sin afirmar equivalencia de identificadores con una fuente no disponible.
 - Decisiones propuestas: **correcto**; React Hook Form, Zod, TanStack Query, Vitest, pgTAP y Playwright permanecen marcadas como propuestas o pendientes de validación.
-- Historial preservado: rama `main`, último commit previo a 2.6 `8f5545d`; la etapa 2.6 permanece sin commit.
+- Historial preservado: rama `main`, último commit `960a802`, despliegue de desarrollo exitoso.
 
 ## Validaciones automáticas de 2.5
 
@@ -112,18 +114,97 @@ Con esta confirmación, la etapa 2.5 quedó aprobada y completada.
 - `npm ci` informó una dependencia transitiva deprecada (`node-domexception`) y scripts no aprobados de `esbuild`/`workerd`; no bloquearon build ni la CLI de Wrangler y no se forzaron aprobaciones.
 - Artefacto Pages: `dist/index.html` presente, sin `dist/404.html`; preview respondió 200 en `/`, `/proyecto` y ruta desconocida.
 - Cliente Supabase: rechaza claves privilegiadas y produce un mensaje explícito.
-- Despliegue remoto no ejecutado porque no se autorizó commit ni push.
 
-## Pendientes de validación de 2.6
+## Cierre de 2.6
 
-1. Abrir Studio en `http://127.0.0.1:54323` y confirmar navegación básica.
-2. Iniciar el frontend con `.env.local` presente y confirmar ausencia de errores de configuración en la consola del navegador.
-3. Revisar si la publicación Docker de 54321–54323 en todas las interfaces resulta aceptable para la red local del equipo.
-4. Probar una secuencia manual `stop`/`start` sin opciones destructivas y confirmar que `finhogar-postgres-1` permanece intacto.
-5. Aprobar 2.6 antes de autorizar 2.7.
-6. Realizar el primer commit/push autorizado, comprobar el workflow en GitHub y validar acceso directo a `/proyecto` y una ruta desconocida en Pages.
+- GitHub Actions: exitoso, commit `960a802`, duración informada de 37 segundos.
+- Cloudflare Pages: `https://fidelizacion-dev.pages.dev` disponible.
+- Inicio, `/proyecto` y ruta inexistente: pruebas remotas exitosas confirmadas por el propietario.
+- Supabase Cloud DEV: disponible para etapas funcionales posteriores.
 
-Advertencia: la memoria libre de Windows llegó temporalmente a 0.76 GB durante la validación, aunque se recuperó a 2.69 GB y no hubo errores de memoria. Se recomienda detener el stack cuando no esté en uso.
+## Trabajo realizado en 2.7.1
+
+- Modelo lógico consolidado con 25 entidades, incluidos `auth.users` y 24 componentes de aplicación.
+- Atributos, tipos lógicos, PK, FK compuestas, checks, unicidades, índices y estados documentados.
+- Integridad multiempresa definida mediante `business_id` y referencias compuestas para impedir cruces tenant.
+- Mecanismos de saldo/stock no negativos, idempotencia, inmutabilidad y concurrencia especificados.
+- Diagrama ER Mermaid y trazabilidad con RF/RN incorporados.
+- Orden de diez unidades incrementales de migración propuesto, sin crear SQL ni archivos de migración.
+- Se identificaron decisiones funcionales y técnicas pendientes; no se asumieron respuestas.
+
+## Trabajo realizado en EV-01
+
+- Decisiones aprobadas consolidadas y 2.7.1 cerrada documentalmente; entidades, migraciones y pruebas reclasificadas por entrega.
+- Matriz de permisos y contratos RPC de EV-01 documentada en `docs/11-permisos-y-rpc-ev01.md`.
+- Cuatro migraciones incrementales: identidad/acceso, dominio de negocios y afiliaciones, RLS/grants y RPC.
+- 14 tablas públicas con RLS y grants explícitos; `anon` sin privilegios; `authenticated` sin privilegios directos de tabla y escrituras/lecturas de pantalla solo por RPC.
+- Asignación del primer administrador mediante procedimiento privilegiado, manual, transaccional y auditado en `private`; sin RPC pública, pantalla ni tokens.
+- Registro y reenvío de negocios idempotentes; aprobación/rechazo manual y advertencia de posibles duplicados sin bloqueo automático.
+- Programa mínimo de sellos con versionado, bloqueo de reglas desde la primera afiliación y activación `DRAFT → ACTIVE`.
+- Generación de QR y código manual de seis dígitos; rotación revoca el código anterior; solo un código activo por negocio; el código manual se verifica solo con bcrypt y no reutiliza hashes históricos.
+- Afiliación idempotente mediante Supabase Anonymous Auth, con advertencia de pérdida de sesión y vinculación de correo; recuperación en otro dispositivo pendiente para EV-04.
+- Frontend funcional: registro, confirmación de correo, login, sesión persistente, logout, cuenta, registro de negocio, panel, revisión administrativa y afiliación.
+- Dependencia `qrcode` 1.5.4 incorporada para generar el QR localmente, sin servicios externos.
+
+## Validaciones ejecutadas en EV-01/HF02
+
+- Migraciones aplicadas con `supabase db reset --no-seed` en el stack local aislado; sin vínculo ni cambios remotos.
+- pgTAP: **83/83 aserciones correctas** (39 de seguridad/RLS y 44 de flujos RPC).
+- Concurrencia: **24/24 verificaciones correctas** (registro, afiliación, rotación, código revocado, límite serializado de fallos y escalamiento).
+- Guard local: **13/13 casos correctos**; el script de concurrencia rechaza destinos remotos.
+- Data API: **1 ruta pública** en la especificación OpenAPI y ninguna ruta o definición del esquema `private`.
+- `npm run typecheck`, `npm run lint` y `npm run build`: **exitosos**.
+- El build emitió una advertencia de tamaño de chunk superior a 500 kB; no bloqueó la compilación.
+- No se ejecutaron pruebas E2E en navegador, Vitest, Playwright ni validaciones contra Supabase Cloud.
+
+## Correcciones EV-01-HF01
+
+- Se eliminó la RPC pública de bootstrap, la tabla `private.bootstrap_settings`, la pantalla `/bootstrap` y el almacenamiento de tokens. La asignación inicial usa `private.assign_first_platform_admin(uuid)`.
+- `join_business` serializa intentos por identidad con advisory lock; el límite de 10 fallos/5 minutos es efectivo ante concurrencia. El abuso con múltiples identidades se mitiga con el límite de Anonymous Sign-Ins por IP de Supabase Auth y CAPTCHA recomendado; las limitaciones residuales están documentadas.
+- Se eliminó `manual_code_fingerprint`; la verificación manual usa bcrypt y la rotación comprueba hashes históricos para evitar reutilización.
+- Se revocaron todos los privilegios directos de tabla a `authenticated`; las pantallas usan exclusivamente RPC.
+- El script de concurrencia solo acepta loopback y puede leer credenciales locales desde un archivo de estado sin imprimirlas.
+- El workflow incorporó pgTAP, guard local, concurrencia con Supabase efímero y reutilización del artefacto compilado; HF02 reemplazó el manifiesto por el historial remoto real.
+- La interfaz ya no afirma que la vinculación de correo permita recuperar la cuenta en otro dispositivo; queda pendiente para EV-04.
+
+## Correcciones EV-01-HF02
+
+- Se eliminó `supabase/remote-applied-migrations.txt` y su script asociado. El control remoto usa el historial real de `supabase migration list --remote --output-format json`.
+- El workflow separa `verify`, `database`, `migrations` y `deploy`. Los jobs de pruebas y compilación no reciben credenciales remotas de Supabase; el job de migraciones recibe las credenciales remotas, `SUPABASE_PROJECT_ID` y la URL pública `VITE_SUPABASE_URL`.
+- El job de migraciones vincula exclusivamente el project ref configurado, comprueba su coherencia con `VITE_SUPABASE_URL`, valida el historial previo, ejecuta dry-run, aplica pendientes y verifica el historial posterior. El despliegue depende de ese job.
+- La concurrencia del pipeline y la del job de migraciones usan `cancel-in-progress: false`; no se cancela una aplicación en curso.
+- No se usan `reset`, `repair`, `seed`, `include-all`, roles ni cambios destructivos en remoto. Se usa `--skip-vault`.
+- `private.assign_first_platform_admin` ahora bloquea una segunda asignación inicial si existe cualquier fila en `platform_admins`, incluso inactiva. Se añadió la prueba de regresión correspondiente.
+- Se documentó con precisión el `USAGE` de `authenticated` sobre `private`, sus funciones auxiliares autorizadas y la ausencia de exposición del esquema en el Data API.
+- Se documentó la configuración manual de Auth remoto (URLs, Anonymous Sign-Ins, correo/SMTP y CAPTCHA con su requisito de integración frontend) y la política de migraciones incrementales inmutables y compatibles con el frontend anterior.
+- Validaciones ejecutadas: pgTAP **83/83**, concurrencia **24/24**, guard local **13/13**, Data API sin `private`, coherencia Project ID/URL positiva y negativa, historial pre/post con fixtures y bloqueo de pendientes, remotos extra, duplicados y huecos, typecheck, lint, build y sintaxis YAML del workflow.
+- No se ejecutaron migraciones remotas, no se accedió a secretos remotos y no se realizaron commit ni push.
+
+## Configuración manual necesaria
+
+Local:
+
+1. `supabase start` con Docker activo.
+2. Confirmaciones de correo y acceso anónimo habilitados en `supabase/config.toml`; correos visibles en Mailpit (`http://127.0.0.1:54324`).
+3. Asignar el primer administrador con `select private.assign_first_platform_admin('<uuid>');` usando un rol privilegiado y un usuario permanente confirmado.
+
+Remoto (no ejecutado en esta tarea):
+
+1. Configurar en el Dashboard el Site URL `https://fidelizacion-dev.pages.dev` y el redirect exacto `https://fidelizacion-dev.pages.dev/cuenta`; mantener las URLs locales solo en la configuración local.
+2. Habilitar Anonymous Sign-Ins y revisar el límite por IP (valor local: 30/hora).
+3. Configurar SMTP propio, confirmación de correo y cambio seguro de correo; revisar manual linking si se convierte un invitado con `updateUser({email})`; el SMTP por defecto no es apto para producción.
+4. Habilitar CAPTCHA solo después de integrar y probar el envío de `captchaToken` en el frontend; EV-01 aún no lo envía.
+5. Ejecutar el workflow autorizado para aplicar migraciones y verificar el historial remoto; no se ejecutó en esta tarea.
+6. Asignar el primer administrador con el procedimiento privilegiado sobre un UUID permanente confirmado.
+
+## Pendientes de EV-01
+
+1. Revisión del propietario y pruebas manuales de las pantallas.
+2. Configuración manual de Auth remoto y primera ejecución autorizada del workflow de migraciones.
+3. Autorización para commit, push y ejecución del workflow actualizado.
+4. Recuperación de cuentas invitadas en otro dispositivo (EV-04), incluyendo verificación de un mecanismo de autenticación posterior que preserve el UUID.
+5. Integración de CAPTCHA en el frontend antes de activar su exigencia en remoto.
+6. Definir la siguiente entrega vertical antes de implementar acumulaciones o canjes.
 
 ## Regla de mantenimiento
 

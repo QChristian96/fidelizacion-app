@@ -1,0 +1,131 @@
+import { supabase } from './client'
+import type {
+  BusinessRegistrationResult,
+  BusinessReviewResult,
+  BusinessSetup,
+  JoinCodeResult,
+  JoinResult,
+  MyContext,
+  ProgramConfigurationResult,
+  ReviewQueueItem,
+} from './types'
+
+type RpcName =
+  | 'register_business'
+  | 'review_business'
+  | 'resubmit_business'
+  | 'configure_stamp_program'
+  | 'activate_stamp_program'
+  | 'regenerate_business_join_code'
+  | 'join_business'
+  | 'get_my_context'
+  | 'list_business_review_queue'
+  | 'get_business_setup'
+
+async function callRpc<T>(name: RpcName, args?: Record<string, unknown>): Promise<T> {
+  const { data, error } = await supabase.rpc(name, args)
+
+  if (error) {
+    throw new Error(error.message)
+  }
+
+  return data as T
+}
+
+export function getMyContext() {
+  return callRpc<MyContext>('get_my_context')
+}
+
+export interface RegisterBusinessInput {
+  businessName: string
+  businessRuc: string | null
+  businessAddress: string
+  businessDistrict: string
+  initialBranchName: string
+  requestKey: string
+}
+
+export function registerBusiness(input: RegisterBusinessInput) {
+  return callRpc<BusinessRegistrationResult>('register_business', {
+    business_name: input.businessName,
+    business_ruc: input.businessRuc,
+    business_address: input.businessAddress,
+    business_district: input.businessDistrict,
+    initial_branch_name: input.initialBranchName,
+    request_key: input.requestKey,
+  })
+}
+
+export function reviewBusiness(
+  businessId: string,
+  decision: 'APPROVE' | 'REJECT',
+  decisionReason: string | null,
+) {
+  return callRpc<BusinessReviewResult>('review_business', {
+    target_business_id: businessId,
+    decision,
+    decision_reason: decisionReason,
+  })
+}
+
+export interface ResubmitBusinessInput extends RegisterBusinessInput {
+  businessId: string
+}
+
+export function resubmitBusiness(input: ResubmitBusinessInput) {
+  return callRpc<BusinessReviewResult & { idempotent_replay: boolean }>('resubmit_business', {
+    target_business_id: input.businessId,
+    business_name: input.businessName,
+    business_ruc: input.businessRuc,
+    business_address: input.businessAddress,
+    business_district: input.businessDistrict,
+    request_key: input.requestKey,
+  })
+}
+
+export function configureStampProgram(
+  businessId: string,
+  programName: string,
+  minimumPurchaseAmount: number | null,
+  allowVisitWithoutPurchase: boolean,
+) {
+  return callRpc<ProgramConfigurationResult>('configure_stamp_program', {
+    target_business_id: businessId,
+    program_name: programName,
+    minimum_purchase_amount: minimumPurchaseAmount,
+    allow_visit_without_purchase: allowVisitWithoutPurchase,
+  })
+}
+
+export function activateStampProgram(businessId: string) {
+  return callRpc<ProgramConfigurationResult>('activate_stamp_program', {
+    target_business_id: businessId,
+  })
+}
+
+export function regenerateBusinessJoinCode(businessId: string) {
+  return callRpc<JoinCodeResult>('regenerate_business_join_code', {
+    target_business_id: businessId,
+  })
+}
+
+export function joinBusinessByQrToken(qrToken: string) {
+  return callRpc<JoinResult>('join_business', { qr_token: qrToken })
+}
+
+export function joinBusinessByManualCode(businessId: string, manualCode: string) {
+  return callRpc<JoinResult>('join_business', {
+    target_business_id: businessId,
+    manual_code: manualCode,
+  })
+}
+
+export function listBusinessReviewQueue() {
+  return callRpc<ReviewQueueItem[]>('list_business_review_queue')
+}
+
+export function getBusinessSetup(businessId: string) {
+  return callRpc<BusinessSetup>('get_business_setup', {
+    target_business_id: businessId,
+  })
+}

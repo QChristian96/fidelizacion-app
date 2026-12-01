@@ -1,11 +1,23 @@
 import { NavLink, Outlet } from 'react-router'
 
-const navigation = [
+import { useSession } from '../features/auth/session'
+
+const publicNavigation = [
   { to: '/', label: 'Inicio', end: true },
   { to: '/proyecto', label: 'El proyecto', end: false },
 ]
 
+const sessionNavigation = [
+  { to: '/panel', label: 'Panel', end: false },
+  { to: '/cuenta', label: 'Cuenta', end: false },
+]
+
+const guestNavigation = [{ to: '/ingresar', label: 'Ingresar', end: false }]
+
 export function AppLayout() {
+  const { session } = useSession()
+  const navigation = [...publicNavigation, ...(session ? sessionNavigation : guestNavigation)]
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-950">
       <a
@@ -16,7 +28,7 @@ export function AppLayout() {
       </a>
 
       <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-6 px-5 py-4 sm:px-8">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-4 sm:px-8">
           <NavLink
             to="/"
             className="flex items-center gap-3 rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal-700"
@@ -32,7 +44,7 @@ export function AppLayout() {
           </NavLink>
 
           <nav aria-label="Navegación principal">
-            <ul className="flex items-center gap-1 sm:gap-2">
+            <ul className="flex flex-wrap items-center gap-1 sm:gap-2">
               {navigation.map((item) => (
                 <li key={item.to}>
                   <NavLink
@@ -62,7 +74,7 @@ export function AppLayout() {
 
       <footer className="border-t border-slate-200 bg-white">
         <div className="mx-auto max-w-6xl px-5 py-6 text-sm text-slate-600 sm:px-8">
-          Fidelización · Base estructural del MVP
+          Fidelización · Identidad, negocios y programa de sellos
         </div>
       </footer>
     </div>

@@ -10,12 +10,11 @@ permissions:
   contents: read
 
 concurrency:
-  group: fidelizacion-dev-pages
-  cancel-in-progress: true
+  group: fidelizacion-dev-pipeline
+  cancel-in-progress: false
 
 jobs:
-  deploy:
-    if: github.ref == 'refs/heads/main'
+  verify:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -52,6 +51,191 @@ jobs:
 
       - name: Build application
         run: npm run build
+
+      - name: Verify SPA artifact
+        shell: bash
+        run: |
+          test -f dist/index.html
+          test ! -f dist/404.html
+
+      - name: Upload verified SPA artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: fidelizacion-dist
+          path: dist
+          if-no-files-found: error
+          retention-days: 1
+
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CI: true
+      SUPABASE_TELEMETRY_DISABLED: "1"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24.20.0
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Verify local-only guard
+        run: npm run test:local-guard
+
+      - name: Verify concurrency script rejects remote targets
+        shell: bash
+        run: |
+          if SUPABASE_URL=https://example.supabase.co node scripts/ev01-concurrency-check.mjs; then
+            echo "El script de concurrencia aceptó un destino remoto." >&2
+            exit 1
+          fi
+
+      - name: Start isolated local Supabase
+        shell: bash
+        run: |
+          npx supabase start --output-format json > "$RUNNER_TEMP/supabase-status.json"
+          test -s "$RUNNER_TEMP/supabase-status.json"
+
+      - name: Run database and RLS tests
+        run: npx supabase test db
+
+      - name: Verify private schema is not exposed by Data API
+        env:
+          SUPABASE_STATUS_FILE: ${{ runner.temp }}/supabase-status.json
+        run: npm run test:api-exposure
+
+      - name: Run concurrency tests
+        env:
+          SUPABASE_STATUS_FILE: ${{ runner.temp }}/supabase-status.json
+        run: npm run test:concurrency
+
+      - name: Stop local Supabase
+        if: always()
+        run: npx supabase stop --no-backup
+
+  migrations:
+    needs:
+      - verify
+      - database
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: fidelizacion-dev-migrations
+      cancel-in-progress: false
+    env:
+      CI: true
+      SUPABASE_TELEMETRY_DISABLED: "1"
+      SUPABASE_PROJECT_ID: ${{ vars.SUPABASE_PROJECT_ID }}
+      VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24.20.0
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate project coherence
+        run: npm run check:project-coherence
+
+      - name: Link only the configured project
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        shell: bash
+        run: |
+          test -n "$SUPABASE_ACCESS_TOKEN"
+          test -n "$SUPABASE_DB_PASSWORD"
+          npx supabase link --project-ref "$SUPABASE_PROJECT_ID" --yes
+
+      - name: Read remote migration history before push
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        shell: bash
+        run: |
+          npx supabase migration list --remote --output-format json > "$RUNNER_TEMP/remote-migrations-before.json"
+          test -s "$RUNNER_TEMP/remote-migrations-before.json"
+
+      - name: Validate remote history before push
+        env:
+          MIGRATION_HISTORY_FILE: ${{ runner.temp }}/remote-migrations-before.json
+          MIGRATION_PHASE: pre
+        run: npm run check:migration-history
+
+      - name: Dry-run pending migrations
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        shell: bash
+        run: |
+          npx supabase db push --dry-run --remote --skip-vault --yes --output-format json > "$RUNNER_TEMP/migration-dry-run.json"
+          test -s "$RUNNER_TEMP/migration-dry-run.json"
+
+      - name: Apply pending migrations
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: npx supabase db push --remote --skip-vault --yes
+
+      - name: Read remote migration history after push
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        shell: bash
+        run: |
+          npx supabase migration list --remote --output-format json > "$RUNNER_TEMP/remote-migrations-after.json"
+          test -s "$RUNNER_TEMP/remote-migrations-after.json"
+
+      - name: Validate remote history after push
+        env:
+          MIGRATION_HISTORY_FILE: ${{ runner.temp }}/remote-migrations-after.json
+          MIGRATION_PHASE: post
+        run: npm run check:migration-history
+
+  deploy:
+    needs:
+      - verify
+      - database
+      - migrations
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CI: true
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24.20.0
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Download verified SPA artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: fidelizacion-dist
+          path: dist
 
       - name: Verify SPA artifact
         shell: bash

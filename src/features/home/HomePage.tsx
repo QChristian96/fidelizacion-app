@@ -37,26 +37,26 @@ export function HomePage() {
             </p>
             <div className="mt-9 flex flex-wrap gap-4">
               <Link
-                to="/proyecto"
+                to="/registro"
                 className="inline-flex min-h-12 items-center justify-center rounded-xl bg-teal-500 px-6 py-3 font-bold text-slate-950 transition-colors hover:bg-teal-400 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal-300"
               >
-                Conocer el proyecto
+                Registrar mi negocio
               </Link>
-              <a
-                href="#principios"
+              <Link
+                to="/ingresar"
                 className="inline-flex min-h-12 items-center justify-center rounded-xl border border-slate-600 px-6 py-3 font-bold text-white transition-colors hover:border-slate-400 hover:bg-slate-900 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
               >
-                Ver principios
-              </a>
+                Ingresar
+              </Link>
             </div>
           </div>
 
           <aside className="rounded-3xl border border-white/10 bg-white/5 p-6 shadow-2xl backdrop-blur-sm sm:p-8">
             <p className="text-sm font-semibold text-teal-300">Estado actual</p>
-            <p className="mt-3 text-2xl font-bold">Base frontend inicial</p>
+            <p className="mt-3 text-2xl font-bold">Identidad y negocios</p>
             <p className="mt-3 leading-7 text-slate-300">
-              La estructura técnica está preparada. Las funcionalidades de negocio se
-              incorporarán en etapas posteriores y autorizadas.
+              Ya puedes crear tu cuenta, registrar tu negocio y preparar el programa de sellos. Las
+              acumulaciones y canjes se incorporarán en la siguiente entrega.
             </p>
           </aside>
         </div>

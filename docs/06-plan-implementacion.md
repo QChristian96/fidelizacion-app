@@ -18,14 +18,25 @@
 | 2.3 | Creación del repositorio | **Completada** |
 | 2.4 | Documentación inicial | **Aprobada y completada** |
 | 2.5 | Inicialización del frontend | **Aprobada y completada** |
-| 2.6 | Configuración de Supabase y CI/CD de desarrollo | **Implementada, pendiente de validación manual y remota** |
-| 2.7 | Modelo de datos y seguridad | **Pendiente** |
-| 2.8 | Validación técnica | **Pendiente** |
-| 3 | Autenticación y negocios | **Pendiente** |
+| 2.6 | Configuración de Supabase y CI/CD de desarrollo | **Aprobada y completada** |
+| 2.7 | Modelo de datos y seguridad | **Implementada para EV-01** |
+| 2.7.1 | Consolidación del modelo lógico | **Aprobada y cerrada** |
+| 2.7.2 | Modelo físico, RLS y contratos RPC | **Implementada para EV-01** |
+| 2.8 | Validación técnica | **Parcial: validaciones de EV-01 ejecutadas** |
+| 3 | Autenticación y negocios | **EV-01 implementada; pendiente de revisión** |
 | 4 | Motor de fidelización | **Pendiente** |
 | 5 | Experiencia móvil y reportes | **Pendiente** |
 | 6 | Pruebas y despliegue | **Pendiente** |
 | 7 | Piloto comercial | **Pendiente** |
+
+## Entregas verticales
+
+| Entrega | Alcance | Estado |
+|---|---|---|
+| **EV-01 — Identidad, negocios e incorporación** | Migraciones incrementales, RLS/grants, RPC, auth, asignación privilegiada del primer administrador, registro y revisión de negocios, programa mínimo de sellos, QR/código manual y afiliación idempotente. | **Implementada y validada localmente; EV-01-HF01 aplicado; pendiente de revisión.** |
+| Próximas entregas | Acumulaciones, canjes, inventario, recompensas, offline, reportes y Wallet, en el orden que se autorice. | No iniciadas. |
+
+EV-01 no implementa acumulaciones, canjes, inventario, offline ni reportes. Su matriz de permisos y contratos está en `docs/11-permisos-y-rpc-ev01.md`.
 
 ## Condiciones de salida por etapa futura
 
@@ -39,9 +50,10 @@
 
 ### Etapas 2.6 a 2.8 — Plataforma y validación técnica
 
-- 2.6 configuró Supabase local aislado, cliente para Supabase Cloud y despliegue automatizado a Cloudflare Pages; quedan pendientes la validación manual local y el primer workflow remoto.
-- 2.7 definirá el modelo lógico, migraciones iniciales, matriz RLS, permisos y contratos RPC.
-- 2.8 validará técnicamente entorno, aislamiento, migraciones y contratos antes de funcionalidad de negocio.
+- 2.6 configuró y validó Supabase local aislado, cliente Cloud y despliegue automatizado a Cloudflare Pages.
+- 2.7.1 cerró el modelo lógico, trazabilidad, integridad multiempresa y orden futuro de migraciones.
+- 2.7.2 implementó para EV-01 el modelo físico, RLS, grants y contratos RPC; el resto del modelo sigue pendiente.
+- 2.8 ejecutó las validaciones técnicas de EV-01; la validación integral continúa pendiente.
 
 ### Etapas 3 a 5 — Entrega funcional incremental
 
@@ -74,9 +86,8 @@ Los módulos pueden agruparse como indica el plan, pero la autorización concret
 
 ## Dependencias entre entregables
 
-- No iniciar 2.7 sin completar la validación manual y aprobación de 2.6, además de recibir autorización expresa.
-- Las decisiones de runtime, lockfile y base inicial ya están aprobadas; cualquier dependencia adicional se evaluará solo cuando sea necesaria.
-- El modelo lógico, la matriz RLS y los contratos RPC son dependencias de 2.7 y de la funcionalidad que los use, no de la estructura inicial del frontend en 2.5.
+- EV-01 se ejecutó con autorización expresa y alcance acotado; las próximas entregas requieren autorización independiente.
+- El modelo lógico, la matriz RLS y los contratos RPC son dependencias de cada entrega que los use.
 - El motor de fidelización de la etapa 4 depende de contratos de transacción, idempotencia y concurrencia aprobados.
 - Los reportes de la etapa 5 dependen de definiciones aprobadas de evento válido y periodo.
 - El piloto depende de seguridad, restauración y revisión legal completadas.

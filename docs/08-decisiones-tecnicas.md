@@ -38,15 +38,24 @@
 | DT-025 | Aprobada | El frontend usa únicamente Project URL y Publishable key mediante variables `VITE_*`; claves secretas, `service_role` y contraseñas quedan prohibidas en el cliente. |
 | DT-026 | Aprobada | El ambiente remoto de desarrollo usa el repositorio privado GitHub en `main`, Supabase Cloud `fidelizacion-dev` y Cloudflare Pages Direct Upload `fidelizacion-dev`. |
 | DT-027 | Aprobada | GitHub Actions valida instalación, tipos, lint y build antes de desplegar `dist/` con Wrangler local; usa permisos mínimos y control de concurrencia. |
+| DT-028 | Aprobada | EV-01 se entrega como vertical de identidad, negocios e incorporación: 14 tablas públicas, RLS, RPC y frontend. No incluye acumulaciones, canjes, inventario, offline ni reportes. |
+| DT-029 | Aprobada | Las lecturas y escrituras de pantalla se ejecutan solo mediante RPC `SECURITY DEFINER` con `search_path = ''`, autorización interna y grants explícitos; `authenticated` no tiene privilegios directos de tabla. |
+| DT-030 | Aprobada | El primer administrador se asigna una sola vez mediante `private.assign_first_platform_admin(uuid)`, procedimiento privilegiado, manual, transaccional y auditado; nunca existe autoasignación ni RPC pública. |
+| DT-031 | Aprobada | El QR usa un token aleatorio de 32 bytes con hash SHA-256; el código manual de seis dígitos usa solo bcrypt, sin fingerprint SHA-256. La rotación revoca el código anterior, comprueba hashes históricos y solo existe uno activo por negocio. |
+| DT-032 | Aprobada | `qrcode` 1.5.4 y `@types/qrcode` 1.5.5 se incorporan para generar el QR en el navegador; no se usa un servicio externo ni se envían tokens a terceros. |
+| DT-033 | Aprobada | CI/CD de migraciones: pgTAP, guard local, concurrencia y Data API con Supabase efímero; el artefacto compilado se reutiliza. El job de migraciones usa el historial remoto real, coherencia Project ID/URL, dry-run, aplicación y verificación posterior; las credenciales remotas solo existen en ese job y el despliegue depende de su éxito. Sin `reset`, `repair`, `seed` ni `include-all`. |
+| DT-034 | Aprobada | Importes PEN con `numeric(12, 2)`; idempotencia por `request_key` y restricciones únicas; aislamiento `READ COMMITTED` y bloqueos negocio → programa → código. |
+| DT-035 | Aprobada | Las migraciones publicadas son inmutables. Los cambios se hacen en migraciones nuevas con compatibilidad temporal con el frontend anterior (expandir–migrar–contraer); los cambios destructivos requieren autorización, respaldo y confirmación de que el cliente anterior ya no los usa. |
+| DT-036 | Aprobada | El esquema `private` no se expone en el Data API. `authenticated` conserva `USAGE` y `EXECUTE` solo sobre las funciones auxiliares de RLS; no tiene privilegios de tabla y no ejecuta `assign_first_platform_admin`. |
 
 ## Decisiones pendientes
 
 | ID | Tema | Condición para decidir |
 |---|---|---|
 | DP-002 | Librería/configuración PWA y estrategia de caché | Antes de M10; no debe habilitar operaciones críticas offline. |
-| DP-003 | Modelado lógico, precisión/escala monetaria y restricciones | Antes de la primera migración de dominio. |
-| DP-004 | Contrato de idempotencia, bloqueo y manejo de errores RPC | Antes de M07/M08. |
-| DP-005 | Matriz detallada de roles, políticas RLS y acceso a Storage | Antes de implementar datos expuestos. |
+| DP-003 | Modelo físico, precisión/escala monetaria y restricciones SQL a partir del modelo lógico consolidado | Resuelta para EV-01 (DT-028, DT-034); pendiente para el resto del modelo. |
+| DP-004 | Contrato de idempotencia, bloqueo y manejo de errores RPC | Resuelta para EV-01 (DT-029, DT-034); ampliar en la entrega de acumulaciones y canjes. |
+| DP-005 | Matriz detallada de roles, políticas RLS y acceso a Storage | Resuelta para EV-01 en `docs/11-permisos-y-rpc-ev01.md`; Storage sigue pendiente. |
 | DP-006 | Protección antiabuso y límites de frecuencia para invitados y QR | Antes del piloto, idealmente antes de exponer esos flujos. |
 | DP-007 | Hosting y CI/CD de producción, observabilidad y manejo de incidentes | Antes de producción. |
 | DP-008 | Respaldo, restauración, retención y recuperación | Antes de operar con datos reales. |
@@ -82,16 +91,29 @@ El modelo lógico, la matriz RLS y los contratos RPC se resolverán en 2.7. La e
 - Servicios opcionales no requeridos deshabilitados para reducir consumo.
 - Clave pública moderna `sb_publishable_*` usada en `.env.local`; clave `anon` heredada disponible por compatibilidad del stack, pero no utilizada.
 - Conectividad real comprobada desde el módulo frontend mediante `supabase-js` contra Storage, sin crear buckets, tablas o usuarios.
-- Etapa 2.6 implementada y pendiente de validación manual y remota. Etapa 2.7 no iniciada.
+- Etapa 2.6 aprobada y completada tras validación local y remota. Etapa 2.7.1 autorizada.
 
 ## Registro CI/CD de desarrollo
 
 - Wrangler 4.169.1 exacto, compatible con Node.js 24.20.0.
-- GitHub Actions oficiales fijadas por SHA: checkout 7.0.1 y setup-node 7.1.0.
+- GitHub Actions oficiales fijadas por SHA: checkout 7.0.1, setup-node 7.1.0, upload-artifact v4 y download-artifact v4.
 - `GITHUB_TOKEN` limitado a lectura de contenido; Cloudflare usa un token separado con Pages Edit.
 - Variables públicas del build separadas de `CLOUDFLARE_API_TOKEN`, almacenado exclusivamente como repository secret.
-- Workflow restringido a `main`, con una sola ejecución de despliegue concurrente y cancelación de la anterior.
-- Primer despliegue no ejecutado por la restricción de no realizar commit ni push; etapa 2.7 no iniciada.
+- Workflow de 2.6 restringido a `main`, con una sola ejecución de despliegue concurrente y cancelación de la anterior. HF02 cambió a `cancel-in-progress: false` y añadió un job de migraciones serializado.
+- Primer despliegue exitoso: GitHub Actions en el commit `960a802` y Cloudflare Pages `fidelizacion-dev`; rutas remotas validadas por el propietario.
+
+## Registro técnico de EV-01
+
+- Cuatro migraciones incrementales aplicadas y probadas en el stack local aislado; ninguna migración se aplicó al proyecto remoto.
+- 14 tablas públicas con RLS y grants explícitos; `anon` sin privilegios de tabla ni de función; `authenticated` sin privilegios directos de tabla.
+- Asignación del primer administrador mediante `private.assign_first_platform_admin(uuid)`, procedimiento privilegiado, manual, transaccional y auditado; sin RPC pública, pantalla ni tokens.
+- Registro, reenvío, programa y afiliación idempotentes mediante `request_key`, claves únicas y reintento con `idempotent_replay`.
+- Código QR y manual generados en el servidor; solo se devuelve el texto plano al propietario en el momento de generación; el código manual se verifica solo con bcrypt.
+- Frontend funcional con sesión persistente, registro, confirmación de correo, login, logout, cuenta invitada, vinculación de correo, panel del propietario, revisión administrativa y afiliación.
+- Pruebas: 83 aserciones pgTAP (79 de EV-01 y 4 de HF02), 24 verificaciones de concurrencia y 13 casos de guard local ejecutados con resultado correcto; typecheck, lint y build exitosos.
+- CI/CD original de EV-01: pgTAP y concurrencia con Supabase efímero, reutilización del artefacto compilado y bloqueo por migraciones remotas pendientes. HF02 sustituyó el manifiesto por historial remoto real y añadió el job automatizado de migraciones.
+- EV-01-HF01: bootstrap privilegiado sin RPC/pantalla/token; límite de incorporación serializado; código manual solo bcrypt; sin grants directos de tabla; script local estricto; recuperación de invitado pendiente para EV-04.
+- EV-01-HF02: historial remoto real con Supabase CLI, jobs separados y credenciales remotas solo en migraciones, coherencia Project ID/URL, dry-run y verificación posterior, concurrencia sin cancelación, bloqueo de historial inconsistente, asignación inicial única aunque el administrador esté inactivo, permisos reales de `private` y política de migraciones incrementales. No se ejecutaron migraciones remotas.
 
 ## Regla de actualización
 

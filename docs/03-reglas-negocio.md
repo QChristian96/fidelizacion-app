@@ -10,8 +10,8 @@ Cada regla posee un identificador estable `RN-<ÁREA>-<NÚMERO>`. Los estados se
 |---|---|
 | RN-ID-001 | Existe una identidad única por cuenta; puede participar en múltiples negocios y tener roles contextuales distintos. |
 | RN-ID-002 | Los clientes invitados usan autenticación anónima de Supabase y no requieren datos personales obligatorios. |
-| RN-ID-003 | Un invitado puede vincular un correo verificable y conservar la misma identidad y beneficios. |
-| RN-ID-004 | Debe advertirse que una cuenta invitada sin vinculación puede perderse si se elimina la sesión del dispositivo. |
+| RN-ID-003 | Un invitado puede vincular un correo verificable y conservar la misma identidad y beneficios. La recuperación en otro dispositivo requiere un mecanismo de autenticación posterior y queda pendiente para EV-04. |
+| RN-ID-004 | Debe advertirse que una cuenta invitada sin vinculación puede perderse si se elimina la sesión del dispositivo; la vinculación de correo no debe presentarse como recuperación hasta verificarla. |
 | RN-ID-005 | Las cuentas independientes no se fusionan automáticamente. |
 
 ## Negocios y sucursales

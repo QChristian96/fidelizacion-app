@@ -1,6 +1,6 @@
 # fidelizacion-app
 
-SaaS multiempresa de fidelización para pequeños y medianos negocios de Perú. El repositorio contiene la base estructural del frontend y una instancia local de Supabase; todavía no existen funcionalidades de negocio.
+SaaS multiempresa de fidelización para pequeños y medianos negocios de Perú. El repositorio contiene la base del frontend, la instancia local de Supabase y la primera entrega vertical EV-01: identidad, negocios e incorporación de clientes. Acumulaciones, canjes, inventario y reportes aún no están implementados.
 
 ## Alcance del MVP
 
@@ -51,13 +51,14 @@ npx.cmd supabase status
 npx.cmd supabase stop
 ```
 
-En terminales que no bloqueen scripts npm puede usarse `npx` en lugar de `npx.cmd`. No usar `supabase stop --no-backup`, `supabase db reset` ni comandos globales para este flujo.
+En terminales que no bloqueen scripts npm puede usarse `npx` en lugar de `npx.cmd`. No usar comandos globales para este flujo. `supabase db reset --no-seed` está permitido únicamente sobre el stack local aislado para reaplicar migraciones; nunca contra un proyecto remoto.
 
 | Servicio | Dirección local |
 |---|---|
 | API, Auth y Storage | `http://127.0.0.1:54321` |
 | PostgreSQL | `127.0.0.1:54322` |
 | Studio | `http://127.0.0.1:54323` |
+| Mailpit (correos de confirmación) | `http://127.0.0.1:54324` |
 
 Variables del frontend:
 
@@ -66,16 +67,55 @@ Variables del frontend:
 
 `.env.example` contiene la plantilla sin claves reales. `.env.local` contiene los valores públicos de la instancia local y está ignorado por Git. Usar únicamente **Project URL** y **Publishable key**; nunca copiar `Secret`, `service_role`, JWT secret o contraseña de base de datos al frontend.
 
+## Base de datos y pruebas
+
+Las migraciones versionadas están en `supabase/migrations`. EV-01 aplica identidad, negocios, programa mínimo de sellos, códigos de incorporación, afiliaciones y auditoría, con RLS y RPC.
+
+```powershell
+# Reaplicar migraciones en el stack local aislado
+npx.cmd supabase db reset --no-seed
+
+# Pruebas pgTAP de seguridad, RLS y flujos RPC
+npx.cmd supabase test db
+
+# Verificación del guard de destino local
+npm.cmd run test:local-guard
+
+# Verificación de concurrencia contra el stack local sin imprimir claves
+$statusFile = Join-Path $env:TEMP 'supabase-status.json'
+npx.cmd supabase start --output-format json > $statusFile
+$env:SUPABASE_STATUS_FILE = $statusFile
+npm.cmd run test:concurrency
+
+# Verificación de que el esquema private no se expone en el Data API
+npm.cmd run test:api-exposure
+```
+
+El script de concurrencia solo acepta `localhost`, `127.0.0.1` o `::1`; rechaza cualquier destino remoto. Lee las claves locales desde el archivo de estado y no las imprime. Usa la clave secreta local únicamente para crear usuarios de prueba; no se versiona ni se usa en el frontend. Las pruebas crean datos sintéticos identificables.
+
+El primer administrador se asigna manualmente con un rol privilegiado y un UUID de usuario permanente confirmado:
+
+```sql
+select private.assign_first_platform_admin('<uuid-de-usuario-permanente-confirmado>');
+```
+
+No existe RPC pública, pantalla `/bootstrap` ni token de bootstrap. El procedimiento valida la cuenta, impide dos asignaciones simultáneas, exige que no exista ninguna fila en `platform_admins` —aunque el administrador anterior esté inactivo— y registra auditoría. Su ejecución está revocada para `anon` y `authenticated`. `authenticated` conserva `USAGE` en `private` solo para las funciones auxiliares de RLS; el esquema no se publica en el Data API.
+
 ## Despliegue de desarrollo
 
 `.github/workflows/deploy-development.yml` se ejecuta con cada push a `main` o manualmente desde GitHub Actions. El pipeline usa Node.js 24.20.0 y Wrangler 4.169.1 para:
 
 1. instalar con `npm ci`;
-2. validar TypeScript y ESLint;
-3. generar `dist/`;
-4. desplegar mediante Pages Direct Upload al proyecto `fidelizacion-dev`.
+2. validar TypeScript, ESLint y el build, y publicar el artefacto `dist` verificado;
+3. levantar un Supabase efímero, ejecutar pgTAP, el guard local, la verificación del Data API y las pruebas de concurrencia sin imprimir claves;
+4. en un job separado y solo en `main`, vincular exclusivamente `SUPABASE_PROJECT_ID`, comprobar su coherencia con `VITE_SUPABASE_URL`, consultar el historial remoto, validar que no haya inconsistencias, ejecutar dry-run, aplicar migraciones pendientes y verificar el historial posterior;
+5. descargar el artefacto ya compilado y desplegarlo mediante Pages Direct Upload al proyecto `fidelizacion-dev` únicamente si las migraciones finalizaron correctamente.
 
-GitHub debe conservar `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_PROJECT_NAME`, `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` como variables. `CLOUDFLARE_API_TOKEN` es el único secret del workflow y requiere únicamente **Account → Cloudflare Pages → Edit** sobre la cuenta autorizada.
+Los jobs de pruebas y compilación no reciben credenciales remotas de Supabase. El job de migraciones recibe `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_PROJECT_ID` y `VITE_SUPABASE_URL`; no imprime secretos y no ejecuta `reset`, `repair`, `seed` ni `include-all`. La concurrencia usa `cancel-in-progress: false` para no interrumpir una aplicación en curso. La primera ejecución remota aún no se ha realizado y requiere autorización expresa.
+
+GitHub debe conservar como variables `SUPABASE_PROJECT_ID`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_PROJECT_NAME`, `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY`. Los secrets son `SUPABASE_ACCESS_TOKEN` (restringido al proyecto `fidelizacion-dev`), `SUPABASE_DB_PASSWORD` y `CLOUDFLARE_API_TOKEN` (solo **Account → Cloudflare Pages → Edit**).
+
+La configuración manual de Auth remoto (URLs, Anonymous Sign-Ins, correo/SMTP y CAPTCHA) y la política de migraciones incrementales están documentadas en `docs/04-arquitectura.md`. Las migraciones publicadas no se modifican; los cambios se hacen en migraciones nuevas y conservan compatibilidad temporal con el frontend anterior.
 
 Cloudflare Pages aplica su fallback nativo de SPA porque el build contiene `index.html` y no genera un `404.html` raíz. React Router resuelve `/`, `/proyecto` y la vista 404 de rutas desconocidas.
 
@@ -91,10 +131,11 @@ Cloudflare Pages aplica su fallback nativo de SPA porque el build contiene `inde
 8. [Decisiones técnicas](docs/08-decisiones-tecnicas.md)
 9. [Progreso](docs/09-progreso.md)
 10. [Validación comercial](docs/10-validacion-comercial.md)
+11. [Permisos y RPC de EV-01](docs/11-permisos-y-rpc-ev01.md)
 
 ## Estado
 
-Las etapas 2.4 y 2.5 están aprobadas y completadas. La etapa 2.6 está implementada y pendiente de validación manual y del primer despliegue remoto. La etapa 2.7 no está iniciada. Consultar [docs/09-progreso.md](docs/09-progreso.md) antes de iniciar cualquier trabajo.
+Las etapas 2.4, 2.5 y 2.6 están aprobadas y completadas. EV-01 y sus correcciones HF01/HF02 están implementadas y validadas localmente, pendientes de revisión del propietario; 2.7.1 quedó cerrada documentalmente. No se aplicaron cambios remotos ni se realizaron commits. Consultar [docs/09-progreso.md](docs/09-progreso.md) antes de iniciar cualquier trabajo.
 
 ## Colaboración
 

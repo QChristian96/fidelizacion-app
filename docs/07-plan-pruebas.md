@@ -6,18 +6,18 @@ Verificar comportamiento funcional, aislamiento multiempresa, autorización e in
 
 Cada fila identificada con `CP-*`, `CN-*` o `CC-*` constituye un criterio de aceptación trazable. Tras la revisión final documental de 2.4 existen 71 criterios: 36 positivos (`CP`), 31 negativos (`CN`) y 4 de concurrencia (`CC`). Las siete condiciones globales del final son criterios de salida propuestos y no se incluyen en ese conteo.
 
-La línea base original informada contemplaba 40 criterios de aceptación, pero sus enunciados e identificadores no están disponibles en el repositorio. No es posible construir una equivalencia exacta ni determinar cuáles se descompusieron o añadieron; los 63 actuales se conservan hasta realizar esa comparación con la fuente original.
+La línea base original informada contemplaba 40 criterios de aceptación, pero sus enunciados e identificadores no están disponibles en el repositorio. No es posible construir una equivalencia exacta ni determinar cuáles se descompusieron o añadieron; los 71 actuales se conservan hasta realizar esa comparación con la fuente original.
 
 ## Niveles propuestos
 
 | Nivel | Enfoque | Herramienta |
 |---|---|---|
 | Unitario frontend | Cálculos puros, estados y presentación | Vitest, pendiente de validación |
-| Base de datos | Restricciones, RLS, funciones y transacciones | pgTAP, pendiente de validación |
+| Base de datos | Restricciones, RLS, funciones y transacciones | pgTAP, adoptado en EV-01 |
 | Integración | Frontend–Supabase, Auth, Storage y RPC | Por definir |
 | E2E | Flujos por actor, PWA y regresión crítica | Playwright, pendiente de validación |
-| Concurrencia | Solicitudes simultáneas, bloqueos e idempotencia | Estrategia/herramienta por definir |
-| Seguridad | Matriz de permisos, aislamiento y abuso | Automatización y revisión manual por definir |
+| Concurrencia | Solicitudes simultáneas, bloqueos e idempotencia | Script Node ejecutado en EV-01; estrategia ampliada pendiente |
+| Seguridad | Matriz de permisos, aislamiento y abuso | pgTAP y script Node ejecutados en EV-01 |
 
 ## Datos y ambientes de prueba
 
@@ -26,6 +26,29 @@ La línea base original informada contemplaba 40 criterios de aceptación, pero 
 - Cubrir cliente anónimo, cliente vinculado, propietario, empleado autorizado/no autorizado y superadministrador.
 - Ejecutar pruebas destructivas solo en ambientes de prueba autorizados.
 - No usar producción para pruebas automatizadas.
+
+## Pruebas ejecutadas en EV-01 y EV-01-HF02
+
+Ejecutadas contra el stack Supabase local aislado (`127.0.0.1:54322`), sin ambiente remoto:
+
+| Prueba | Comando | Resultado |
+|---|---|---|
+| Seguridad y RLS (39 aserciones) | `supabase test db supabase/tests/001_ev01_security_test.sql` | **39/39 correctas.** |
+| Flujos RPC (44 aserciones) | `supabase test db supabase/tests/002_ev01_rpc_flows_test.sql` | **44/44 correctas.** |
+| Concurrencia e idempotencia (24 verificaciones) | `npm run test:concurrency` con archivo de estado local | **24/24 correctas.** |
+| Guard de destino local (13 casos) | `npm run test:local-guard` | **13/13 correctos.** |
+| Rechazo de destino remoto | Script de concurrencia con URL remota | **Rechazado con exit 1.** |
+| Exposición del esquema `private` | `npm run test:api-exposure` con estado local | **Sin rutas ni definiciones de `private`.** |
+| Coherencia Project ID/URL | `npm run check:project-coherence` con valores sintéticos | **Coherente aceptado; incoherente rechazado.** |
+| Historial remoto pre/post | `npm run check:migration-history` con fixtures | **Pendientes al final permitidos antes; remotos extra, duplicados, huecos y pendientes después bloqueados.** |
+| Sintaxis del workflow | `yaml.safe_load` sobre el workflow | **Válida.** |
+| Tipos | `npm run typecheck` | **Exitoso.** |
+| Lint | `npm run lint` | **Exitoso, sin errores.** |
+| Build | `npm run build` | **Exitoso.** |
+
+Cobertura de EV-01/HF02: creación de las 14 tablas y RLS, denegación a `anon`, ausencia de privilegios directos de tabla para `authenticated`, `SECURITY DEFINER` con `search_path` vacío, asignación administrativa privilegiada sin RPC pública, rechazo de invitados, usuarios sin correo confirmado, autoasignación y segunda asignación tras desactivar al administrador, aislamiento entre negocios, registro idempotente y concurrente, entradas nulas/vacías, aprobación exclusiva del administrador, configuración y activación del programa, bloqueo de reglas, código manual de seis dígitos verificado con bcrypt, revocación/rotación sin reutilización, afiliación idempotente y concurrente, límite serializado de fallos, código inválido, rechazo de escalamiento, permisos reales del esquema `private` y bloqueo de historiales de migración inconsistentes.
+
+No se ejecutaron pruebas E2E en navegador, Vitest, Playwright ni validaciones contra Supabase Cloud. La validación visual y funcional manual queda pendiente de revisión del propietario. La aplicación remota de migraciones no se ejecutó.
 
 ## Casos funcionales y de seguridad
 
@@ -55,6 +78,8 @@ La línea base original informada contemplaba 40 criterios de aceptación, pero 
 | CN-PER-001 | Negativo | Empleado autorizado en sucursal A no opera en sucursal B no autorizada. | RF-PER-003, RN-SEG-003 |
 | CN-PER-002 | Negativo | Propietario no puede aprobar su propio negocio. | RF-ADM-005, RN-NEG-002 |
 | CN-PER-003 | Negativo | Cliente no puede escribir directamente su saldo o movimientos. | RNF-SEG-003, RN-SAL-001 |
+
+Nota EV-01-HF01: `CP-AUT-002` cubre la vinculación de correo preservando el UUID en la sesión actual. La recuperación en otro dispositivo requiere un mecanismo de autenticación posterior y queda pendiente para EV-04; no se declara como implementada.
 
 ### Negocios y programas
 
