@@ -1,5 +1,6 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
+import { getSupabaseError, sanitizeDiagnosticText } from './lib/diagnostic-redaction.mjs'
 
 const phase = process.env.MIGRATION_PHASE
 const historyFile = process.env.MIGRATION_HISTORY_FILE
@@ -64,6 +65,16 @@ try {
   history = JSON.parse(historyText.slice(jsonStart, jsonEnd + 1))
 } catch {
   fail('El archivo de historial no contiene JSON válido.')
+}
+
+const cliError = getSupabaseError(history)
+if (cliError) {
+  fail(
+    `Supabase CLI devolvió un error (${sanitizeDiagnosticText(cliError.code)}).`,
+    [cliError.message, cliError.suggestion]
+      .filter(Boolean)
+      .map((detail) => sanitizeDiagnosticText(detail)),
+  )
 }
 
 if (!Array.isArray(history.migrations)) {

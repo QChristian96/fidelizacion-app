@@ -100,8 +100,16 @@ jobs:
       - name: Start isolated local Supabase
         shell: bash
         run: |
-          npx supabase start --output-format json > "$RUNNER_TEMP/supabase-status.json"
-          test -s "$RUNNER_TEMP/supabase-status.json"
+          output_file="$RUNNER_TEMP/supabase-status.json"
+          if ! npx supabase start --output-format json > "$output_file"; then
+            echo "::error::No se pudo iniciar Supabase local."
+            node scripts/print-supabase-json-error.mjs "$output_file"
+            exit 1
+          fi
+          if [ ! -s "$output_file" ]; then
+            echo "::error::La salida JSON de Supabase local está vacía."
+            exit 1
+          fi
 
       - name: Run database and RLS tests
         run: npx supabase test db
@@ -168,8 +176,16 @@ jobs:
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
         shell: bash
         run: |
-          npx supabase migration list --remote --output-format json > "$RUNNER_TEMP/remote-migrations-before.json"
-          test -s "$RUNNER_TEMP/remote-migrations-before.json"
+          output_file="$RUNNER_TEMP/remote-migrations-before.json"
+          if ! npx supabase migration list --remote --output-format json > "$output_file"; then
+            echo "::error::No se pudo leer el historial remoto antes del push."
+            node scripts/print-supabase-json-error.mjs "$output_file"
+            exit 1
+          fi
+          if [ ! -s "$output_file" ]; then
+            echo "::error::La salida JSON del historial remoto antes del push está vacía."
+            exit 1
+          fi
 
       - name: Validate remote history before push
         env:
@@ -183,8 +199,16 @@ jobs:
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
         shell: bash
         run: |
-          npx supabase db push --dry-run --remote --skip-vault --yes --output-format json > "$RUNNER_TEMP/migration-dry-run.json"
-          test -s "$RUNNER_TEMP/migration-dry-run.json"
+          output_file="$RUNNER_TEMP/migration-dry-run.json"
+          if ! npx supabase db push --dry-run --remote --skip-vault --yes --output-format json > "$output_file"; then
+            echo "::error::El dry-run de migraciones falló."
+            node scripts/print-supabase-json-error.mjs "$output_file"
+            exit 1
+          fi
+          if [ ! -s "$output_file" ]; then
+            echo "::error::La salida JSON del dry-run de migraciones está vacía."
+            exit 1
+          fi
 
       - name: Apply pending migrations
         env:
@@ -198,8 +222,16 @@ jobs:
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
         shell: bash
         run: |
-          npx supabase migration list --remote --output-format json > "$RUNNER_TEMP/remote-migrations-after.json"
-          test -s "$RUNNER_TEMP/remote-migrations-after.json"
+          output_file="$RUNNER_TEMP/remote-migrations-after.json"
+          if ! npx supabase migration list --remote --output-format json > "$output_file"; then
+            echo "::error::No se pudo leer el historial remoto después del push."
+            node scripts/print-supabase-json-error.mjs "$output_file"
+            exit 1
+          fi
+          if [ ! -s "$output_file" ]; then
+            echo "::error::La salida JSON del historial remoto después del push está vacía."
+            exit 1
+          fi
 
       - name: Validate remote history after push
         env:

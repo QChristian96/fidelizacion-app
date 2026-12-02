@@ -113,6 +113,8 @@ No existe RPC pública, pantalla `/bootstrap` ni token de bootstrap. El procedim
 
 Los jobs de pruebas y compilación no reciben credenciales remotas de Supabase. El job de migraciones recibe `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_PROJECT_ID` y `VITE_SUPABASE_URL`; no imprime secretos y no ejecuta `reset`, `repair`, `seed` ni `include-all`. La concurrencia usa `cancel-in-progress: false` para no interrumpir una aplicación en curso. La primera ejecución remota aún no se ha realizado y requiere autorización expresa.
 
+Los pasos que redirigen salida JSON (`supabase start`, `migration list` y `db push --dry-run`) capturan el error estructurado de la CLI. Si fallan, imprimen únicamente código, mensaje y sugerencia saneados; no vuelcan el JSON completo ni secretos.
+
 GitHub debe conservar como variables `SUPABASE_PROJECT_ID`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_PROJECT_NAME`, `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY`. Los secrets son `SUPABASE_ACCESS_TOKEN` (restringido al proyecto `fidelizacion-dev`), `SUPABASE_DB_PASSWORD` y `CLOUDFLARE_API_TOKEN` (solo **Account → Cloudflare Pages → Edit**).
 
 La configuración manual de Auth remoto (URLs, Anonymous Sign-Ins, correo/SMTP y CAPTCHA) y la política de migraciones incrementales están documentadas en `docs/04-arquitectura.md`. Las migraciones publicadas no se modifican; los cambios se hacen en migraciones nuevas y conservan compatibilidad temporal con el frontend anterior.

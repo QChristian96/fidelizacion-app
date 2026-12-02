@@ -180,6 +180,15 @@ Con esta confirmación, la etapa 2.5 quedó aprobada y completada.
 - Validaciones ejecutadas: pgTAP **83/83**, concurrencia **24/24**, guard local **13/13**, Data API sin `private`, coherencia Project ID/URL positiva y negativa, historial pre/post con fixtures y bloqueo de pendientes, remotos extra, duplicados y huecos, typecheck, lint, build y sintaxis YAML del workflow.
 - No se ejecutaron migraciones remotas, no se accedió a secretos remotos y no se realizaron commit ni push.
 
+## Diagnóstico del workflow de 49ff18f
+
+- Run `46734003149`: `verify` y `database` finalizaron correctamente; `migrations` falló en el paso `Read remote migration history before push` con exit code `1`.
+- La reproducción local con Supabase CLI 3.4.0 confirmó que `migration list --remote --output-format json` escribe el error estructurado en **stdout** y solo la línea `Target: ...` en **stderr**. Como el workflow redirigía stdout al archivo JSON, el detalle del error quedó oculto en ese archivo; `test -s` no lo detectaba porque el JSON de error no está vacío.
+- El mismo comportamiento se reprodujo en `db push --dry-run --output-format json`.
+- Se corrigió el diagnóstico, no la causa remota: `supabase start`, `migration list` previo, `db push --dry-run` y `migration list` posterior capturan stdout y, si el comando falla, `scripts/print-supabase-json-error.mjs` imprime solo código, mensaje y sugerencia saneados. `scripts/check-migration-history.mjs` también rechaza un JSON de error estructurado.
+- La causa remota exacta del run `49ff18f` sigue pendiente: el archivo con el JSON de error no se conservó como artifact y no se pudo recuperar. El siguiente run autorizado mostrará el código y mensaje saneados necesarios para distinguir contraseña, red, permisos o disponibilidad del proyecto.
+- Validaciones ejecutadas: `node --check` de los scripts, fixtures de error y éxito, redacción de contraseña/token/correo/URL, historial pre/post con las cuatro migraciones locales, rechazo de error estructurado y parseo YAML del workflow. No se repitieron las pruebas completas de negocio ni se ejecutaron migraciones remotas, `reset`, `repair`, `seed`, commit o push.
+
 ## Configuración manual necesaria
 
 Local:
