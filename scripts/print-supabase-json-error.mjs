@@ -7,6 +7,11 @@ import {
 } from './lib/diagnostic-redaction.mjs'
 
 const file = process.argv[2]
+const sensitiveValues = [
+  process.env.SUPABASE_DB_URL,
+  process.env.SUPABASE_DB_ENCODED_PASSWORD,
+  process.env.SUPABASE_DB_PASSWORD,
+].filter((value) => typeof value === 'string' && value.length >= 4)
 
 if (!file) {
   console.error('Uso: node scripts/print-supabase-json-error.mjs <archivo-json>')
@@ -27,7 +32,7 @@ const error = getSupabaseError(parsed)
 
 if (!error) {
   console.error('La salida JSON no contiene un error estructurado de Supabase CLI.')
-  const preview = sanitizeDiagnosticText(text, 1200)
+  const preview = sanitizeDiagnosticText(text, 1200, sensitiveValues)
   if (preview) {
     console.error(`Vista previa saneada: ${preview}`)
   }
@@ -36,9 +41,9 @@ if (!error) {
 
 const target = formatTarget(parsed)
 if (target) {
-  console.error(`Destino: ${sanitizeDiagnosticText(target)}`)
+  console.error(`Destino: ${sanitizeDiagnosticText(target, 4000, sensitiveValues)}`)
 }
-console.error(`Supabase CLI: ${sanitizeDiagnosticText(error.code)}`)
+console.error(`Supabase CLI: ${sanitizeDiagnosticText(error.code, 4000, sensitiveValues)}`)
 
 for (const [label, value] of [
   ['Mensaje', error.message],
@@ -48,7 +53,7 @@ for (const [label, value] of [
     continue
   }
 
-  const sanitized = sanitizeDiagnosticText(value)
+  const sanitized = sanitizeDiagnosticText(value, 4000, sensitiveValues)
   const lines = sanitized.split('\n')
   console.error(`${label}: ${lines[0]}`)
   for (const line of lines.slice(1)) {

@@ -186,8 +186,18 @@ Con esta confirmación, la etapa 2.5 quedó aprobada y completada.
 - La reproducción local con Supabase CLI 3.4.0 confirmó que `migration list --remote --output-format json` escribe el error estructurado en **stdout** y solo la línea `Target: ...` en **stderr**. Como el workflow redirigía stdout al archivo JSON, el detalle del error quedó oculto en ese archivo; `test -s` no lo detectaba porque el JSON de error no está vacío.
 - El mismo comportamiento se reprodujo en `db push --dry-run --output-format json`.
 - Se corrigió el diagnóstico, no la causa remota: `supabase start`, `migration list` previo, `db push --dry-run` y `migration list` posterior capturan stdout y, si el comando falla, `scripts/print-supabase-json-error.mjs` imprime solo código, mensaje y sugerencia saneados. `scripts/check-migration-history.mjs` también rechaza un JSON de error estructurado.
-- La causa remota exacta del run `49ff18f` sigue pendiente: el archivo con el JSON de error no se conservó como artifact y no se pudo recuperar. El siguiente run autorizado mostrará el código y mensaje saneados necesarios para distinguir contraseña, red, permisos o disponibilidad del proyecto.
+- La causa remota exacta se confirmó en el run posterior `46777900609` como `DbConfigIpv6Error`; ver la sección siguiente.
 - Validaciones ejecutadas: `node --check` de los scripts, fixtures de error y éxito, redacción de contraseña/token/correo/URL, historial pre/post con las cuatro migraciones locales, rechazo de error estructurado y parseo YAML del workflow. No se repitieron las pruebas completas de negocio ni se ejecutaron migraciones remotas, `reset`, `repair`, `seed`, commit o push.
+
+## Corrección de conectividad IPv6
+
+- Run `46777900609`, commit `820e3fd`: `verify` y `database` exitosos, `supabase link` exitoso y `migration list` falló con `DbConfigIpv6Error: IPv6 is not supported on your current network`.
+- Causa confirmada: la conexión directa al proyecto intentaba usar IPv6, no disponible en el runner de GitHub Actions. La corrección usa explícitamente el Session Pooler IPv4.
+- `scripts/build-supabase-db-url.mjs` construye en tiempo de ejecución `postgresql://postgres.<project-ref>:<contraseña-percent-encoded>@<SUPABASE_DB_HOST>:5432/postgres?sslmode=require`. Valida el project ref, el host del pooler y la coherencia con `VITE_SUPABASE_URL`; rechaza hosts directos, formatos inválidos y contraseñas vacías.
+- La URI completa y la contraseña codificada se enmascaran con `::add-mask::` antes de persistirlas en `GITHUB_ENV`. El saneamiento de diagnósticos también las redacta de forma explícita.
+- `migration list` previo, `db push --dry-run`, `db push` y `migration list` posterior usan `--remote="$SUPABASE_DB_URL"`. `supabase link`, el orden de jobs, la concurrencia, el historial, `--skip-vault` y la ausencia de `reset`/`repair`/`seed`/`include-all` se conservan.
+- No se modificaron SQL, funcionalidades, dependencias ni permisos del token. No se ejecutaron operaciones remotas, commit ni push.
+- Validaciones ejecutadas: `--help` de Supabase CLI 3.4.0 confirma `--remote=<ref|branch|url>` y que `--password` no se usa con una URL; construcción de URI con contraseña que incluye `@ : / ? # % & = ' ( ) * ! ~ [ ] { }`; rechazo de host directo y de URL de proyecto incoherente; redacción de URI/contraseña codificada; historial pre/post con fixtures; `node --check`, ESLint y parseo YAML. No se repitieron pruebas de negocio.
 
 ## Configuración manual necesaria
 
@@ -198,6 +208,8 @@ Local:
 3. Asignar el primer administrador con `select private.assign_first_platform_admin('<uuid>');` usando un rol privilegiado y un usuario permanente confirmado.
 
 Remoto (no ejecutado en esta tarea):
+
+Variables de GitHub: `SUPABASE_PROJECT_ID`, `SUPABASE_DB_HOST` (Session Pooler IPv4), `VITE_SUPABASE_URL`; secrets `SUPABASE_ACCESS_TOKEN` y `SUPABASE_DB_PASSWORD`. No usar el host directo `db.<project-ref>.supabase.co`.
 
 1. Configurar en el Dashboard el Site URL `https://fidelizacion-dev.pages.dev` y el redirect exacto `https://fidelizacion-dev.pages.dev/cuenta`; mantener las URLs locales solo en la configuración local.
 2. Habilitar Anonymous Sign-Ins y revisar el límite por IP (valor local: 30/hora).

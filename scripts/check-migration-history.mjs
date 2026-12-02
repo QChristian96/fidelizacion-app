@@ -5,6 +5,11 @@ import { getSupabaseError, sanitizeDiagnosticText } from './lib/diagnostic-redac
 const phase = process.env.MIGRATION_PHASE
 const historyFile = process.env.MIGRATION_HISTORY_FILE
 const migrationsDirectory = join(process.cwd(), 'supabase', 'migrations')
+const sensitiveValues = [
+  process.env.SUPABASE_DB_URL,
+  process.env.SUPABASE_DB_ENCODED_PASSWORD,
+  process.env.SUPABASE_DB_PASSWORD,
+].filter((value) => typeof value === 'string' && value.length >= 4)
 
 function fail(message, details = []) {
   console.error(message)
@@ -70,10 +75,10 @@ try {
 const cliError = getSupabaseError(history)
 if (cliError) {
   fail(
-    `Supabase CLI devolvió un error (${sanitizeDiagnosticText(cliError.code)}).`,
+    `Supabase CLI devolvió un error (${sanitizeDiagnosticText(cliError.code, 4000, sensitiveValues)}).`,
     [cliError.message, cliError.suggestion]
       .filter(Boolean)
-      .map((detail) => sanitizeDiagnosticText(detail)),
+      .map((detail) => sanitizeDiagnosticText(detail, 4000, sensitiveValues)),
   )
 }
 

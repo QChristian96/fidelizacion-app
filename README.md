@@ -111,11 +111,11 @@ No existe RPC pública, pantalla `/bootstrap` ni token de bootstrap. El procedim
 4. en un job separado y solo en `main`, vincular exclusivamente `SUPABASE_PROJECT_ID`, comprobar su coherencia con `VITE_SUPABASE_URL`, consultar el historial remoto, validar que no haya inconsistencias, ejecutar dry-run, aplicar migraciones pendientes y verificar el historial posterior;
 5. descargar el artefacto ya compilado y desplegarlo mediante Pages Direct Upload al proyecto `fidelizacion-dev` únicamente si las migraciones finalizaron correctamente.
 
-Los jobs de pruebas y compilación no reciben credenciales remotas de Supabase. El job de migraciones recibe `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_PROJECT_ID` y `VITE_SUPABASE_URL`; no imprime secretos y no ejecuta `reset`, `repair`, `seed` ni `include-all`. La concurrencia usa `cancel-in-progress: false` para no interrumpir una aplicación en curso. La primera ejecución remota aún no se ha realizado y requiere autorización expresa.
+Los jobs de pruebas y compilación no reciben credenciales remotas de Supabase. El job de migraciones recibe `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_PROJECT_ID`, `SUPABASE_DB_HOST` y `VITE_SUPABASE_URL`. La conexión remota usa explícitamente Session Pooler IPv4: construye en tiempo de ejecución `postgresql://postgres.<project-ref>:<contraseña-codificada>@<SUPABASE_DB_HOST>:5432/postgres?sslmode=require`, enmascara la URI y la contraseña codificada y no usa la conexión directa que requiere IPv6. No imprime secretos y no ejecuta `reset`, `repair`, `seed` ni `include-all`. La concurrencia usa `cancel-in-progress: false` para no interrumpir una aplicación en curso. La primera aplicación remota de migraciones aún no se ha realizado y requiere autorización expresa.
 
-Los pasos que redirigen salida JSON (`supabase start`, `migration list` y `db push --dry-run`) capturan el error estructurado de la CLI. Si fallan, imprimen únicamente código, mensaje y sugerencia saneados; no vuelcan el JSON completo ni secretos.
+Los pasos que redirigen salida JSON (`supabase start`, `migration list` y `db push --dry-run`) capturan el error estructurado de la CLI. Si fallan, imprimen únicamente código, mensaje y sugerencia saneados; no vuelcan el JSON completo ni secretos. El saneamiento también redacta la URI del Session Pooler y la contraseña codificada.
 
-GitHub debe conservar como variables `SUPABASE_PROJECT_ID`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_PROJECT_NAME`, `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY`. Los secrets son `SUPABASE_ACCESS_TOKEN` (restringido al proyecto `fidelizacion-dev`), `SUPABASE_DB_PASSWORD` y `CLOUDFLARE_API_TOKEN` (solo **Account → Cloudflare Pages → Edit**).
+GitHub debe conservar como variables `SUPABASE_PROJECT_ID`, `SUPABASE_DB_HOST`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_PROJECT_NAME`, `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY`. `SUPABASE_DB_HOST` debe ser el host del Session Pooler IPv4 (`aws-<n>-<región>.pooler.supabase.com`), no el host directo `db.<project-ref>.supabase.co`. Los secrets son `SUPABASE_ACCESS_TOKEN` (restringido al proyecto `fidelizacion-dev`), `SUPABASE_DB_PASSWORD` y `CLOUDFLARE_API_TOKEN` (solo **Account → Cloudflare Pages → Edit**).
 
 La configuración manual de Auth remoto (URLs, Anonymous Sign-Ins, correo/SMTP y CAPTCHA) y la política de migraciones incrementales están documentadas en `docs/04-arquitectura.md`. Las migraciones publicadas no se modifican; los cambios se hacen en migraciones nuevas y conservan compatibilidad temporal con el frontend anterior.
 
@@ -137,7 +137,7 @@ Cloudflare Pages aplica su fallback nativo de SPA porque el build contiene `inde
 
 ## Estado
 
-Las etapas 2.4, 2.5 y 2.6 están aprobadas y completadas. EV-01 y sus correcciones HF01/HF02 están implementadas y validadas localmente, pendientes de revisión del propietario; 2.7.1 quedó cerrada documentalmente. No se aplicaron cambios remotos ni se realizaron commits. Consultar [docs/09-progreso.md](docs/09-progreso.md) antes de iniciar cualquier trabajo.
+Las etapas 2.4, 2.5 y 2.6 están aprobadas y completadas. EV-01 y sus correcciones HF01/HF02 están implementadas y validadas localmente, pendientes de revisión del propietario; 2.7.1 quedó cerrada documentalmente. La corrección de conectividad IPv6 del workflow está implementada y validada localmente. No se aplicaron migraciones remotas. Consultar [docs/09-progreso.md](docs/09-progreso.md) antes de iniciar cualquier trabajo.
 
 ## Colaboración
 

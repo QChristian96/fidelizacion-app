@@ -4,7 +4,7 @@ const ANSI_ESCAPE_PATTERN = new RegExp(`${String.fromCharCode(27)}\\[[0-?]*[ -/]
 const SECRET_KEY_PATTERN =
   /(supabase_db_password|db_password|password|passfile|sslpassword|pgpass|supabase_access_token|access_token|refresh_token|api_token|apikey|api_key|client_secret|authorization|secret)(\s*["']?\s*[:=]\s*)(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^\s,;]+)/gi
 
-export function sanitizeDiagnosticText(value, maxLength = 4000) {
+export function sanitizeDiagnosticText(value, maxLength = 4000, sensitiveValues = []) {
   if (value === null || value === undefined) {
     return ''
   }
@@ -12,6 +12,12 @@ export function sanitizeDiagnosticText(value, maxLength = 4000) {
   let text = String(value)
     .replace(ANSI_ESCAPE_PATTERN, '')
     .replace(/\r\n?/g, '\n')
+
+  for (const sensitiveValue of sensitiveValues) {
+    if (typeof sensitiveValue === 'string' && sensitiveValue.length > 0) {
+      text = text.split(sensitiveValue).join(REDACTED)
+    }
+  }
 
   text = text.replace(/\b(?:postgres(?:ql)?|https?):\/\/[^\s"'`<>]+/gi, '[URL REDACTADA]')
   text = text.replace(SECRET_KEY_PATTERN, (_match, key, separator) => `${key}${separator}${REDACTED}`)
