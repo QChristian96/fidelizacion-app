@@ -2,7 +2,7 @@
 
 Base original: main b30bed52dc7d39f44618661fd40bf5197210799c, EV-01 publicada. UX-05 es referencia de comportamiento y lenguaje; ver [línea base](UX05_BASELINE.md). El Bloque 1 backend fue autorizado e implementado localmente en `feature/ev01-1-commercial`; no autoriza despliegue ni los bloques siguientes.
 
-Estado 2026-12-03: A/B/C validados en rama (run 47224319952, 150 pgTAP + 46 concurrencia). D/E implementación inicial en rama, pendientes motivo de rechazo, lectura de recompensa afiliada y validación integral F. Sin integración a main.
+Estado 2026-12-03: A/B/C validados en rama (run 47224319952, 150 pgTAP + 46 concurrencia). D/E implementados en rama, incluidas lecturas comerciales; pendiente validación integral F. Sin integración a main.
 
 ## Estado verificado en GitHub
 

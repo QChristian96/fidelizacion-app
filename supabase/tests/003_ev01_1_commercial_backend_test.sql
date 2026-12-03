@@ -314,6 +314,16 @@ select results_eq(
   'el QR estable incorpora al cliente elegible'
 );
 
+select is(
+  public.get_my_context() -> 'enrollments' -> 0 -> 'reward',
+  jsonb_build_object('name', 'Café gratis', 'cost', 5, 'available', false),
+  'cliente afiliado recibe premio real y agotamiento, sin inventario exacto'
+);
+select throws_ok(
+  $test$select public.get_business_setup((select value::uuid from ev01_1_state where key = 'business_a'))$test$,
+  '42501', null, 'el afiliado no accede al panel ni QR del propietario'
+);
+
 set local request.jwt.claim.sub = '72000000-0000-0000-0000-000000000002';
 set local request.jwt.claims = '{"sub":"72000000-0000-0000-0000-000000000002","role":"authenticated","is_anonymous":false}';
 
@@ -634,6 +644,46 @@ select is(
   1,
   'la afiliación legada existente se conserva sin cambios'
 );
+
+set local role authenticated;
+set local request.jwt.claim.sub = '75000000-0000-0000-0000-000000000005';
+set local request.jwt.claims = '{"sub":"75000000-0000-0000-0000-000000000005","role":"authenticated","is_anonymous":true}';
+select is(
+  (select item -> 'reward' from jsonb_array_elements(public.get_my_context() -> 'enrollments') item where item ->> 'business_id' = (select value from ev01_1_state where key = 'business_a')),
+  jsonb_build_object('name','Bebida gratis','cost',5,'available',true),
+  'cliente recupera nombre vigente y disponibilidad tras reposición y revocación'
+);
+select is(
+  (select count(*)::integer from jsonb_array_elements(public.get_my_context() -> 'enrollments') item where item ->> 'business_id' = (select value from ev01_1_state where key = 'business_b')),
+  0, 'cliente no recibe premio de negocio no afiliado'
+);
+
+set local request.jwt.claim.sub = '73000000-0000-0000-0000-000000000003';
+set local request.jwt.claims = '{"sub":"73000000-0000-0000-0000-000000000003","role":"authenticated","is_anonymous":false}';
+insert into ev01_1_state (key, value)
+select 'rejected_business', public.register_business('Negocio rechazado', null, 'Av. Revisión 404', 'Lima', 'Principal', 'c4000000-0000-4000-8000-000000000004') ->> 'business_id';
+
+set local request.jwt.claim.sub = '71000000-0000-0000-0000-000000000001';
+set local request.jwt.claims = '{"sub":"71000000-0000-0000-0000-000000000001","role":"authenticated","is_anonymous":false}';
+select lives_ok(
+  $test$select public.review_business((select value::uuid from ev01_1_state where key = 'rejected_business'), 'REJECT', 'Verificar dirección')$test$,
+  'administrador registra motivo de rechazo'
+);
+set local request.jwt.claim.sub = '73000000-0000-0000-0000-000000000003';
+set local request.jwt.claims = '{"sub":"73000000-0000-0000-0000-000000000003","role":"authenticated","is_anonymous":false}';
+select is(public.get_business_setup((select value::uuid from ev01_1_state where key = 'rejected_business')) -> 'business' ->> 'rejection_reason', 'Verificar dirección', 'propietario recupera motivo real');
+select lives_ok(
+  $test$select public.resubmit_business((select value::uuid from ev01_1_state where key = 'rejected_business'), 'Negocio rechazado', null, 'Av. Revisión 405', 'Lima', 'c5000000-0000-4000-8000-000000000005')$test$,
+  'propietario reenvía solicitud corregida'
+);
+select is(public.get_business_setup((select value::uuid from ev01_1_state where key = 'rejected_business')) -> 'business' ->> 'rejection_reason', null::text, 'motivo anterior no aparece durante nueva revisión');
+set local request.jwt.claim.sub = '72000000-0000-0000-0000-000000000002';
+set local request.jwt.claims = '{"sub":"72000000-0000-0000-0000-000000000002","role":"authenticated","is_anonymous":false}';
+select throws_ok(
+  $test$select public.get_business_setup((select value::uuid from ev01_1_state where key = 'rejected_business'))$test$,
+  '42501', null, 'otro propietario no lee motivos de rechazo'
+);
+reset role;
 
 select * from finish();
 rollback;

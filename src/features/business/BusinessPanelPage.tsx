@@ -198,6 +198,7 @@ function BusinessDashboard({ businessId }: { businessId: string }) {
         <Link className={secondaryButtonClassName} to="/panel">
           Volver a mis negocios
         </Link>
+        <button className={primaryButtonClassName} type="button" onClick={() => void loadSetup()}>Reintentar</button>
       </section>
     )
   }
@@ -214,7 +215,7 @@ function BusinessDashboard({ businessId }: { businessId: string }) {
     <section className="mx-auto max-w-5xl space-y-8 px-5 py-14 sm:px-8">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <PageHeader eyebrow="Panel del negocio" title={setup.business.name} description={`${setup.business.address} · ${setup.business.district}`} />
-        <StatusBadge status={setup.business.status} />
+        <div className="flex flex-wrap gap-2"><StatusBadge status={setup.business.status} /><Link className={secondaryButtonClassName} to="/cuenta">Mis negocios</Link></div>
       </div>
 
       {setup.business.ruc ? (
@@ -296,6 +297,7 @@ function ResubmitForm({
   return (
     <div className="rounded-2xl border border-red-200 bg-white p-6 shadow-sm">
       <h2 className="text-lg font-bold text-red-900">Solicitud rechazada</h2>
+      {business.rejection_reason && <div className="mt-3"><Alert tone="warning">Motivo: {business.rejection_reason}</Alert></div>}
       <p className="mt-2 text-sm leading-6 text-slate-600">
         Corrige los datos y reenvía la solicitud. Un administrador la revisará nuevamente.
       </p>

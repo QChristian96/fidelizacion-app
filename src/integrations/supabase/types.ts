@@ -17,6 +17,7 @@ export interface EnrollmentSummary {
   business_name: string
   program_id: string
   program_name: string
+  reward?: { name: string; cost: number; available: boolean } | null
 }
 
 export interface MyContext {
@@ -35,6 +36,7 @@ export interface BusinessSetup {
     address: string
     district: string
     status: BusinessStatus
+    rejection_reason?: string | null
   }
   branches: Array<{ id: string; name: string; is_active: boolean }>
   program: {

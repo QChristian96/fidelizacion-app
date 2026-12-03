@@ -155,3 +155,7 @@ Se registran, como mínimo, las acciones `reward.configured`, `reward.inventory.
 - RN-PRG-003/004 y UX-05: reglas y costo protegidos desde primera afiliación; cosmética y reposición permitidas.
 - RF-CLI-001/006 y RN-QR-001/004/005: QR estable, recuperable, sin PII, coexistencia legacy, revocación, alternativa manual bcrypt e idempotencia de afiliación.
 - RN-SEG-002/005: aislamiento multiempresa, mínimo privilegio, respuesta genérica y límites de intentos.
+
+## Lecturas comerciales para D/E
+- get_business_setup conserva autorización previa y añade business.rejection_reason solo si REJECTED (última revisión rechazada). No se exponen motivos a clientes ni otros propietarios.
+- get_my_context conserva identidad, membresías y afiliaciones propias, añade enrollments[].reward con nombre, costo y disponibilidad booleana del premio inicial vigente del programa afiliado. Sin inventario exacto, identificadores adicionales, QR ni saldo; null si no hay premio elegible. La revocación del QR no elimina afiliación ni lectura propia. Sin nuevas RPC públicas ni grants.

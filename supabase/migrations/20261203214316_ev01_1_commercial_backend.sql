@@ -1247,7 +1247,14 @@ begin
       'ruc', businesses.ruc,
       'address', businesses.address,
       'district', businesses.district,
-      'status', businesses.status
+      'status', businesses.status,
+      'rejection_reason', case when businesses.status = 'REJECTED' then (
+        select applications.decision_reason
+        from public.business_applications as applications
+        where applications.business_id = businesses.id and applications.status = 'REJECTED'
+        order by applications.revision desc
+        limit 1
+      ) else null end
     ),
     'branches', coalesce((
       select jsonb_agg(
@@ -1320,6 +1327,71 @@ begin
   end if;
   return result;
 end;
+$$;
+
+create or replace function public.get_my_context()
+returns jsonb
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select jsonb_build_object(
+    'user_id', auth.uid(),
+    'is_anonymous', coalesce((select users.is_anonymous from auth.users as users where users.id = auth.uid()), false),
+    'is_platform_admin', private.is_platform_admin(),
+    'memberships', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'business_id', memberships.business_id,
+        'business_name', businesses.name,
+        'business_status', businesses.status,
+        'roles', (
+          select jsonb_agg(roles.role order by roles.role)
+          from public.business_membership_roles as roles
+          where roles.business_id = memberships.business_id
+            and roles.membership_id = memberships.id
+        )
+      ) order by businesses.created_at)
+      from public.business_memberships as memberships
+      join public.businesses as businesses on businesses.id = memberships.business_id
+      where memberships.user_id = auth.uid() and memberships.is_active
+    ), '[]'::jsonb),
+    'enrollments', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'enrollment_id', enrollments.id,
+        'business_id', enrollments.business_id,
+        'business_name', businesses.name,
+        'program_id', enrollments.program_id,
+        'program_name', programs.name,
+        'reward', (
+          select jsonb_build_object(
+            'name', versions.name,
+            'cost', versions.cost,
+            'available', inventory.available_quantity > 0
+          )
+          from public.rewards as rewards
+          join public.reward_versions as versions
+            on versions.business_id = rewards.business_id and versions.reward_id = rewards.id
+            and versions.effective_to is null
+          join public.reward_inventory as inventory
+            on inventory.business_id = rewards.business_id and inventory.reward_id = rewards.id
+          where rewards.business_id = enrollments.business_id
+            and rewards.program_id = enrollments.program_id
+            and rewards.is_initial and rewards.is_active
+            and businesses.status = 'ACTIVE' and programs.status = 'ACTIVE'
+            and exists (
+              select 1 from public.branches as branches
+              where branches.business_id = enrollments.business_id and branches.is_active
+            )
+        )
+      ) order by enrollments.enrolled_at)
+      from public.customer_enrollments as enrollments
+      join public.businesses as businesses on businesses.id = enrollments.business_id
+      join public.loyalty_programs as programs on programs.id = enrollments.program_id and programs.business_id = enrollments.business_id
+      where enrollments.user_id = auth.uid()
+    ), '[]'::jsonb)
+  )
+  where auth.uid() is not null;
 $$;
 
 revoke execute on function public.configure_initial_reward(uuid, text, integer, integer)

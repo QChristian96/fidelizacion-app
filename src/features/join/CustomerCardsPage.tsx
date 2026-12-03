@@ -28,7 +28,10 @@ function Cards({ userId, guest, businessId }: { userId: string; guest: boolean; 
     <PageHeader eyebrow="Mis tarjetas" title={businessId ? cards[0]?.business_name ?? 'Tarjeta no disponible' : 'Tus tarjetas digitales'} />
     {cards.length === 0 && <Alert> {businessId ? 'No tienes una tarjeta de este negocio en tu sesión actual.' : 'Todavía no tienes tarjetas. Escanea el QR de un negocio o abre su enlace.'}</Alert>}
     {cards.map(card => <article key={card.enrollment_id} className="space-y-3 rounded-3xl bg-emerald-900 p-6 text-white shadow-sm">
-      <p className="text-sm font-semibold text-emerald-100">Tarjeta digital</p><h2 className="text-2xl font-bold">{card.business_name}</h2><p>{card.program_name}</p><p className="rounded-xl bg-white/10 p-3">Tu afiliación está registrada. La acumulación de sellos y los canjes todavía no están disponibles.</p>
+      <p className="text-sm font-semibold text-emerald-100">Tarjeta digital</p><h2 className="text-2xl font-bold">{card.business_name}</h2><p>{card.program_name}</p>
+      {card.reward && <div className="rounded-xl bg-white/10 p-4"><p className="text-sm text-emerald-100">Premio de tu tarjeta</p><h3 className="mt-1 text-xl font-bold">{card.reward.name}</h3><p>{card.reward.cost} sellos para ganar</p>{!card.reward.available && <p className="mt-2 text-sm">Premio agotado por ahora. Consulta con el negocio.</p>}</div>}
+      {!card.reward && <p className="text-sm text-emerald-100">El premio aún no está disponible.</p>}
+      <p className="rounded-xl bg-white/10 p-3">Tu afiliación está registrada. La acumulación de sellos y los canjes todavía no están disponibles.</p>
       {!businessId && <Link className={secondaryButtonClassName} to={'/tarjetas/' + card.business_id}>Abrir tarjeta</Link>}
     </article>)}
     {guest && <Alert tone="warning">Conserva esta sesión y los datos del navegador para volver a tus tarjetas. Todavía no se admite recuperar una sesión invitada perdida.</Alert>}
