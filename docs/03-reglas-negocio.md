@@ -22,8 +22,8 @@ Cada regla posee un identificador estable `RN-<ÁREA>-<NÚMERO>`. Los estados se
 | RN-NEG-002 | Solo un superadministrador autorizado puede aprobar negocios; un propietario no puede aprobar el suyo. |
 | RN-NEG-003 | Un negocio rechazado puede subsanar y reenviar su solicitud. |
 | RN-NEG-004 | El RUC es opcional durante el piloto. |
-| RN-NEG-005 | La activación durante el piloto es manual. |
-| RN-NEG-006 | Solo un negocio `ACTIVE` y correctamente configurado puede operar. Un negocio `SUSPENDED` no acumula ni canjea. |
+| RN-NEG-005 | La aprobación del negocio durante el piloto es manual y exclusiva del administrador. Preparar borrador no implica aprobar ni operar; la activación del programa se simplificará al satisfacer precondiciones (contrato por definir). |
+| RN-NEG-006 | Solo un negocio ACTIVE y correctamente configurado puede operar. PENDING/REJECTED/CLOSED no incorporan ni operan; SUSPENDED no acumula ni canjea. Preparación de borrador por propietario autorizado es una operación distinta, no habilita beneficios. |
 | RN-NEG-007 | Las únicas transiciones de negocio son `PENDING -> ACTIVE/REJECTED`, `REJECTED -> PENDING`, `ACTIVE -> SUSPENDED/CLOSED` y `SUSPENDED -> ACTIVE/CLOSED`; `CLOSED` no tiene transiciones de salida. |
 | RN-NEG-008 | `CLOSED` es definitivo y solo un superadministrador puede autorizarlo cuando todos los programas estén cerrados, no existan saldos pendientes ni canjes `CONFIRMED` sin entregar; el historial y la auditoría se conservan. |
 | RN-SUC-001 | Las sucursales comparten el saldo de cada cliente y el stock de recompensas en el ámbito del negocio. |
@@ -32,10 +32,10 @@ Cada regla posee un identificador estable `RN-<ÁREA>-<NÚMERO>`. Los estados se
 
 | ID | Regla |
 |---|---|
-| RN-PRG-001 | Un programa es de puntos por consumo o de sellos por compra/visita válida. |
+| RN-PRG-001 | Un programa inicial es de sellos por compra/visita válida. Puntos se conservan como modalidad objetivo diferida. |
 | RN-PRG-002 | Los estados conceptuales del programa son `DRAFT`, `ACTIVE`, `LIQUIDATING` y `CLOSED`. |
 | RN-PRG-003 | Un negocio tiene como máximo un programa activo; no se admiten programas simultáneos. |
-| RN-PRG-004 | Los cambios de reglas tienen efecto prospectivo y conservan versiones históricas aplicables a cada operación. |
+| RN-PRG-004 | Cambios permitidos tienen efecto prospectivo y conservan versiones históricas. Modalidad, reglas de acumulación y reemplazo quedan bloqueados desde primera afiliación o acumulación, lo que ocurra primero. |
 | RN-PRG-005 | Durante `LIQUIDATING` se permiten canjes válidos, pero no acumulaciones. |
 | RN-PRG-006 | Para operar normalmente se requiere al menos una sucursal activa, un programa operativo y una recompensa activa; en liquidación solo se permiten canjes válidos. |
 | RN-PRG-007 | El cierre requiere liquidación previa y se bloquea mientras existan saldos pendientes. No se eliminan excepcionalmente ni se modifican directamente saldos para cerrar; los casos excepcionales quedan fuera del MVP. |
@@ -58,13 +58,13 @@ Cada regla posee un identificador estable `RN-<ÁREA>-<NÚMERO>`. Los estados se
 
 | ID | Regla |
 |---|---|
-| RN-REC-001 | Un programa admite múltiples recompensas con nombre, descripción, imagen opcional, costo, condiciones, estado y stock limitado o ilimitado. |
+| RN-REC-001 | Una recompensa inicial real con nombre, costo entero positivo en sellos y stock entero no negativo; catálogo múltiple en EV-03 sobre el mismo saldo. Descripción, imagen, condiciones avanzadas y stock ilimitado son capacidades objetivo diferidas de la UI inicial. |
 | RN-CAN-001 | Una solicitud pendiente no reserva saldo ni stock. |
 | RN-CAN-002 | En la confirmación se revalidan permisos, saldo, stock, vigencia y condiciones. |
 | RN-CAN-003 | La deducción de saldo y stock y el registro del movimiento son atómicos; deben evitar duplicados y condiciones de carrera. |
-| RN-CAN-004 | Los estados de canje son `PENDING`, `CONFIRMED`, `DELIVERED`, `EXPIRED`, `CANCELLED` y `REVERSED`. `DELIVERED` ocurre después de `CONFIRMED`; la reversión ordinaria solo parte de `CONFIRMED` antes de la entrega. |
+| RN-CAN-004 | Estados PENDING, CONFIRMED, DELIVERED, EXPIRED, CANCELLED, REVERSED e INVALIDATED (con motivo). DELIVERED solo después de CONFIRMED; reversión ordinaria solo desde CONFIRMED antes de entrega. |
 | RN-CAN-005 | Se invalidan solicitudes pendientes por cambios de costo, condiciones de canje, vigencia o desactivación. No se invalidan por nombre, imagen, descripción informativa o stock; el stock se revalida al confirmar. Los cambios no afectan retroactivamente canjes confirmados. |
-| RN-CAN-006 | Al pasar a `DELIVERED` se registran la fecha y el empleado responsable. No se requieren fotografías ni firmas en el MVP. |
+| RN-CAN-006 | Al pasar a DELIVERED se registran fecha y actor autorizado (propietario o empleado); no se vuelven a descontar saldo ni stock, ni se exigen fotografía/firma. Puede diferirse entrega sin bloquear atención. |
 
 ## Correcciones y reversiones
 
@@ -81,9 +81,9 @@ Cada regla posee un identificador estable `RN-<ÁREA>-<NÚMERO>`. Los estados se
 
 | ID | Regla |
 |---|---|
-| RN-QR-001 | El QR de negocio permite incorporarse al programa del negocio. |
+| RN-QR-001 | QR de incorporación estable, reutilizable, imprimible, sin PII y revocable expresamente; no autoriza operaciones ni debe rotar por recarga. EV-01 usa QR rotatorio; la adaptación se diseñará en EV-01.1. |
 | RN-QR-002 | El QR de cliente identifica al consumidor, pero no autoriza acceso a la cuenta ni canjes. |
-| RN-QR-003 | El QR de canje autoriza por cinco minutos, es de un solo uso y no sustituye las validaciones de confirmación. |
+| RN-QR-003 | QR de canje autoriza durante 60 segundos inicialmente según reloj servidor, de un solo uso, con alternativa manual; no sustituye validaciones de confirmación. |
 | RN-QR-004 | Todo flujo de escaneo tiene una alternativa manual. |
 | RN-QR-005 | Los identificadores no contienen información personal, son impredecibles y revocables según su finalidad. |
 
@@ -93,7 +93,7 @@ Cada regla posee un identificador estable `RN-<ÁREA>-<NÚMERO>`. Los estados se
 |---|---|
 | RN-SEG-001 | Los permisos y precondiciones críticas se validan en el servidor; nunca se confía exclusivamente en el frontend. |
 | RN-SEG-002 | Los datos y operaciones se aíslan estrictamente por negocio mediante RLS y permisos explícitos. |
-| RN-SEG-003 | Un empleado opera únicamente en las sucursales que tiene autorizadas. |
+| RN-SEG-003 | Caja opera únicamente en negocio y sucursal autorizados; propietario puede atender directamente. Empleados individuales con acceso revocable, sin privilegios administrativos ni reversión. Gestión granular multisucursal diferida. |
 | RN-SEG-004 | Se aplica mínimo privilegio y ninguna clave privilegiada se expone al frontend. |
 | RN-SEG-005 | Deben existir controles contra abuso de cuentas invitadas y códigos QR. |
 | RN-SEG-006 | Los cambios de base de datos se distribuyen como migraciones versionadas. |
@@ -110,7 +110,7 @@ Cada regla posee un identificador estable `RN-<ÁREA>-<NÚMERO>`. Los estados se
 | RN-REP-001 | Cliente activo: al menos una compra válida durante el periodo consultado. |
 | RN-REP-002 | Cliente recurrente: dos o más compras válidas durante el periodo consultado. |
 | RN-REP-003 | El consumo registrado no representa necesariamente la facturación total del negocio. |
-| RN-REP-004 | Registrar una compra en menos de 15 segundos es un objetivo propuesto de validación, no un resultado alcanzado. |
+| RN-REP-004 | Objetivo de piloto: registrar compra <15 s; objetivos UX propuestos de sello <5 s y canje <15 s, sin afirmar medición realizada. |
 
 ## Pendientes funcionales resueltos en la revisión 2.4
 
@@ -121,3 +121,9 @@ Cada regla posee un identificador estable `RN-<ÁREA>-<NÚMERO>`. Los estados se
 - `PEN-DOM-005`: resuelto por `RN-CAN-005`.
 
 La implementación física y los permisos concretos se diseñarán en las etapas correspondientes, sin reabrir estas decisiones funcionales salvo aprobación explícita.
+
+## Precisiones UX-05
+- RN-ID-001/002, RN-QR-004/005, RN-SEG-005: afiliación asistida conserva la identidad propia del cliente, nunca la sesión del empleado. PIN y códigos de seis dígitos requieren verificador seguro/controles antiabuso; PIN solo se presenta al emitirlo. Diseño de entrega de tarjeta y sesión pendiente.
+- RN-ACU-003/004: no fabricar importes, no otorgar sello automáticamente al afiliar; excedentes permanecen en saldo.
+- RN-CAN-003/006, RN-OPS-001/002: distinguir acumulación, canje y entrega en UI; una sola acción de entrega actual; reintentar entrega no debita nuevamente. El stock se revalida en servidor.
+- RN-PRG-004/RN-CAN-005: definir antes de EV-03 la edición de costo en múltiples premios y protección de la meta inicial mostrada por UX-05. No eliminar reglas existentes de invalidación ni derechos adquiridos. Ver [UX-05](UX05_BASELINE.md).

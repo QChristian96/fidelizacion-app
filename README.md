@@ -1,13 +1,13 @@
 # fidelizacion-app
 
-SaaS multiempresa de fidelización para pequeños y medianos negocios de Perú. El repositorio contiene la base del frontend, la instancia local de Supabase y la primera entrega vertical EV-01: identidad, negocios e incorporación de clientes. Acumulaciones, canjes, inventario y reportes aún no están implementados.
+Tarjeta digital de fidelización para pequeños y medianos negocios de Perú, con arquitectura SaaS multiempresa. El repositorio contiene la base del frontend, la instancia local de Supabase y la primera entrega vertical EV-01: identidad, negocios e incorporación de clientes. Acumulaciones, canjes, inventario y reportes aún no están implementados.
 
 ## Alcance del MVP
 
 - Registro de negocios sujeto a aprobación de la plataforma.
-- Gestión de sucursales, personal y permisos contextuales.
+- Sucursal principal automática; acceso individual de caja mediante enlace/PIN y permisos contextuales (previstos para EV-02). Gestión múltiple de sucursales diferida.
 - Clientes invitados o permanentes inscritos por negocio.
-- Un programa operativo por negocio, de puntos o sellos, con múltiples recompensas.
+- Un programa operativo de sellos por negocio, una recompensa inicial persistida en EV-01.1 y catálogo múltiple en EV-03. Puntos diferidos.
 - Acumulaciones, canjes y reversiones auditables.
 - Reportes operativos básicos y experiencia web responsive instalable como PWA.
 
@@ -111,7 +111,7 @@ No existe RPC pública, pantalla `/bootstrap` ni token de bootstrap. El procedim
 4. en un job separado y solo en `main`, vincular exclusivamente `SUPABASE_PROJECT_ID`, comprobar su coherencia con `VITE_SUPABASE_URL`, consultar el historial remoto, validar que no haya inconsistencias, ejecutar dry-run, aplicar migraciones pendientes y verificar el historial posterior;
 5. descargar el artefacto ya compilado y desplegarlo mediante Pages Direct Upload al proyecto `fidelizacion-dev` únicamente si las migraciones finalizaron correctamente.
 
-Los jobs de pruebas y compilación no reciben credenciales remotas de Supabase. El job de migraciones recibe `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_PROJECT_ID`, `SUPABASE_DB_HOST` y `VITE_SUPABASE_URL`. La conexión remota usa explícitamente Session Pooler IPv4: construye en tiempo de ejecución `postgresql://postgres.<project-ref>:<contraseña-codificada>@<SUPABASE_DB_HOST>:5432/postgres?sslmode=require`, enmascara la URI y la contraseña codificada y no usa la conexión directa que requiere IPv6. No imprime secretos y no ejecuta `reset`, `repair`, `seed` ni `include-all`. La concurrencia usa `cancel-in-progress: false` para no interrumpir una aplicación en curso. La primera aplicación remota de migraciones aún no se ha realizado y requiere autorización expresa.
+Los jobs de pruebas y compilación no reciben credenciales remotas de Supabase. El job de migraciones recibe `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_PROJECT_ID`, `SUPABASE_DB_HOST` y `VITE_SUPABASE_URL`. La conexión remota usa explícitamente Session Pooler IPv4: construye en tiempo de ejecución `postgresql://postgres.<project-ref>:<contraseña-codificada>@<SUPABASE_DB_HOST>:5432/postgres?sslmode=require`, enmascara la URI y la contraseña codificada y no usa la conexión directa que requiere IPv6. No imprime secretos y no ejecuta `reset`, `repair`, `seed` ni `include-all`. La concurrencia usa `cancel-in-progress: false` para no interrumpir una aplicación en curso. La primera aplicación remota de migraciones y despliegue finalizó exitosamente en el run 46781966652 (commit b30bed5). Futuras publicaciones requieren integración autorizada.
 
 Los pasos que redirigen salida JSON (`supabase start`, `migration list` y `db push --dry-run`) capturan el error estructurado de la CLI. Si fallan, imprimen únicamente código, mensaje y sugerencia saneados; no vuelcan el JSON completo ni secretos. El saneamiento también redacta la URI del Session Pooler y la contraseña codificada.
 
@@ -134,11 +134,16 @@ Cloudflare Pages aplica su fallback nativo de SPA porque el build contiene `inde
 9. [Progreso](docs/09-progreso.md)
 10. [Validación comercial](docs/10-validacion-comercial.md)
 11. [Permisos y RPC de EV-01](docs/11-permisos-y-rpc-ev01.md)
+12. [Línea base comercial UX-05](docs/UX05_BASELINE.md)
+13. [Plan EV-01.1](docs/EV01_1_IMPLEMENTATION_PLAN.md)
+14. [Prototipo UX-05 (simulación local)](docs/prototypes/fideliza-ux05.html)
 
 ## Estado
 
-Las etapas 2.4, 2.5 y 2.6 están aprobadas y completadas. EV-01 y sus correcciones HF01/HF02 están implementadas y validadas localmente, pendientes de revisión del propietario; 2.7.1 quedó cerrada documentalmente. La corrección de conectividad IPv6 del workflow está implementada y validada localmente. No se aplicaron migraciones remotas. Consultar [docs/09-progreso.md](docs/09-progreso.md) antes de iniciar cualquier trabajo.
+Las etapas 2.4–2.6 y 2.7.1 están cerradas. EV-01/HF01/HF02 se desplegó tras corregir la conectividad IPv6 mediante Session Pooler; el pipeline n.º 4 concluyó exitosamente y el responsable reportó 12/12 pruebas manuales. UX-05 superó 10/10 pruebas funcionales del prototipo; la autonomía aún debe medirse. CD-01 consolida la nueva línea base; EV-01.1 es la siguiente entrega propuesta y no está implementada. Consultar [docs/09-progreso.md](docs/09-progreso.md) y [UX-05](docs/UX05_BASELINE.md) antes de iniciar trabajo.
 
 ## Colaboración
 
 Las instrucciones obligatorias para agentes y colaboradores están en [AGENTS.md](AGENTS.md). No se deben realizar commits ni avanzar de etapa sin autorización.
+
+El flujo de colaboración acordado utiliza ramas temporales, ChatGPT para cambios acotados y OpenCode bajo demanda. El workflow existente se dispara solo por push a `main` o manualmente; no hay validación automática de cada push de rama. No integrar a `main` hasta aprobar el alcance, revisar el diff y completar las pruebas preintegración aplicables.

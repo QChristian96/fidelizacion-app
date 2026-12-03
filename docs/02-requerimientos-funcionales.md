@@ -3,12 +3,12 @@
 ## Convenciones
 
 - Identificador: `RF-<MÓDULO>-<NÚMERO>`.
-- Prioridad actual: todos los requerimientos aquí incluidos pertenecen al MVP, salvo que se indique que son una restricción o asunto pendiente.
+- Prioridad: catálogo objetivo con identificadores históricos; la clasificación comercial vigente está en la tabla CD-01 al final y en [UX-05](UX05_BASELINE.md). No todos los RF pertenecen al piloto.
 - Las referencias `RN-*` enlazan con [reglas de negocio](03-reglas-negocio.md).
 
 ## Reclasificación por entrega (EV-01)
 
-La entrega EV-01 implementa el subconjunto de identidad, negocios e incorporación. No se modifican los enunciados de los requerimientos; solo se registra su entrega.
+Registro histórico: EV-01 implementó el subconjunto de identidad, negocios e incorporación con sus contratos originales. Los enunciados ampliados por CD-01 no implican que las ampliaciones estén implementadas.
 
 | Estado | Requerimientos |
 |---|---|
@@ -20,7 +20,7 @@ La entrega EV-01 implementa el subconjunto de identidad, negocios e incorporaci�
 
 | ID | Requerimiento | Reglas relacionadas |
 |---|---|---|
-| RF-AUT-001 | El sistema permitirá autenticación para superadministradores, propietarios y empleados mediante una identidad permanente. | RN-ID-001, RN-SEG-001 |
+| RF-AUT-001 | Administradores y propietarios se autentican mediante cuenta permanente confirmada; empleados dispondrán de identidad autenticada individual con enlace/PIN de seis dígitos, sin correo obligatorio, sesión revocable y autorización contextual. La modalidad de empleado se implementará en EV-02. | RN-ID-001, RN-SEG-001 |
 | RF-AUT-002 | El sistema creará identidades de cliente invitado mediante autenticación anónima de Supabase, sin exigir datos personales. | RN-ID-002, RN-SEG-008 |
 | RF-AUT-003 | El cliente invitado podrá vincular un correo verificable conservando su identidad y beneficios. | RN-ID-003 |
 | RF-AUT-004 | La interfaz advertirá que una cuenta invitada no vinculada puede perderse al eliminarse la sesión del dispositivo. | RN-ID-004 |
@@ -46,38 +46,38 @@ Nota EV-01-HF01: RF-AUT-003 implementa la vinculación de correo preservando el 
 |---|---|---|
 | RF-NEG-001 | El propietario podrá mantener la configuración autorizada de su negocio. | RN-NEG-006, RN-SEG-002 |
 | RF-NEG-002 | El RUC será opcional durante el piloto. | RN-NEG-004 |
-| RF-NEG-003 | El propietario podrá crear y administrar múltiples sucursales. | RN-SUC-001 |
-| RF-NEG-004 | El negocio solo podrá operar cuando esté activo y cumpla las condiciones de configuración. | RN-NEG-006, RN-PRG-006 |
+| RF-NEG-003 | Crear automáticamente la sucursal principal; administración de múltiples sucursales queda diferida. | RN-SUC-001 |
+| RF-NEG-004 | Solo operar con negocio aprobado y configuración válida. El dueño podrá preparar programa y recompensa en borrador antes de la aprobación, sin habilitar incorporación u operaciones. La activación simplificada requerirá todas las precondiciones. | RN-NEG-006, RN-PRG-006 |
 | RF-NEG-005 | Las sucursales compartirán saldo de clientes y stock de recompensas en el ámbito del negocio. | RN-SUC-001 |
 
 ## M04 — Personal y permisos
 
 | ID | Requerimiento | Reglas relacionadas |
 |---|---|---|
-| RF-PER-001 | El propietario podrá asignar y retirar roles de personal dentro de su negocio. | RN-SEG-002, RN-SEG-003 |
-| RF-PER-002 | El propietario podrá autorizar empleados para una o más sucursales. | RN-SEG-003 |
-| RF-PER-003 | El empleado solo podrá identificar clientes, registrar consumos y confirmar canjes dentro de sus sucursales autorizadas. | RN-SEG-003 |
+| RF-PER-001 | El propietario podrá crear/revocar acceso individual de caja, generar/regenerar PIN de seis dígitos (visible solo al emitirse), copiar PIN y enlace, y atender directamente; los permisos se validan en servidor. | RN-SEG-002, RN-SEG-003 |
+| RF-PER-002 | La autorización de empleado se limita al negocio y sucursal principal en el alcance inicial; gestión granular por múltiples sucursales diferida. | RN-SEG-003 |
+| RF-PER-003 | Caja autorizada (empleado o propietario) identifica clientes, registra compras válidas, confirma canjes y entregas en su contexto permitido; el empleado no gestiona recompensas ni reversiones. | RN-SEG-003 |
 | RF-PER-004 | El servidor validará el rol, negocio, sucursal y estado aplicables en cada operación protegida. | RN-SEG-001, RN-SEG-002 |
 
 ## M05 — Clientes e inscripciones
 
 | ID | Requerimiento | Reglas relacionadas |
 |---|---|---|
-| RF-CLI-001 | Un cliente podrá incorporarse al programa de un negocio mediante QR de negocio o alternativa manual. | RN-QR-001, RN-QR-004 |
+| RF-CLI-001 | Incorporación por QR de negocio estable, imprimible y revocable expresamente, o alternativa manual, sin exigir datos personales. Afiliación asistida en caja en EV-02 con recepción segura de tarjeta en el dispositivo del cliente, sin compartir sesión. | RN-QR-001, RN-QR-004 |
 | RF-CLI-002 | El sistema mantendrá una inscripción independiente del cliente en cada negocio. | RN-ID-001, RN-SAL-003 |
 | RF-CLI-003 | El cliente visualizará únicamente los negocios en los que esté inscrito. | RN-SEG-002 |
-| RF-CLI-004 | El cliente podrá consultar tarjeta digital, saldo e historial correspondientes al negocio seleccionado. | RN-SEG-002, RN-AUD-002 |
-| RF-CLI-005 | Un QR de cliente permitirá identificarlo, pero no dará acceso a su cuenta ni autorizará un canje. | RN-QR-002 |
+| RF-CLI-004 | Mostrar la tarjeta directamente después de la afiliación, con saldo real, progreso, excedentes y recompensas cuando estén implementados; consulta limitada al contexto propio. | RN-SEG-002, RN-AUD-002 |
+| RF-CLI-005 | QR de cliente y código manual de seis dígitos identifican al cliente, no autorizan acceso a cuenta ni canje. | RN-QR-002 |
 | RF-CLI-006 | Los flujos con QR tendrán una alternativa manual. | RN-QR-004 |
 
 ## M06 — Programas de fidelización
 
 | ID | Requerimiento | Reglas relacionadas |
 |---|---|---|
-| RF-PRG-001 | El propietario podrá configurar un programa de puntos por consumo o de sellos por compra/visita válida. | RN-PRG-001, RN-ACU-001, RN-ACU-003 |
+| RF-PRG-001 | Configurar inicialmente un programa de sellos por compra/visita válida con asistente comercial; modalidad de puntos diferida. | RN-PRG-001, RN-ACU-001, RN-ACU-003 |
 | RF-PRG-002 | El sistema manejará los estados borrador, activo, en liquidación y cerrado. | RN-PRG-002 |
 | RF-PRG-003 | Solo existirá un programa activo u operativo por negocio. | RN-PRG-003 |
-| RF-PRG-004 | Los cambios de reglas serán prospectivos y conservarán versiones históricas. | RN-PRG-004 |
+| RF-PRG-004 | Conservar versiones históricas y efecto prospectivo; bloquear modalidad, reglas de acumulación y reemplazo desde primera afiliación o acumulación, lo que ocurra primero. Edición cosmética permitida. | RN-PRG-004 |
 | RF-PRG-005 | En liquidación se permitirán canjes válidos, pero no acumulaciones. | RN-PRG-005 |
 | RF-PRG-006 | Tras la liquidación, el sistema impedirá cerrar un programa con saldos pendientes y activar un sucesor antes del cierre; no eliminará ni modificará directamente saldos para forzar el cierre. | RN-PRG-007, RN-PRG-008 |
 | RF-PRG-007 | El sistema no convertirá automáticamente puntos y sellos entre programas. | RN-PRG-009 |
@@ -86,7 +86,7 @@ Nota EV-01-HF01: RF-AUT-003 implementa la vinculación de correo preservando el 
 
 | ID | Requerimiento | Reglas relacionadas |
 |---|---|---|
-| RF-MOV-001 | Un empleado autorizado podrá registrar un consumo válido para un cliente inscrito. | RN-NEG-006, RN-ACU-001, RN-SEG-003 |
+| RF-MOV-001 | Personal de caja autorizado, incluido propietario, podrá registrar consumo válido para cliente inscrito; la incorporación asistida no inventa una compra ni sella automáticamente. | RN-NEG-006, RN-ACU-001, RN-SEG-003 |
 | RF-MOV-002 | Para puntos, el sistema calculará `floor(monto_consumido / monto_base) × puntos_configurados`. | RN-ACU-001 |
 | RF-MOV-003 | El sistema no acumulará residuos monetarios entre compras. | RN-ACU-002 |
 | RF-MOV-004 | Para sellos, el sistema otorgará un sello por cada operación válida registrada por personal autorizado, aplicando el consumo mínimo opcional y la autorización de visitas sin consumo configurados en el programa. | RN-ACU-003, RN-ACU-004 |
@@ -98,12 +98,12 @@ Nota EV-01-HF01: RF-AUT-003 implementa la vinculación de correo preservando el 
 
 | ID | Requerimiento | Reglas relacionadas |
 |---|---|---|
-| RF-CAN-001 | El propietario podrá administrar múltiples recompensas con nombre, descripción, imagen opcional, costo, condiciones, estado y stock limitado o ilimitado. | RN-REC-001 |
+| RF-CAN-001 | Persistir la primera recompensa (nombre, costo en sellos y stock) durante EV-01.1; EV-03 habilita varias sobre el saldo compartido. Descripción, imagen opcional, condiciones avanzadas y stock ilimitado se conservan como capacidades objetivo diferidas respecto de la UI inicial. | RN-REC-001 |
 | RF-CAN-002 | El cliente podrá crear una solicitud de canje pendiente sin reservar saldo ni stock. | RN-CAN-001 |
-| RF-CAN-003 | Un QR de canje autorizará temporalmente una solicitud durante cinco minutos y será de un solo uso. | RN-QR-003 |
+| RF-CAN-003 | Un QR de canje y alternativa manual autorizan temporalmente una solicitud durante 60 segundos inicialmente, de un solo uso y validados en servidor. | RN-QR-003 |
 | RF-CAN-004 | Al confirmar, el servidor revalidará permisos, saldo, stock, vigencia y condiciones. | RN-CAN-002, RN-SEG-001 |
 | RF-CAN-005 | La confirmación descontará saldo y stock y registrará el movimiento atómicamente. | RN-CAN-003, RN-OPS-001 |
-| RF-CAN-006 | El sistema manejará canjes pendientes, confirmados, entregados, expirados, cancelados y revertidos; al entregar registrará fecha y empleado responsable sin exigir fotografía ni firma. | RN-CAN-004, RN-CAN-006 |
+| RF-CAN-006 | Manejar PENDING, CONFIRMED, DELIVERED, EXPIRED, CANCELLED, REVERSED e INVALIDATED. Entrega posterior registra fecha y actor autorizado sin descuento adicional, foto o firma; permitir diferirla sin bloquear caja, con una sola acción por canje actual. | RN-CAN-004, RN-CAN-006 |
 | RF-CAN-007 | El sistema invalidará solicitudes pendientes por cambios de costo, condiciones de canje, vigencia o desactivación; no por nombre, imagen, descripción informativa o stock, que se revalidará al confirmar. | RN-CAN-002, RN-CAN-005 |
 | RF-CAN-008 | Solo un propietario autorizado podrá revertir una operación una vez y con motivo. | RN-REV-001, RN-REV-002 |
 | RF-CAN-009 | La reversión no podrá generar saldo negativo; un canje solo podrá revertirse ordinariamente desde `CONFIRMED` y antes de pasar a `DELIVERED`. | RN-REV-003, RN-REV-004 |
@@ -124,7 +124,7 @@ Nota EV-01-HF01: RF-AUT-003 implementa la vinculación de correo preservando el 
 | RF-PWA-001 | La interfaz será responsive y podrá instalarse como PWA. | RN-OPS-003 |
 | RF-PWA-002 | Las acumulaciones, confirmaciones de canje y reversiones requerirán conexión en línea. | RN-OPS-003 |
 | RF-PWA-003 | Los identificadores usados por QR no contendrán datos personales, serán impredecibles y revocables según su finalidad. | RN-QR-005 |
-| RF-PWA-004 | La experiencia operativa se diseñará para validar el objetivo propuesto de registrar una compra en menos de 15 segundos. | RN-REP-004 |
+| RF-PWA-004 | Diseñar para autonomía y baja fricción: conservar objetivo de compra <15 s del piloto y objetivo UX propuesto de sello <5 s; medir por separado y no presentar metas como resultados. | RN-REP-004 |
 
 ## Requerimientos no funcionales transversales
 
@@ -141,7 +141,7 @@ Nota EV-01-HF01: RF-AUT-003 implementa la vinculación de correo preservando el 
 | RNF-PRV-001 | Se minimizarán datos personales y se revisarán privacidad y condiciones legales antes del piloto. | RN-SEG-008 |
 | RNF-RES-001 | Existirán respaldos y pruebas de restauración antes de operar con datos reales. | RN-SEG-007 |
 | RNF-MIG-001 | Todo cambio de base de datos se realizará mediante migraciones versionadas. | RN-SEG-006 |
-| RNF-UX-001 | La interfaz seguirá un enfoque mobile-first y será responsive en los tamaños de pantalla objetivo. | — |
+| RNF-UX-001 | Interfaz mobile-first, responsive, de lenguaje cotidiano y navegación por actor. Tareas críticas utilizables sin asistencia del desarrollador (objetivo 100% de autonomía medido con personas nuevas antes del piloto). | — |
 | RNF-REN-001 | Las interacciones medidas deberán responder en menos de 2 segundos bajo condiciones de prueba previamente definidas y documentadas. | — |
 | RNF-CMP-001 | La aplicación será compatible con navegadores modernos soportados de Android, iOS y escritorio; la matriz y versiones concretas se definirán antes de la validación técnica. | — |
 | RNF-CAL-001 | El frontend mantendrá código modular por funcionalidades y TypeScript en modo estricto. | — |
@@ -203,4 +203,12 @@ Los siguientes son **candidatos de revisión**, no ampliaciones confirmadas, por
 - `RF-CAN-004` se solapa con `RNF-SEG-003` respecto de validación crítica en servidor.
 - `RF-PWA-003` se solapa con controles transversales de privacidad y seguridad, aunque conserva valor como requisito visible de M10.
 
-No se detectan contradicciones funcionales activas después de incorporar las decisiones de cierre, sellos, entrega y recompensas. Los solapamientos se conservan para revisión contra la línea base original.
+La revisión 2.4 no detectó contradicciones funcionales activas entonces; CD-01 actualiza alcance y registra las brechas pendientes en UX-05. Los solapamientos se conservan para revisión contra la línea base original.
+
+## Clasificación comercial CD-01
+- EV-01.1: ampliaciones RF-AUT-001 (propietario), RF-ADM-001–006 en lo ya soportado, RF-NEG-001–004, RF-CLI-001–003/006, RF-PRG-001/003/004, RF-CAN-001 (primera recompensa), RF-PWA-003. No asumir que todo RF está implementado por EV-01.
+- EV-02: RF-AUT-001 (caja), RF-PER-001–004 con alcance simple, RF-CLI-001/004–006, RF-MOV-001/004–007. Saldo y ledger reales.
+- EV-03: RF-CAN-001–009 (catálogo, canje, entrega y corrección); RF-CLI-004 (recompensas).
+- EV-04: RF-AUT-003/004 (recuperación/advertencia), RF-REP-001–004 básicos, RF-PWA-001/002/004. Offline es una evaluación; no transacciones offline en alcance vigente.
+- Diferidos: RF-NEG-003/005 y RF-PER-002 en su parte multisucursal; RF-PRG-001/002/005–007 en su parte puntos/liquidación/cierre; RF-MOV-002/003 para puntos; RF-ADM-002 en su parte de ciclo avanzado (contención/suspensión necesaria antes del piloto a definir). No borrar sus pruebas ni invariantes.
+- EV-05 y transversal: todos los RNF, permisos, seguridad, restauración y pruebas críticas de autonomía. Mantener trazabilidad y conteos de 58 RF y 17 RNF.

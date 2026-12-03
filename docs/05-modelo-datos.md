@@ -1,5 +1,7 @@
 # Modelo lógico de datos consolidado — Etapa 2.7.1
 
+**CD-01:** este catálogo de 25 entidades es el modelo objetivo histórico, no una lista de tablas obligatorias para el piloto. [UX-05](UX05_BASELINE.md) delimita la prioridad y [EV-01.1](EV01_1_IMPLEMENTATION_PLAN.md) define el incremento propuesto. Los contratos físicos EV-01 no cambian por este documento.
+
 ## Alcance y estado
 
 Este documento consolida el modelo lógico preliminar del MVP. Define entidades, atributos, tipos lógicos, claves, relaciones, restricciones e índices requeridos, pero **no constituye SQL ni autoriza crear tablas o migraciones**. Las políticas RLS, funciones RPC y detalles físicos se resolverán en etapas posteriores autorizadas.
@@ -98,7 +100,7 @@ Las solicitudes pendientes apuntan a una versión de recompensa. Un cambio crít
 | Entidad | Atributos principales y tipos | Claves, restricciones e índices |
 |---|---|---|
 | **`redemption_requests`** | `id uuid`, `business_id uuid`, `enrollment_id uuid`, `account_id uuid`, `reward_id uuid`, `reward_version_id uuid`, `status enum(PENDING, CONFIRMED, DELIVERED, EXPIRED, CANCELLED, REVERSED)`, `requested_at`, `invalidated_at?`, `invalidation_reason?`, `confirmed_at?`, `confirmed_by_membership_id?`, `confirmed_branch_id?`, `confirmation_idempotency_record_id uuid?`, `delivered_at?`, `delivered_by_membership_id?`. | PK; UQ `(business_id, id)` y UQ `(business_id, confirmation_idempotency_record_id)` cuando existe; FK compuestas. Checks de campos obligatorios por estado. Índices cliente/estado, recompensa/estado y negocio/estado/fecha. `PENDING` no reserva saldo ni stock. |
-| **`redemption_tokens`** | `id uuid`, `business_id uuid`, `redemption_request_id uuid`, `token_hash text`, `issued_at`, `expires_at`, `used_at?`, `revoked_at?`. | PK; UQ `token_hash`; FK compuesta a canje; `expires_at = issued_at + 5 minutos`; como máximo un consumo. Índice `(business_id, redemption_request_id, expires_at)`. |
+| **`redemption_tokens`** | `id uuid`, `business_id uuid`, `redemption_request_id uuid`, `token_hash text`, `issued_at`, `expires_at`, `used_at?`, `revoked_at?`. | PK; UQ `token_hash`; FK compuesta a canje; `expires_at = issued_at + 60 segundos`; como máximo un consumo. Índice `(business_id, redemption_request_id, expires_at)`. |
 | **`reversals`** | `id uuid`, `business_id uuid`, `original_transaction_id uuid`, `requested_by_membership_id uuid`, `reason text`, `redemption_request_id uuid?`, `created_at`, `idempotency_record_id uuid`. | PK; UQ `(business_id, original_transaction_id)` y UQ `(business_id, idempotency_record_id)`; FK compuestas. Solicitante debe tener rol `OWNER`; append-only. La transacción compensatoria referencia esta reversión. |
 
 La confirmación del canje bloquea y revalida cuenta, stock, versión, vigencia, negocio, programa, sucursal y empleado; después debita saldo, stock y registra movimiento atómicamente. La entrega solo agrega fecha y empleado responsable. Una reversión ordinaria se admite desde `CONFIRMED`, nunca desde `DELIVERED`.
@@ -252,7 +254,7 @@ Cada migración futura deberá incluir pruebas de aplicación y no mezclará dat
 
 1. El RUC es opcional y único globalmente cuando existe; se implementó con índice parcial.
 2. El programa inicia en `DRAFT` y se activa a `ACTIVE`. Modalidad, reglas de acumulación y reemplazo se bloquean desde la primera afiliación; la edición cosmética y la gestión de recompensas continúan. EV-01 implementa `DRAFT → ACTIVE`.
-3. La expiración de canjes es lógica (5 minutos) y `INVALIDATED` es un estado independiente con motivo. Se implementará en la entrega de canjes.
+3. La expiración de canjes es lógica (60 segundos según UX-05) y `INVALIDATED` es un estado independiente con motivo. Se implementará en la entrega de canjes.
 4. Una solicitud pendiente invalidada por cambios de recompensa pasará a `INVALIDATED` con motivo; queda para la entrega de canjes.
 5. La reversión de canje restaura saldo y stock de forma atómica, solo para el propietario y antes de la entrega; queda para la entrega de canjes.
 6. Las recompensas usan `ACTIVE`/`INACTIVE`; `OUT_OF_STOCK` es derivado del inventario. Queda para la entrega de recompensas.
@@ -272,3 +274,10 @@ Cada migración futura deberá incluir pruebas de aplicación y no mezclará dat
 2. Retención y expiración de idempotencia y auditoría.
 3. Matriz completa de transiciones de programa, canjes y recompensas.
 4. Límites de frecuencia adicionales para invitados y códigos (DP-006); el límite por identidad ya está serializado y el abuso multiidentidad se apoya en el límite de Anonymous Sign-Ins por IP de Supabase Auth.
+
+## Dependencias de datos UX-05
+- EV-01.1 debe adelantar únicamente persistencia de primera recompensa/versionado/inventario y preparar reglas en DRAFT. Validar activación condicionada y datos legados sin inventar premios. No crear motor de canjes todavía.
+- QR estable: decidir si entidad o atributo adicional de incorporación; el token actual hash-only no es recuperable. Mantener separación de identificación y autorización. Revisión de migración/compatibilidad obligatoria.
+- EV-02: diseño de enlace/PIN individual y sesiones, recepción de tarjeta en identidad propia, identificador manual contextual, afiliación, loyalty_accounts, acumulaciones y ledger; no duplicar credenciales Auth ni dar privilegios por user_metadata.
+- EV-03: catálogo múltiple y versiones/stock, solicitudes/token/entrega y reversiones; INVALIDATED con motivo y transición CONFIRMED→DELIVERED sin segundo débito. Costos/versiones y conservación de expectativas a cerrar antes de implementar.
+- Puntos, multisucursal visible, liquidación/cierre y capacidades avanzadas quedan diferidos; conservar sus restricciones de integridad. No se crean nuevas migraciones en CD-01.

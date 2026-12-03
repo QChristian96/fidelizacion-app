@@ -5,7 +5,7 @@ Estas instrucciones aplican a todo el repositorio y a toda tarea futura.
 ## Inicio de cada tarea
 
 1. Leer este archivo y `docs/09-progreso.md`.
-2. Leer la documentación relevante al módulo o etapa asignada.
+2. Leer `docs/UX05_BASELINE.md` y la documentación relevante al módulo o etapa asignada. Para EV-01.1 consultar `docs/EV01_1_IMPLEMENTATION_PLAN.md`.
 3. Confirmar el alcance, las restricciones y el estado de las decisiones técnicas.
 4. Si existen contradicciones o falta una decisión necesaria, informar y detener esa parte del trabajo; no inventar una solución.
 
@@ -57,3 +57,10 @@ Informar de forma concisa:
 5. Riesgos y pendientes.
 
 Detenerse al completar el alcance solicitado. Mantener respuestas concisas para optimizar el consumo de tokens.
+
+## Colaboración y línea base UX-05 (2026-12-03)
+- UX-05 define el comportamiento comercial aprobado; el HTML en docs/prototypes es una simulación, no código para producción. El contrato implementado de cada entrega sigue vigente hasta que se apruebe y pruebe su modificación.
+- Conservar requisitos históricos identificados y distinguir objetivo futuro, alcance diferido, implementación real y evidencia de validación. Ante contradicción no resuelta, registrar pendiente.
+- GitHub es fuente oficial. ChatGPT como herramienta principal, OpenCode bajo demanda; no trabajar simultáneamente sobre los mismos archivos. Una rama temporal por entrega; sincronizar antes de trabajar localmente. No crear ramas/commits sin autorización del alcance correspondiente ni integrar a main sin aprobación expresa. La aprobación de una tarea documental no autoriza cambios funcionales.
+- Mantener tres experiencias comerciales sencillas y consola administrativa separada. No exponer pantallas o datos ficticios como operativos. Validar autonomía, accesibilidad y flujo móvil/escritorio.
+- No ejecutar cambios sobre otros repositorios/proyectos, en particular Dinero Libre. No cambiar workflows sin autorización; la validación automática premerge aún debe resolverse.

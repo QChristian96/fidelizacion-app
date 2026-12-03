@@ -23,7 +23,7 @@
 | 2.7.1 | Consolidación del modelo lógico | **Aprobada y cerrada** |
 | 2.7.2 | Modelo físico, RLS y contratos RPC | **Implementada para EV-01** |
 | 2.8 | Validación técnica | **Parcial: validaciones de EV-01 ejecutadas** |
-| 3 | Autenticación y negocios | **EV-01 implementada; pendiente de revisión** |
+| 3 | Autenticación y negocios | **EV-01 desplegada y validada manualmente; adaptación comercial pendiente** |
 | 4 | Motor de fidelización | **Pendiente** |
 | 5 | Experiencia móvil y reportes | **Pendiente** |
 | 6 | Pruebas y despliegue | **Pendiente** |
@@ -33,8 +33,14 @@
 
 | Entrega | Alcance | Estado |
 |---|---|---|
-| **EV-01 — Identidad, negocios e incorporación** | Migraciones incrementales, RLS/grants, RPC, auth, asignación privilegiada del primer administrador, registro y revisión de negocios, programa mínimo de sellos, QR/código manual y afiliación idempotente. | **Implementada y validada localmente; EV-01-HF01 aplicado; pendiente de revisión.** |
-| Próximas entregas | Acumulaciones, canjes, inventario, recompensas, offline, reportes y Wallet, en el orden que se autorice. | No iniciadas. |
+| **EV-01 — Identidad, negocios e incorporación** | Migraciones incrementales, RLS/grants, RPC, auth, asignación privilegiada del primer administrador, registro y revisión de negocios, programa mínimo de sellos, QR/código manual y afiliación idempotente. | **Completada; HF01/HF02, pipeline n.º 4 exitoso y 12/12 pruebas manuales reportadas.** |
+| UX-01 a UX-05 | Prototipado comercial, recorrido completo y refinamiento de caja. | Validado funcionalmente (UX-05 10/10); autonomía pendiente de nueva medición. |
+| CD-01 | Consolidación documental y línea base UX-05. | En revisión en rama separada. |
+| EV-01.1 | Adaptación comercial: onboarding, aprobación, borrador preaprobación, primera recompensa/stock reales, activación condicionada, QR estable y afiliación. | Pendiente de autorización de implementación. |
+| EV-02 | Acceso individual de caja, recepción de tarjeta, identificación, acumulación y saldo/ledger. | Pendiente. |
+| EV-03 | Múltiples recompensas, stock, canje, entrega y correcciones auditadas. | Pendiente. |
+| EV-04 | Indicadores básicos, PWA, recuperación de cuenta; evaluar offline. | Pendiente. |
+| EV-05 | Seguridad integral, respaldo/restauración, reconciliación, revisión legal y prueba autónoma previa al piloto. | Pendiente. |
 
 EV-01 no implementa acumulaciones, canjes, inventario, offline ni reportes. Su matriz de permisos y contratos está en `docs/11-permisos-y-rpc-ev01.md`.
 
@@ -92,3 +98,6 @@ Los módulos pueden agruparse como indica el plan, pero la autorización concret
 - Los reportes de la etapa 5 dependen de definiciones aprobadas de evento válido y periodo.
 - El piloto depende de seguridad, restauración y revisión legal completadas.
 - La monetización futura no bloquea el piloto gratuito y permanece fuera del MVP.
+
+## Dependencias CD-01
+La primera recompensa real y su inventario se adelantan a EV-01.1, sin catálogo completo ni canjes hasta EV-03. EV-02 no debe usar saldos simulados. Ver [plan incremental EV-01.1](EV01_1_IMPLEMENTATION_PLAN.md). Wallet nativo, puntos, gestión múltiple de sucursales, liquidación avanzada y reportes avanzados quedan diferidos. Pruebas de ramas previas a integración requieren una estrategia explícita porque el pipeline actual no se dispara automáticamente en ramas temporales. No comenzar otra entrega por aprobar la documentación.
