@@ -250,6 +250,17 @@ check(
   inventoryError?.message ?? `inventario=${JSON.stringify(inventoryRows)}`,
 )
 
+// H-02: una configuración anterior no puede borrar una reposición ya confirmada.
+const staleReward = await owner.rpc('configure_initial_reward', {
+  target_business_id: businessId,
+  reward_name: 'Premio de concurrencia',
+  reward_cost: 5,
+  initial_stock: 0,
+})
+check('H-02 rechaza configuración de stock obsoleta antes de afiliar', staleReward.error?.code === 'P0001', staleReward.error?.message)
+const stockAfterStale = await owner.rpc('get_business_setup', { target_business_id: businessId })
+check('H-02 conserva las unidades repuestas', !stockAfterStale.error && stockAfterStale.data?.reward?.available_quantity === 3, stockAfterStale.error?.message)
+
 const secondRequestKey = crypto.randomUUID()
 const { data: secondRegistration, error: secondRegistrationError } = await owner.rpc('register_business', {
   ...businessPayload,
@@ -430,6 +441,47 @@ const { error: crossTenantError } = await guest.rpc('review_business', {
   decision_reason: null,
 })
 check('un invitado no revisa negocios', Boolean(crossTenantError), crossTenantError?.message)
+
+// H-03: ambas solicitudes compiten por el mismo bloqueo de negocio.
+// Si el cambio gana, el cliente se afilia con el costo nuevo; si pierde, P0001.
+const raceCode = await owner.rpc('regenerate_business_join_code', { target_business_id: secondBusinessId })
+if (raceCode.error || !raceCode.data?.qr_token) throw new Error('No se obtuvo QR para H-03.')
+const [raceJoin, raceCost] = await Promise.all([
+  guest.rpc('join_business', { qr_token: raceCode.data.qr_token }),
+  owner.rpc('configure_initial_reward', {
+    target_business_id: secondBusinessId,
+    reward_name: 'Premio aprobación primero',
+    reward_cost: 6,
+    initial_stock: 1,
+  }),
+])
+check('H-03 afiliación concurrente exitosa', !raceJoin.error && raceJoin.data?.ok === true && raceJoin.data?.created === true, raceJoin.error?.message)
+check('H-03 cambio de costo serializado o rechazado', !raceCost.error || raceCost.error.code === 'P0001', raceCost.error?.message)
+const raceSetup = await owner.rpc('get_business_setup', { target_business_id: secondBusinessId })
+check('H-03 costo final coherente con resultado', !raceSetup.error && raceSetup.data?.reward?.cost === (raceCost.error ? 4 : 6), raceSetup.error?.message)
+const lockedCost = await owner.rpc('configure_initial_reward', {
+  target_business_id: secondBusinessId,
+  reward_name: 'Premio aprobación primero',
+  reward_cost: 7,
+  initial_stock: 1,
+})
+check('H-03 costo queda protegido después de afiliar', lockedCost.error?.code === 'P0001', lockedCost.error?.message)
+
+// H-04: una identidad nueva compite con revocación; comprobar ambos órdenes válidos.
+const revokeGuest = createClient(url, publishableKey, clientOptions)
+const revokeSession = await revokeGuest.auth.signInAnonymously()
+if (revokeSession.error || !revokeSession.data?.user?.id) throw new Error('No se obtuvo identidad para H-04.')
+const [revokeRace, joinRace] = await Promise.all([
+  owner.rpc('revoke_business_join_code', { target_business_id: secondBusinessId }),
+  revokeGuest.rpc('join_business', { qr_token: raceCode.data.qr_token }),
+])
+check('H-04 revocación concurrente exitosa', !revokeRace.error && revokeRace.data?.revoked_count === 1, revokeRace.error?.message)
+check('H-04 afiliación concurrente tiene resultado válido', !joinRace.error && (joinRace.data?.ok === true || joinRace.data?.ok === false), joinRace.error?.message)
+const raceEnrollment = await admin.from('customer_enrollments').select('id', { count: 'exact', head: true })
+  .eq('business_id', secondBusinessId).eq('user_id', revokeSession.data.user.id)
+check('H-04 persistencia coincide con orden de serialización', !raceEnrollment.error && raceEnrollment.count === (joinRace.data?.ok ? 1 : 0), raceEnrollment.error?.message)
+const afterRevoke = await revokeGuest.rpc('join_business', { qr_token: raceCode.data.qr_token })
+check('H-04 QR revocado no admite reintentos', !afterRevoke.error && afterRevoke.data?.ok === false, afterRevoke.error?.message)
 
 const failed = results.filter((result) => !result.ok)
 console.log(`Pruebas de concurrencia EV-01: ${results.length - failed.length}/${results.length} correctas.`)

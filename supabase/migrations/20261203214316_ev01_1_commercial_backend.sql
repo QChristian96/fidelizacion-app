@@ -163,20 +163,11 @@ begin
     return jsonb_build_object('activated', false, 'status', null, 'reason', 'program_missing');
   end if;
 
-  if program_record.status = 'ACTIVE' then
-    return jsonb_build_object(
-      'activated', false,
-      'program_id', program_record.id,
-      'status', 'ACTIVE',
-      'reason', 'already_active'
-    );
-  end if;
-
   if business_record.status <> 'ACTIVE' then
     return jsonb_build_object(
       'activated', false,
       'program_id', program_record.id,
-      'status', 'DRAFT',
+      'status', program_record.status,
       'reason', 'business_inactive'
     );
   end if;
@@ -189,7 +180,7 @@ begin
     return jsonb_build_object(
       'activated', false,
       'program_id', program_record.id,
-      'status', 'DRAFT',
+      'status', program_record.status,
       'reason', 'branch_missing'
     );
   end if;
@@ -204,7 +195,7 @@ begin
     return jsonb_build_object(
       'activated', false,
       'program_id', program_record.id,
-      'status', 'DRAFT',
+      'status', program_record.status,
       'reason', 'program_version_missing'
     );
   end if;
@@ -236,8 +227,17 @@ begin
     return jsonb_build_object(
       'activated', false,
       'program_id', program_record.id,
-      'status', 'DRAFT',
+      'status', program_record.status,
       'reason', 'reward_missing'
+    );
+  end if;
+
+  if program_record.status = 'ACTIVE' then
+    return jsonb_build_object(
+      'activated', false,
+      'program_id', program_record.id,
+      'status', 'ACTIVE',
+      'reason', 'already_active'
     );
   end if;
 
@@ -619,8 +619,15 @@ begin
       raise exception 'El costo de la recompensa está bloqueado por afiliaciones existentes.' using errcode = 'P0001';
     end if;
 
-    if has_enrollments and inventory_record.available_quantity <> initial_stock then
-      raise exception 'Usa la reposición para aumentar stock después de la primera afiliación.' using errcode = 'P0001';
+    if inventory_record.available_quantity <> initial_stock and (
+      has_enrollments or exists (
+        select 1 from public.audit_events
+        where business_id = target_business_id
+          and entity_id = reward_record.id
+          and action = 'reward.inventory.replenished'
+      )
+    ) then
+      raise exception 'El stock está protegido por afiliaciones o reposiciones; recarga el inventario y usa la reposición.' using errcode = 'P0001';
     end if;
 
     version_changed := current_version.name is distinct from btrim(reward_name)
@@ -826,13 +833,21 @@ declare
   current_user_id uuid;
   program_record public.loyalty_programs%rowtype;
   current_version integer;
+  activation_result jsonb;
 begin
   current_user_id := private.assert_permanent_user();
   if not private.has_business_role(target_business_id, array['OWNER']) then
     raise exception 'No autorizado.' using errcode = '42501';
   end if;
 
-  perform private.try_activate_stamp_program(target_business_id, current_user_id);
+  activation_result := private.try_activate_stamp_program(target_business_id, current_user_id);
+
+  if not (
+    coalesce((activation_result ->> 'activated')::boolean, false)
+    or coalesce(activation_result ->> 'reason', '') = 'already_active'
+  ) then
+    raise exception 'El negocio, sucursal, programa y recompensa deben estar configurados.' using errcode = 'P0001';
+  end if;
 
   select * into program_record
   from public.loyalty_programs

@@ -247,3 +247,9 @@ Actualizar este archivo al terminar cada tarea autorizada. No anticipar avances,
 - UX-02: 25% de autonomía (2/8); UX-03/04 mejoras aprobadas cualitativamente. UX-05: 10/10 comprobaciones funcionales exitosas reportadas; no se midió nuevamente autonomía.
 - CD-01: documentos y HTML de referencia se prepararon sin cambiar runtime, migraciones, infraestructura ni datos; posteriormente quedaron integrados mediante PR #1. [Línea base](UX05_BASELINE.md), [plan EV-01.1](EV01_1_IMPLEMENTATION_PLAN.md).
 - El diseño documental CD-01 quedó integrado. EV-01.1 Bloque 1 backend se implementó posteriormente en rama temporal y debe detenerse para revisión antes de cualquier bloque adicional.
+
+## Revisión independiente EV-01.1 — H-01 a H-04
+
+- Run 47214693219 (n.º 6), commit ce58efd: verify/database exitosos; migrations/deploy omitidos correctamente en rama. Validación independiente previa a las correcciones.
+- H-01: comprobar elegibilidad antes de devolver activación idempotente, conservando estado legado. H-02: impedir sobrescribir stock después de reposición, incluso antes de afiliación. H-03/H-04: pruebas concurrentes de costo/afiliación y revocación/afiliación; se aceptan ambos órdenes serializados, no efectos incoherentes.
+- Se modifica la quinta migración aún no publicada, sin tocar las cuatro aplicadas. No se cambia frontend ni workflow. Las nuevas pruebas están pendientes de ejecución independiente en rama; no declarar hallazgos cerrados hasta resultado exitoso.

@@ -58,7 +58,7 @@ La aprobación del negocio sigue siendo exclusiva de `review_business` y de un a
 
 - `review_business(APPROVE)` intenta la activación después de aprobar.
 - `configure_stamp_program` y `configure_initial_reward` intentan la activación después de persistir.
-- `activate_stamp_program` se conserva para compatibilidad: revalida todas las precondiciones, es idempotente si el programa ya está activo y no puede forzar una activación incompleta.
+- `activate_stamp_program` se conserva para compatibilidad: revalida todas las precondiciones, es idempotente si el programa ya está activo y cumple todas las precondiciones; rechaza P0001 si falta alguna, incluso en programas legados ACTIVE. No altera el estado histórico del programa ni puede forzar una activación incompleta.
 - Todas estas rutas bloquean primero negocio y luego programa, recompensa e inventario. Así se resuelven configuración→aprobación, aprobación→configuración y llamadas concurrentes sin doble activación.
 - Solo la transición real inserta `program.activated`; los reintentos no duplican auditoría.
 
@@ -70,7 +70,7 @@ La aprobación del negocio sigue siendo exclusiva de `review_business` y de un a
 - Rechaza nombre inválido, costo no positivo y stock negativo.
 - Primera llamada: crea recompensa inicial, versión 1 e inventario.
 - Repetir el mismo estado es idempotente y no crea filas ni versiones.
-- Antes de la primera afiliación permite corregir nombre, costo y cantidad disponible.
+- Antes de la primera afiliación permite corregir nombre y costo; la cantidad disponible solo puede corregirse mientras no exista ninguna reposición registrada. Después de la primera reposición, una configuración obsoleta con stock distinto se rechaza (P0001), incluso sin afiliaciones. Recargar inventario y utilizar reposición para incrementos.
 - Desde la primera afiliación permite cambiar el nombre, pero bloquea cualquier cambio de costo. El stock debe mantenerse en esta RPC y las reposiciones se realizan por la RPC específica.
 - Un negocio legado con afiliaciones y sin recompensa puede crearla por primera vez; esa creación no es retroactiva ni inventada. Desde ese momento su costo queda protegido.
 
