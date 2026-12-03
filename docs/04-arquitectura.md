@@ -2,7 +2,7 @@
 
 ## Estado y objetivos
 
-Arquitectura inicial aprobada. Frontend, Supabase y CI/CD de desarrollo están validados. EV-01 implementa identidad, negocios e incorporación de clientes con migraciones, RLS, RPC y pantallas funcionales; acumulaciones, canjes e inventario siguen pendientes.
+Arquitectura inicial aprobada. Frontend, Supabase y CI/CD de desarrollo están validados. EV-01 implementa identidad, negocios e incorporación de clientes. EV-01.1 Bloque 1 agrega localmente recompensa inicial, inventario mínimo, activación condicionada y QR estable; acumulaciones, canjes y frontend comercial siguen pendientes.
 
 ## Vista de contexto
 
@@ -223,7 +223,7 @@ Durante la validación de 2.6 el stack requerido consumió aproximadamente 653 M
 ## Adaptación comercial y evolución (CD-01)
 - Mantener React/Vite/TypeScript/Tailwind y Supabase Auth/PostgreSQL, RLS, RPC y mínimos privilegios. No agregar backend propio ni copiar seguridad del HTML.
 - Experiencias separadas por contexto: landing/onboarding y panel del dueño, caja, tarjeta cliente, consola administrativa. Servidor mantiene autorización en cada RPC, no roles de UI.
-- EV-01.1: borrador preaprobación y persistencia mínima de recompensas/versiones/stock; activación solo con precondiciones. QR estable necesita contrato distinto del actual hash-only y compatibilidad explícita.
+- EV-01.1 Bloque 1: borrador preaprobación y persistencia mínima de recompensas/versiones/stock; activación transaccional solo con precondiciones. El QR nuevo es un identificador público aleatorio recuperable, mantiene hash para búsqueda y convive con QR EV-01 hash-only hasta revocación expresa. Contratos en `docs/EV01_1_CONTRACTS.md`.
 - EV-02: enlace/PIN individual, sesiones revocables, recepción de tarjeta por cliente, códigos manuales; arquitectura de autenticación y antifuerza bruta por aprobar. EV-03: saldo/stock/canje atómicos y entrega idempotente; expiración de token según reloj servidor.
 - Un ambiente remoto de desarrollo por ahora; futura separación de producción queda por decidir antes de operar con datos reales. Mantener online-only. Evaluar offline después, sin que cola local represente confirmación real.
 - CI actual: push a main o dispatch, sin validación automática de ramas. No cambiar workflow ni ejecutar migraciones desde una rama de trabajo sin aprobación; definir estrategia premerge. Ver [plan EV-01.1](EV01_1_IMPLEMENTATION_PLAN.md).

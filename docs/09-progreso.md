@@ -1,10 +1,10 @@
 # Progreso del proyecto
 
-Última actualización documental: 2026-12-03 (CD-01, propuesta en revisión).
+Última actualización documental: 2026-12-03 (EV-01.1 Bloque 1 backend, pendiente de revisión).
 
 ## Estado general
 
-EV-01 está implementada, desplegada y funcionalmente validada según reporte del propietario. HF01/HF02 corrigieron seguridad y automatización; la corrección de conectividad IPv6 mediante Session Pooler permitió el run n.º 4, commit b30bed5, con verify/database/migrations/deploy exitosos. El prototipado UX-01 a UX-05 culminó con 10/10 pruebas funcionales reportadas. CD-01 consolida la referencia comercial en una rama separada; EV-01.1 aún no iniciada.
+EV-01 está implementada, desplegada y funcionalmente validada según reporte del propietario. El prototipado UX-01 a UX-05 culminó con 10/10 pruebas funcionales reportadas y CD-01 fue integrado mediante PR #1. EV-01.1 Bloque 1 implementa localmente el backend comercial en `feature/ev01-1-commercial`; está pendiente de revisión, sin commit, push, frontend ni operaciones remotas.
 
 ## Etapas
 
@@ -19,9 +19,9 @@ EV-01 está implementada, desplegada y funcionalmente validada según reporte de
 | 2.6 — Supabase y CI/CD de desarrollo | **Aprobada y completada** | Actions exitoso en `960a802`; Pages y rutas remotas validadas. |
 | 2.7 — Modelo de datos y seguridad | **Implementada para EV-01** | Modelo lógico cerrado; modelo físico y RLS de EV-01 aplicados localmente. |
 | 2.7.1 — Consolidación del modelo lógico | **Aprobada y cerrada** | 25 entidades lógicas, ER, integridad, trazabilidad y reclasificación por entrega. |
-| 2.7.2 — Modelo físico, RLS y RPC | **Implementada para EV-01** | Cuatro migraciones, 14 tablas, RLS, grants y 11 RPC. |
-| 2.8 — Validación técnica | **Parcial** | 83 aserciones pgTAP, 24 verificaciones de concurrencia, guard local, verificación del Data API, typecheck, lint y build. |
-| 3 — Autenticación y negocios | **EV-01 desplegada y validada; adaptación comercial pendiente** | Auth, asignación administrativa privilegiada, negocios, programa de sellos e incorporación. |
+| 2.7.2 — Modelo físico, RLS y RPC | **EV-01 publicada; EV-01.1 Bloque 1 local** | Cinco migraciones, 17 tablas públicas, RLS, grants explícitos y RPC protegidas. |
+| 2.8 — Validación técnica | **Parcial** | EV-01.1 local: 148 aserciones pgTAP, 36 verificaciones de concurrencia, guard local, Data API, typecheck, lint y build. |
+| 3 — Autenticación y negocios | **EV-01 desplegada; EV-01.1 Bloque 1 en revisión** | Backend comercial local; frontend comercial no iniciado. |
 | 4 — Motor de fidelización | **Pendiente** | Sin implementación. |
 | 5 — Experiencia móvil y reportes | **Pendiente** | Sin implementación. |
 | 6 — Pruebas y despliegue | **Pendiente** | Sin implementación. |
@@ -218,9 +218,21 @@ Variables de GitHub: `SUPABASE_PROJECT_ID`, `SUPABASE_DB_HOST` (Session Pooler I
 5. Ejecutar el workflow autorizado para aplicar migraciones y verificar el historial remoto; no se ejecutó en esta tarea.
 6. Asignar el primer administrador con el procedimiento privilegiado sobre un UUID permanente confirmado.
 
+## Trabajo realizado en EV-01.1 — Bloque 1 backend
+
+- Contratos aprobados registrados primero en `docs/EV01_1_CONTRACTS.md`: estados, precondiciones, bloqueos, idempotencia, compatibilidad legacy, QR y errores.
+- Quinta migración incremental `20261203214316_ev01_1_commercial_backend.sql`, creada mediante Supabase CLI; las cuatro migraciones publicadas no se modificaron.
+- Tablas `rewards`, `reward_versions` y `reward_inventory` con RLS, grants explícitos, FK multiempresa, recompensa inicial única, versionado y stock entero no negativo.
+- `configure_stamp_program` permite preparar `DRAFT` en `PENDING`; `review_business`, configuración y `activate_stamp_program` comparten activación condicionada, idempotente y serializada.
+- Nuevas RPC `configure_initial_reward`, `replenish_initial_reward` y `revoke_business_join_code`; reposición con `request_key` y auditoría.
+- QR nuevo público, aleatorio, estable y recuperable por propietario/administrador; QR EV-01 hash-only continúa válido sin reconstrucción hasta revocación expresa. Código manual solo bcrypt y límite de intentos conservado.
+- Negocios legados no reciben premios sintéticos ni pierden afiliaciones. Sin recompensa no admiten nueva incorporación; el propietario puede configurarla expresamente incluso si ya existen afiliaciones, tras lo cual el costo queda bloqueado.
+- Validación local aislada: reset completo y migración correctos; pgTAP **148/148**; concurrencia **36/36**; guard local **13/13**; Data API sin `private`; typecheck, lint y build exitosos. Build conserva advertencia no bloqueante por chunk mayor de 500 kB. `supabase db lint` no detectó advertencias nuevas y conservó dos avisos preexistentes en funciones EV-01 publicadas.
+- No se modificaron frontend, workflow ni dependencias. No hubo vínculo remoto, migraciones remotas, commit ni push.
+
 ## Pendientes vigentes después de EV-01
 
-1. Adaptación comercial EV-01.1 según plan; requiere revisión y autorización.
+1. Revisión e integración autorizada del Bloque 1; frontend EV-01.1 permanece sin iniciar y requiere una tarea separada.
 2. Recuperación de cuentas invitadas en otro dispositivo (EV-04), mecanismo que preserve UUID.
 3. CAPTCHA integrado antes de exigirlo y SMTP apto para piloto; revisar configuración de Auth.
 4. Seguridad integral, suspensión/contención, pruebas de autonomía y preparación del piloto. Los registros anteriores de configuración y validaciones locales son históricos.
@@ -233,5 +245,5 @@ Actualizar este archivo al terminar cada tarea autorizada. No anticipar avances,
 - GitHub: run 46781966652, commit b30bed52dc7d39f44618661fd40bf5197210799c; los cuatro jobs verify, database, migrations y deploy concluyeron success (verificado por consulta de GitHub en CD-01).
 - Responsable reportó 12/12 pruebas manuales: publicación, cuenta permanente, correo (confirmación no aislada como prueba independiente), administrador inicial, propietario, solicitud, aprobación, activación, QR, afiliación invitada, persistencia/afiliación única y aislamiento (última prueba reportada globalmente). No se afirma cobertura exhaustiva de negativos manuales.
 - UX-02: 25% de autonomía (2/8); UX-03/04 mejoras aprobadas cualitativamente. UX-05: 10/10 comprobaciones funcionales exitosas reportadas; no se midió nuevamente autonomía.
-- CD-01: documentos y HTML de referencia actualizados en rama docs/ux05-consolidation, pendientes de integración autorizada. No se cambió código, migraciones, infraestructura ni datos. [Línea base](UX05_BASELINE.md), [plan EV-01.1](EV01_1_IMPLEMENTATION_PLAN.md).
-- Próxima tarea, solo tras revisión: diseño de contratos EV-01.1. No iniciar automáticamente la implementación.
+- CD-01: documentos y HTML de referencia se prepararon sin cambiar runtime, migraciones, infraestructura ni datos; posteriormente quedaron integrados mediante PR #1. [Línea base](UX05_BASELINE.md), [plan EV-01.1](EV01_1_IMPLEMENTATION_PLAN.md).
+- El diseño documental CD-01 quedó integrado. EV-01.1 Bloque 1 backend se implementó posteriormente en rama temporal y debe detenerse para revisión antes de cualquier bloque adicional.

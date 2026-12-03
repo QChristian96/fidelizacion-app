@@ -1,6 +1,6 @@
 # Permisos y contratos RPC — EV-01
 
-**Nota CD-01:** esta matriz describe los contratos realmente publicados en EV-01, no los cambios aprobados de UX que aún están pendientes. La preparación en PENDING, recompensa inicial real, activación condicionada y QR estable requieren nuevos contratos/migraciones en EV-01.1. No cambiar la semántica actual sin autorización y pruebas de regresión; ver [plan](EV01_1_IMPLEMENTATION_PLAN.md).
+**Nota EV-01.1:** esta matriz conserva el contrato histórico publicado de EV-01. El incremento local autorizado de preparación PENDING, recompensa inicial, activación condicionada y QR estable está definido en [EV01_1_CONTRACTS.md](EV01_1_CONTRACTS.md); aún está pendiente de revisión e integración.
 
 Documento de la entrega vertical EV-01 (identidad, negocios e incorporación de clientes). Describe únicamente lo implementado; no autoriza nuevas tablas ni funcionalidades. Incluye las correcciones de EV-01-HF01 y EV-01-HF02.
 

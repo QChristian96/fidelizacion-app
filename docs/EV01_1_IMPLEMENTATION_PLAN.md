@@ -1,6 +1,8 @@
-# EV-01.1 — Plan de implementación incremental (propuesta para revisión)
+# EV-01.1 — Plan de implementación incremental
 
-Base: main b30bed52dc7d39f44618661fd40bf5197210799c, EV-01 publicada. UX-05 es referencia de comportamiento y lenguaje; ver [línea base](UX05_BASELINE.md). Este documento no autoriza implementar ni desplegar.
+Base original: main b30bed52dc7d39f44618661fd40bf5197210799c, EV-01 publicada. UX-05 es referencia de comportamiento y lenguaje; ver [línea base](UX05_BASELINE.md). El Bloque 1 backend fue autorizado e implementado localmente en `feature/ev01-1-commercial`; no autoriza despliegue ni los bloques siguientes.
+
+Estado 2026-12-03: unidades A, B y C del backend completadas localmente según [contratos EV-01.1](EV01_1_CONTRACTS.md). D/E (frontend) y F (integración/remoto) no se iniciaron.
 
 ## Estado verificado en GitHub
 
@@ -29,12 +31,12 @@ Orden: A → B/C (secuenciar cambios compatibles) → D/E → F. Puede dividirse
 - supabase/tests/001_ev01_security_test.sql, 002_ev01_rpc_flows_test.sql y scripts/ev01-concurrency-check.mjs: ampliar con pruebas nuevas preservando las regresiones.
 - Documentación y contratos de la entrega.
 
-## Riesgos y decisiones a cerrar en A
+## Riesgos y decisiones revisados en A
 
-1. **Primera recompensa y activación:** el contrato actual activa STAMPS sin recompensa y prohíbe configurar negocio inactivo. Diseño futuro debe separar preparación de DRAFT y operación; revalidar elegibilidad atómicamente, preservar aprobación exclusivamente administrativa. Definir transición automática/acción final explícita y caso de rechazo/resubmission; no suponer que UI bloquea operaciones.
-2. **Datos existentes:** negocios de prueba ya activos, afiliaciones y reglas bloqueadas, sin premio. No inventar ni asignar premio/stock, ni borrar datos; plan explícito de configuración faltante y transición compatible con frontend anterior. La política de operación de negocios legados y conservación de códigos necesita aprobación.
-3. **QR:** el QR actual solo devuelve texto plano al crear/rotar, guarda hash; no puede reconstruirse desde hash. Evaluar identificador de incorporación público opaco, persistente y revocable separado del secreto de canje/autenticación. El diseño físico, forma de mantener alternativa manual sin almacenar PIN/códigos bajos en claro y continuidad de enlaces impresos deben aprobarse.
-4. **Reglas:** mantener bloqueo del mínimo/visitas y modalidad desde afiliación; no aplicar cambios retroactivos. Primera recompensa coste/stock reales; definir cambios de costo en EV-03.
+1. **Primera recompensa y activación — resuelto para Bloque 1:** preparación `DRAFT` en `PENDING`, operación separada y transición automática idempotente al coincidir aprobación, sucursal, programa, recompensa e inventario.
+2. **Datos existentes — resuelto para Bloque 1:** no se sintetizan premios ni se eliminan afiliaciones; un legado sin premio conserva datos y debe configurarse expresamente antes de nuevas incorporaciones.
+3. **QR — resuelto para Bloque 1:** identificador público opaco recuperable para emisiones nuevas, SHA-256 para búsqueda/legacy, revocación expresa y alternativa manual solo bcrypt. No se reconstruyen hashes históricos.
+4. **Reglas — resuelto parcialmente:** mínimo/visitas y costo inicial se bloquean desde afiliación; nombre y reposición permanecen permitidos. Costos del catálogo múltiple siguen pendientes para EV-03.
 5. **Identidades:** evitar duplicados al volver de confirmación de correo, mantener el UUID de invitados. No adelantar recuperación segura, PIN individual ni afiliación asistida hasta su contrato.
 6. **CI previo al merge:** workflow actual solo push a main o dispatch; no valida ramas automáticamente. Se puede evaluar dispatch sobre una rama no-main comprobando primero guards de migraciones/despliegue, pruebas locales o un workflow de validación separado. Cualquier cambio de workflow requiere autorización explícita. No ejecutar jobs remotos desde rama de trabajo.
 7. **Seguridad y operación:** CAPTCHA y SMTP adecuados pendientes, límites de Auth y cuentas de prueba; no activar CAPTCHA antes de frontend compatible. Antes del piloto, revisar secretos, visibilidad (repositorio actualmente público según metadata observada; privatizar es recomendación pendiente), respaldos, restauración y privacidad.

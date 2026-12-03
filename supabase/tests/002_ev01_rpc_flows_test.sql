@@ -1,7 +1,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(44);
+select plan(45);
 
 create temporary table ev01_state (
   key text primary key,
@@ -120,6 +120,15 @@ select results_eq(
   ) ->> 'status'$$,
   array['DRAFT'],
   'el propietario configura el programa mínimo de sellos'
+);
+
+select results_eq(
+  $$select public.configure_initial_reward(
+    (select value::uuid from ev01_state where key = 'business_id'),
+    'Café gratis', 5, 0
+  ) ->> 'program_status'$$,
+  array['ACTIVE'],
+  'la recompensa inicial con stock cero completa y activa la configuración comercial'
 );
 
 select results_eq(
