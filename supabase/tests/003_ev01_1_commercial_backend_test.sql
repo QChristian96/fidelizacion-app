@@ -592,17 +592,17 @@ select results_eq(
 set local request.jwt.claim.sub = '73000000-0000-0000-0000-000000000003';
 set local request.jwt.claims = '{"sub":"73000000-0000-0000-0000-000000000003","role":"authenticated","is_anonymous":false}';
 select throws_ok(
-  $select public.activate_stamp_program('77000000-0000-0000-0000-000000000007')$,
+  $$select public.activate_stamp_program('77000000-0000-0000-0000-000000000007')$$,
   'P0001', null, 'H-01: programa legado ACTIVE sin recompensa no supera activación'
 );
 select lives_ok(
-  $select public.configure_initial_reward(
+  $$select public.configure_initial_reward(
     '77000000-0000-0000-0000-000000000007', 'Premio legado', 4, 1
   )$$,
   'el propietario configura expresamente la primera recompensa legada'
 );
 select lives_ok(
-  $select public.activate_stamp_program('77000000-0000-0000-0000-000000000007')$,
+  $$select public.activate_stamp_program('77000000-0000-0000-0000-000000000007')$$,
   'H-01: activación legada completa es idempotente'
 );
 select is(
