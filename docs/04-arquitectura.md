@@ -121,7 +121,7 @@ Los mecanismos SQL concretos, restricciones, niveles de bloqueo y formato de cla
 - HTTPS obligatorio en ambientes desplegados; cualquier excepción local queda limitada al desarrollo.
 - Claves privilegiadas únicamente en entornos de servidor autorizados; nunca en el bundle web.
 - Tokens QR opacos, impredecibles, revocables y sin datos personales.
-- QR de canje temporal, de cinco minutos y de un solo uso.
+- QR de canje temporal, de 60 segundos y de un solo uso (objetivo UX-05; EV-03).
 - Auditoría operativa y administrativa.
 - Límites de intentos y controles de frecuencia validados en servidor para operaciones sensibles; sus umbrales se definirán antes de implementación y prueba.
 - Secretos fuera de Git y configuración separada por ambiente.
@@ -140,7 +140,7 @@ El desarrollo local utiliza Docker y Supabase CLI exclusivamente para pruebas ai
 
 ### CI/CD de desarrollo
 
-- Repositorio privado `QChristian96/fidelizacion-app`, rama `main` y remoto `origin` verificado.
+- Repositorio `QChristian96/fidelizacion-app`, rama `main` y remoto `origin` verificado. Visibilidad pública observada el 2026-12-03; volver a privado es recomendación pendiente de autorización.
 - Workflow por push a `main` y `workflow_dispatch`, restringido a `main`.
 - `GITHUB_TOKEN` con `contents: read`; acciones oficiales `checkout` 7.0.1 y `setup-node` 7.1.0 fijadas por SHA.
 - Concurrencia única `fidelizacion-dev-pipeline` sin cancelación (`cancel-in-progress: false`). El job de migraciones usa además un grupo propio `fidelizacion-dev-migrations`, también sin cancelación, para no interrumpir una aplicación en curso.
@@ -161,7 +161,7 @@ El desarrollo local utiliza Docker y Supabase CLI exclusivamente para pruebas ai
 - Los comandos que redirigen salida JSON capturan stdout y, si fallan, `scripts/print-supabase-json-error.mjs` imprime solo el código, mensaje y sugerencia saneados del error de la CLI. No se vuelca el JSON completo ni se exponen credenciales; la URI del Session Pooler y la contraseña codificada se redactan explícitamente.
 - Antes de aplicar se ejecuta `supabase db push --dry-run --remote=<URI de Session Pooler IPv4> --skip-vault`. La aplicación real solo ocurre después de superar TypeScript, ESLint, build, pgTAP, guard local, concurrencia y la validación previa del historial.
 - Tras aplicar se vuelve a consultar el historial y se exige que todas las migraciones locales figuren en remoto. Cualquier inconsistencia bloquea el despliegue; no se corrige automáticamente con `repair` ni se fuerza con `include-all`.
-- La aplicación remota de migraciones todavía no se ha ejecutado. El workflow queda preparado, pero su primera ejecución requiere autorización expresa y revisión previa.
+- El run 46781966652 (commit b30bed5) completó verify, database, migrations y deploy. Las futuras migraciones deben mantener el gate y requieren integración autorizada.
 - Un fallo de migración o de pruebas bloquea el despliegue; no se compensa deshabilitando RLS, grants o validaciones.
 
 ### Política de migraciones incrementales
@@ -219,3 +219,11 @@ Durante la validación de 2.6 el stack requerido consumió aproximadamente 653 M
 - La implementación futura debe hacer cumplir el cierre/liquidación ya definido sin permitir ajustes directos o excepcionales de saldo.
 - El stock compartido aumenta la contención en negocios con varias sucursales.
 - La PWA no debe inducir a creer que una operación crítica quedó confirmada estando offline.
+
+## Adaptación comercial y evolución (CD-01)
+- Mantener React/Vite/TypeScript/Tailwind y Supabase Auth/PostgreSQL, RLS, RPC y mínimos privilegios. No agregar backend propio ni copiar seguridad del HTML.
+- Experiencias separadas por contexto: landing/onboarding y panel del dueño, caja, tarjeta cliente, consola administrativa. Servidor mantiene autorización en cada RPC, no roles de UI.
+- EV-01.1: borrador preaprobación y persistencia mínima de recompensas/versiones/stock; activación solo con precondiciones. QR estable necesita contrato distinto del actual hash-only y compatibilidad explícita.
+- EV-02: enlace/PIN individual, sesiones revocables, recepción de tarjeta por cliente, códigos manuales; arquitectura de autenticación y antifuerza bruta por aprobar. EV-03: saldo/stock/canje atómicos y entrega idempotente; expiración de token según reloj servidor.
+- Un ambiente remoto de desarrollo por ahora; futura separación de producción queda por decidir antes de operar con datos reales. Mantener online-only. Evaluar offline después, sin que cola local represente confirmación real.
+- CI actual: push a main o dispatch, sin validación automática de ramas. No cambiar workflow ni ejecutar migraciones desde una rama de trabajo sin aprobación; definir estrategia premerge. Ver [plan EV-01.1](EV01_1_IMPLEMENTATION_PLAN.md).

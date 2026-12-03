@@ -48,7 +48,7 @@ Ejecutadas contra el stack Supabase local aislado (`127.0.0.1:54322`), sin ambie
 
 Cobertura de EV-01/HF02: creación de las 14 tablas y RLS, denegación a `anon`, ausencia de privilegios directos de tabla para `authenticated`, `SECURITY DEFINER` con `search_path` vacío, asignación administrativa privilegiada sin RPC pública, rechazo de invitados, usuarios sin correo confirmado, autoasignación y segunda asignación tras desactivar al administrador, aislamiento entre negocios, registro idempotente y concurrente, entradas nulas/vacías, aprobación exclusiva del administrador, configuración y activación del programa, bloqueo de reglas, código manual de seis dígitos verificado con bcrypt, revocación/rotación sin reutilización, afiliación idempotente y concurrente, límite serializado de fallos, código inválido, rechazo de escalamiento, permisos reales del esquema `private` y bloqueo de historiales de migración inconsistentes.
 
-No se ejecutaron pruebas E2E en navegador, Vitest, Playwright ni validaciones contra Supabase Cloud. La validación visual y funcional manual queda pendiente de revisión del propietario. La aplicación remota de migraciones no se ejecutó.
+En la ejecución local descrita no se ejecutaron E2E en navegador, Vitest, Playwright ni validaciones contra Supabase Cloud. Posteriormente, el pipeline n.º 4 (run 46781966652) finalizó verify/database/migrations/deploy correctamente; el responsable reportó 12/12 pruebas manuales de EV-01 en remoto. No se repitieron en CD-01.
 
 ## Casos funcionales y de seguridad
 
@@ -140,7 +140,7 @@ Nota EV-01-HF01: `CP-AUT-002` cubre la vinculación de correo preservando el UUI
 | CP-CAN-003 | Positivo | Cambiar nombre, imagen, descripción informativa o stock no invalida una solicitud pendiente; el stock se revalida al confirmar. | RF-CAN-004, RF-CAN-007, RN-CAN-005 |
 | CP-CAN-004 | Positivo | Los cambios posteriores de recompensa no alteran retroactivamente un canje ya confirmado. | RN-CAN-005 |
 | CP-CAN-005 | Positivo | El paso de `CONFIRMED` a `DELIVERED` registra fecha y empleado responsable sin requerir fotografía ni firma. | RF-CAN-006, RN-CAN-006 |
-| CP-QR-001 | Positivo | QR de canje vigente se consume una sola vez dentro de cinco minutos. | RF-CAN-003, RN-QR-003 |
+| CP-QR-001 | Positivo | QR de canje vigente se consume una sola vez dentro de 60 segundos, según reloj servidor. | RF-CAN-003, RN-QR-003 |
 | CN-QR-001 | Negativo | QR expirado, consumido, revocado o alterado no confirma un canje. | RN-QR-003, RN-QR-005 |
 | CN-QR-002 | Negativo | QR de cliente no permite iniciar sesión, consultar cuenta ni autorizar canje. | RF-CLI-005, RN-QR-002 |
 | CP-QR-002 | Positivo | Alternativa manual completa identificación/incorporación sin escaneo. | RF-CLI-006, RN-QR-004 |
@@ -176,3 +176,19 @@ Nota EV-01-HF01: `CP-AUT-002` cubre la vinculación de correo preservando el UUI
 - Flujos críticos E2E aprobados en navegadores/dispositivos objetivo por definir.
 
 “Cero” es un criterio de salida propuesto; no es evidencia actual. Los umbrales de cobertura, carga y navegadores soportados permanecen pendientes.
+
+## Casos complementarios UX-05 (pendientes, fuera del conteo histórico de 71)
+| ID | Entrega | Criterio | Trazabilidad |
+|---|---|---|---|
+| UX-AC-001 | EV-01.1 | Registro/confirmación, negocio y reanudación sin ayuda ni duplicados; aprobación administrativa exclusiva; rechazo y subsanación comprensibles. | RF-AUT-001, RF-ADM-001–006 |
+| UX-AC-002 | EV-01.1 | Preparación real de DRAFT y premio antes de aprobación; sin acceso ajeno, afiliación ni operaciones prematuras; activación válida con premio persistido. | RF-NEG-004, RF-CAN-001, RN-NEG-006 |
+| UX-AC-003 | EV-01.1 | QR estable al recargar, imprimir y reabrir; revocación explícita, alternativa manual, rechazo de inactivos y afiliación idempotente. | RF-CLI-001/006, RN-QR-001/005 |
+| UX-AC-004 | EV-02 | PIN visible solo al emitir y copiable con enlace; PIN incorrecto limitado, acceso revocado bloqueado, aislamiento entre negocios. | RF-AUT-001, RF-PER-001–004, RNF-SEG-005 |
+| UX-AC-005 | EV-02 | Alta asistida entrega tarjeta a sesión propia del consumidor; no sella sin compra/visita válida; valida importe, excedentes y reintentos. | RF-CLI-001, RF-MOV-004–007 |
+| UX-AC-006 | EV-03 | Canje separado de sellar; QR/manual de un uso y 60 s; saldo/stock se descuentan una vez; premio agotado explicado. | RF-CAN-002–005 |
+| UX-AC-007 | EV-03 | Una sola acción para entrega actual; diferir permite atender otros; confirmar/reintentar entrega no debita y registra actor/fecha. | RF-CAN-006, RN-OPS-001/002 |
+| UX-AC-008 | EV-03 | Reversión por propietario con motivo, una vez, movimiento compensatorio; rechazar empleado y canje entregado. | RF-CAN-008/009 |
+| UX-AC-009 | EV-04 | Instalar/guardar tarjeta y recuperar invitado vinculado en otro dispositivo con mismo UUID/beneficios; indicadores por cliente, periodo y compras válidas. | RF-AUT-003/004, RF-PWA-001, RF-REP-001–004 |
+| UX-AC-010 | EV-05 | Personas nuevas realizan 100% de tareas críticas sin ayuda; registrar resultado, tiempos, errores y necesidad de asistencia; medir objetivos UX-05 por separado. | RNF-UX-001, RF-PWA-004 |
+
+Evidencia prototipo: UX-02 25% de autonomía (2/8); UX-03/04 valoración cualitativa; UX-05 10/10 pruebas manuales funcionales reportadas, no equivalen a autonomía. Los 71 casos originales se conservan, incluidos los de alcance diferido. Los nuevos criterios no están ejecutados sobre software real.

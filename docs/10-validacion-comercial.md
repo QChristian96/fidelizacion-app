@@ -2,7 +2,7 @@
 
 ## Hipótesis a validar
 
-1. Los negocios objetivo perciben valor en un programa digital simple de puntos o sellos.
+1. Los negocios objetivo perciben valor en un tarjeta digital simple de sellos.
 2. Propietarios y empleados pueden registrar una compra con baja fricción durante la atención.
 3. Los clientes aceptan incorporarse y consultar beneficios desde una PWA, incluso como invitados.
 4. Los negocios desean continuar después del piloto y existe disposición a pagar una suscripción futura.
@@ -13,8 +13,8 @@ Estas son hipótesis, no hechos demostrados.
 
 | Elemento | Propuesta |
 |---|---|
-| Participantes | Tres negocios reales de rubros objetivo. |
-| Duración | 30 días. |
+| Participantes | Un negocio inicial; ampliar a más negocios (referencia histórica: tres) después de validar autonomía. |
+| Duración | Primera validación autónoma de 7 días; 30 días es referencia histórica para una ampliación. |
 | Activación | Manual y gratuita durante el piloto. |
 | Meta de adopción | 30 clientes inscritos por negocio. |
 | Meta operativa | Registrar una compra en menos de 15 segundos. |
@@ -71,3 +71,10 @@ La instrumentación debe aprobarse con criterios de privacidad, acceso y retenci
 ## Fuera de la validación inicial
 
 No se validarán pagos automáticos, integraciones POS o financieras, campañas, notificaciones push, marketplace, geolocalización ni otras funcionalidades excluidas del MVP. La suscripción futura se evaluará comercialmente sin implementar cobro automático.
+
+## Validación de autonomía y piloto escalonado (UX-05)
+- Resultados observados: UX-02 2/8 tareas sin ayuda (25%); UX-03 y UX-04 aceptación cualitativa; UX-05 10/10 pruebas funcionales, no una nueva medición de autonomía.
+- Antes de piloto con datos reales, persona nueva debe entender la propuesta, crear cuenta y negocio, preparar tarjeta, invitar personal/cliente, sellar, canjear, entregar, reponer y revisar stock sin ayuda del desarrollador (100% de tareas críticas). Separar aprobación administrativa, medir inicio/fin, registrar asistencia, abandonos y errores; probar móvil real.
+- Objetivos UX propuestos: configuración <1 min, incorporación <15 s, sello <5 s, canje <15 s, entrega una acción. Conservar objetivo de piloto para ≥95% de operaciones rutinarias online <15 s de identificación a confirmación, incluir fallos; objetivos no medidos.
+- Primer negocio: 7 días autónomos, al menos 10 operaciones sin intervención y un canje real; cero críticos abiertos o divergencias. Contención inmediata de críticos, recuperación objetivo <24 h; respaldo externo cifrado diario y restauración comprobada antes de datos reales. Evaluar continuidad y ampliar solo con evidencia.
+- Inactividad de 14 días se calcula sobre última compra válida individual y periodo definido, no historial global. Invitados no necesariamente tienen datos de contacto; no prometer contacto, campañas ni notificaciones. Definición exacta de periodo/consulta pendiente en EV-04.

@@ -1,10 +1,10 @@
 # Progreso del proyecto
 
-Última actualización documental: 2026-12-01.
+Última actualización documental: 2026-12-03 (CD-01, propuesta en revisión).
 
 ## Estado general
 
-EV-01 (identidad, negocios e incorporación de clientes) está implementada y validada en el Supabase local aislado. EV-01-HF01 corrigió los hallazgos de seguridad y EV-01-HF02 automatizó la verificación y aplicación de migraciones remotas, corrigió la asignación inicial y documentó los hallazgos pendientes sin ampliar el alcance funcional. No se aplicaron migraciones ni cambios al proyecto remoto, no se crearon ambientes adicionales y no se realizaron commit ni push. La documentación 2.7.1 quedó cerrada y reclasificada por entrega.
+EV-01 está implementada, desplegada y funcionalmente validada según reporte del propietario. HF01/HF02 corrigieron seguridad y automatización; la corrección de conectividad IPv6 mediante Session Pooler permitió el run n.º 4, commit b30bed5, con verify/database/migrations/deploy exitosos. El prototipado UX-01 a UX-05 culminó con 10/10 pruebas funcionales reportadas. CD-01 consolida la referencia comercial en una rama separada; EV-01.1 aún no iniciada.
 
 ## Etapas
 
@@ -21,7 +21,7 @@ EV-01 (identidad, negocios e incorporación de clientes) está implementada y va
 | 2.7.1 — Consolidación del modelo lógico | **Aprobada y cerrada** | 25 entidades lógicas, ER, integridad, trazabilidad y reclasificación por entrega. |
 | 2.7.2 — Modelo físico, RLS y RPC | **Implementada para EV-01** | Cuatro migraciones, 14 tablas, RLS, grants y 11 RPC. |
 | 2.8 — Validación técnica | **Parcial** | 83 aserciones pgTAP, 24 verificaciones de concurrencia, guard local, verificación del Data API, typecheck, lint y build. |
-| 3 — Autenticación y negocios | **EV-01 implementada; pendiente de revisión** | Auth, asignación administrativa privilegiada, negocios, programa de sellos e incorporación. |
+| 3 — Autenticación y negocios | **EV-01 desplegada y validada; adaptación comercial pendiente** | Auth, asignación administrativa privilegiada, negocios, programa de sellos e incorporación. |
 | 4 — Motor de fidelización | **Pendiente** | Sin implementación. |
 | 5 — Experiencia móvil y reportes | **Pendiente** | Sin implementación. |
 | 6 — Pruebas y despliegue | **Pendiente** | Sin implementación. |
@@ -218,15 +218,20 @@ Variables de GitHub: `SUPABASE_PROJECT_ID`, `SUPABASE_DB_HOST` (Session Pooler I
 5. Ejecutar el workflow autorizado para aplicar migraciones y verificar el historial remoto; no se ejecutó en esta tarea.
 6. Asignar el primer administrador con el procedimiento privilegiado sobre un UUID permanente confirmado.
 
-## Pendientes de EV-01
+## Pendientes vigentes después de EV-01
 
-1. Revisión del propietario y pruebas manuales de las pantallas.
-2. Configuración manual de Auth remoto y primera ejecución autorizada del workflow de migraciones.
-3. Autorización para commit, push y ejecución del workflow actualizado.
-4. Recuperación de cuentas invitadas en otro dispositivo (EV-04), incluyendo verificación de un mecanismo de autenticación posterior que preserve el UUID.
-5. Integración de CAPTCHA en el frontend antes de activar su exigencia en remoto.
-6. Definir la siguiente entrega vertical antes de implementar acumulaciones o canjes.
+1. Adaptación comercial EV-01.1 según plan; requiere revisión y autorización.
+2. Recuperación de cuentas invitadas en otro dispositivo (EV-04), mecanismo que preserve UUID.
+3. CAPTCHA integrado antes de exigirlo y SMTP apto para piloto; revisar configuración de Auth.
+4. Seguridad integral, suspensión/contención, pruebas de autonomía y preparación del piloto. Los registros anteriores de configuración y validaciones locales son históricos.
 
 ## Regla de mantenimiento
 
 Actualizar este archivo al terminar cada tarea autorizada. No anticipar avances, no marcar pruebas no ejecutadas y no avanzar de etapa automáticamente.
+
+## Cierre reportado de EV-01 y etapa UX
+- GitHub: run 46781966652, commit b30bed52dc7d39f44618661fd40bf5197210799c; los cuatro jobs verify, database, migrations y deploy concluyeron success (verificado por consulta de GitHub en CD-01).
+- Responsable reportó 12/12 pruebas manuales: publicación, cuenta permanente, correo (confirmación no aislada como prueba independiente), administrador inicial, propietario, solicitud, aprobación, activación, QR, afiliación invitada, persistencia/afiliación única y aislamiento (última prueba reportada globalmente). No se afirma cobertura exhaustiva de negativos manuales.
+- UX-02: 25% de autonomía (2/8); UX-03/04 mejoras aprobadas cualitativamente. UX-05: 10/10 comprobaciones funcionales exitosas reportadas; no se midió nuevamente autonomía.
+- CD-01: documentos y HTML de referencia actualizados en rama docs/ux05-consolidation, pendientes de integración autorizada. No se cambió código, migraciones, infraestructura ni datos. [Línea base](UX05_BASELINE.md), [plan EV-01.1](EV01_1_IMPLEMENTATION_PLAN.md).
+- Próxima tarea, solo tras revisión: diseño de contratos EV-01.1. No iniciar automáticamente la implementación.

@@ -36,7 +36,7 @@
 | DT-023 | Aprobada | Durante la instalación autorizada se usarán versiones estables y compatibles, verificando la compatibilidad del conjunto antes de aceptar el resultado. |
 | DT-024 | Aprobada | Supabase CLI se instala localmente con versión exacta y se ejecuta mediante el gestor del proyecto; no se usa instalación global ni vínculo remoto. |
 | DT-025 | Aprobada | El frontend usa únicamente Project URL y Publishable key mediante variables `VITE_*`; claves secretas, `service_role` y contraseñas quedan prohibidas en el cliente. |
-| DT-026 | Aprobada | El ambiente remoto de desarrollo usa el repositorio privado GitHub en `main`, Supabase Cloud `fidelizacion-dev` y Cloudflare Pages Direct Upload `fidelizacion-dev`. |
+| DT-026 | Aprobada | El ambiente remoto de desarrollo usa el repositorio GitHub en `main`, Supabase Cloud `fidelizacion-dev` y Cloudflare Pages Direct Upload `fidelizacion-dev`. |
 | DT-027 | Aprobada | GitHub Actions valida instalación, tipos, lint y build antes de desplegar `dist/` con Wrangler local; usa permisos mínimos y control de concurrencia. |
 | DT-028 | Aprobada | EV-01 se entrega como vertical de identidad, negocios e incorporación: 14 tablas públicas, RLS, RPC y frontend. No incluye acumulaciones, canjes, inventario, offline ni reportes. |
 | DT-029 | Aprobada | Las lecturas y escrituras de pantalla se ejecutan solo mediante RPC `SECURITY DEFINER` con `search_path = ''`, autorización interna y grants explícitos; `authenticated` no tiene privilegios directos de tabla. |
@@ -118,3 +118,14 @@ El modelo lógico, la matriz RLS y los contratos RPC se resolverán en 2.7. La e
 ## Regla de actualización
 
 Una decisión propuesta o pendiente solo cambia de estado con aprobación explícita. El cambio debe registrar fecha, contexto, consecuencias y documentos afectados; no basta con instalar o usar de hecho una herramienta.
+
+## Decisiones CD-01 (2026-12-03)
+| ID | Estado | Decisión |
+|---|---|---|
+| DT-037 | Aprobada comercialmente | UX-05 es referencia de UX: tres experiencias comerciales simples, autonomía y recorrido guiado. No copiar lógica ficticia ni debilitar seguridad. |
+| DT-038 | Aprobada comercialmente | Solo sellos inicialmente; sucursal principal automática, un premio inicial persistido y catálogo múltiple EV-03, acceso simple individual de caja; capacidades avanzadas diferidas. |
+| DT-039 | Aprobada comercialmente | QR de incorporación estable y revocable expresamente; autorización de canje temporal de 60 segundos, un uso; entrega separada, correcciones del dueño. Contratos físicos pendientes. |
+| DT-040 | Aprobada | GitHub fuente oficial, rama temporal por entrega, ChatGPT principal/OpenCode bajo demanda, integración a main autorizada y despliegue por pipeline. |
+| DT-041 | Aprobada comercialmente | Preparar tarjeta en borrador mientras se revisa negocio; activación condicionada a aprobación manual y configuración real. EV-01.1 antecede a EV-02. |
+
+Pendientes adicionales (no decisiones físicas): DP-011 QR estable/compatibilidad y alternativa manual; DP-012 borrador/activación y datos existentes sin premio; DP-013 identidad/sesión/PIN, revocación, recepción de tarjeta; DP-014 política de edición de costos y derechos adquiridos; DP-015 validación de ramas premerge (workflow actual solo main/dispatch). Visibilidad pública observada: recomendación de privatizar, no cambio autorizado. El run n.º 4 de b30bed5 completó todos los jobs; los registros históricos de pruebas locales se conservan como tales. Ver [UX-05](UX05_BASELINE.md) y [EV-01.1](EV01_1_IMPLEMENTATION_PLAN.md).
