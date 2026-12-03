@@ -53,7 +53,7 @@ function JoinFlow() {
       joinBusy.current = false
       setJoining(false)
     }
-  }, [navigate]
+  }, [navigate])
 
   useEffect(() => {
     if (loading || session || !businessId || guestRequested.current) {
