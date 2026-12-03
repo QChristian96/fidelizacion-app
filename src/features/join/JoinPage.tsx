@@ -1,16 +1,22 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
+import { useNavigate, useParams, useSearchParams } from 'react-router'
 
-import { Alert, FormField, LoadingMessage, PageHeader, inputClassName, primaryButtonClassName, secondaryButtonClassName } from '../../components/ui'
+import { Alert, FormField, LoadingMessage, PageHeader, inputClassName, primaryButtonClassName } from '../../components/ui'
 import { supabase } from '../../integrations/supabase/client'
-import { getMyContext, joinBusinessByManualCode, joinBusinessByQrToken } from '../../integrations/supabase/rpc'
+import { joinBusinessByManualCode, joinBusinessByQrToken } from '../../integrations/supabase/rpc'
 import type { JoinResult } from '../../integrations/supabase/types'
 import { describeAuthError, useSession } from '../auth/session'
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export function JoinPage() {
+  const { businessId } = useParams()
+  const [searchParams] = useSearchParams()
+  return <JoinFlow key={(businessId ?? '') + ':' + searchParams.toString()} />
+}
+
+function JoinFlow() {
   const { businessId } = useParams()
   const [searchParams] = useSearchParams()
   const qrToken = searchParams.get('qr')
@@ -20,17 +26,14 @@ export function JoinPage() {
   const qrAttempted = useRef(false)
   const [guestStatus, setGuestStatus] = useState<'pending' | 'done'>('pending')
   const [manualCode, setManualCode] = useState('')
-  const [result, setResult] = useState<JoinResult | null>(null)
-  const [businessName, setBusinessName] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [joining, setJoining] = useState(false)
-  const [linkEmail, setLinkEmail] = useState('')
-  const [linkMessage, setLinkMessage] = useState<string | null>(null)
-  const [linkError, setLinkError] = useState<string | null>(null)
-  const [linking, setLinking] = useState(false)
   const [pastedLink, setPastedLink] = useState('')
 
+  const joinBusy = useRef(false)
   const completeJoin = useCallback(async (join: () => Promise<JoinResult>) => {
+    if (joinBusy.current) return
+    joinBusy.current = true
     setJoining(true)
     setError(null)
 
@@ -42,25 +45,15 @@ export function JoinPage() {
         return
       }
 
-      setResult(joinResult)
-
-      try {
-        const context = await getMyContext()
-        const enrollment = context.enrollments.find(
-          (candidate) => candidate.enrollment_id === joinResult.enrollment_id,
-        )
-        if (enrollment) {
-          setBusinessName(enrollment.business_name)
-        }
-      } catch {
-        setBusinessName(null)
-      }
+      if (!joinResult.business_id) throw new Error('No pudimos abrir tu tarjeta.')
+      navigate('/tarjetas/' + joinResult.business_id, { replace: true })
     } catch (joinError) {
       setError(joinError instanceof Error ? joinError.message : 'No pudimos completar la afiliación.')
     } finally {
+      joinBusy.current = false
       setJoining(false)
     }
-  }, [])
+  }, [navigate]
 
   useEffect(() => {
     if (loading || session || !businessId || guestRequested.current) {
@@ -68,29 +61,20 @@ export function JoinPage() {
     }
 
     guestRequested.current = true
-    let active = true
 
     supabase.auth
       .signInAnonymously()
       .then(({ error: signInError }) => {
-        if (!active) {
-          return
-        }
         if (signInError) {
           setError(describeAuthError(signInError.message))
         }
         setGuestStatus('done')
       })
       .catch(() => {
-        if (active) {
-          setError('No pudimos crear una sesión de invitado.')
-          setGuestStatus('done')
-        }
+        setError('No pudimos crear una sesión de invitado.')
+        setGuestStatus('done')
       })
 
-    return () => {
-      active = false
-    }
   }, [loading, session, businessId])
 
   const sessionReady = !loading && (Boolean(session) || !businessId || guestStatus === 'done')
@@ -113,24 +97,6 @@ export function JoinPage() {
     }
 
     await completeJoin(() => joinBusinessByManualCode(businessId, manualCode))
-  }
-
-  async function handleLinkEmail(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    setLinking(true)
-    setLinkError(null)
-    setLinkMessage(null)
-
-    const { error: updateError } = await supabase.auth.updateUser({ email: linkEmail.trim() })
-
-    setLinking(false)
-
-    if (updateError) {
-      setLinkError(describeAuthError(updateError.message))
-      return
-    }
-
-    setLinkMessage('Enviamos un correo de confirmación. La vinculación asocia el correo a esta identidad; la recuperación en otro dispositivo se habilitará en una entrega posterior (EV-04).')
   }
 
   function handleOpenPastedLink(event: FormEvent<HTMLFormElement>) {
@@ -209,55 +175,6 @@ export function JoinPage() {
     )
   }
 
-  if (result?.ok) {
-    return (
-      <section className="mx-auto max-w-xl space-y-6 px-5 py-14 sm:px-8">
-        <PageHeader
-          eyebrow="Afiliación confirmada"
-          title={businessName ? `Ya eres cliente de ${businessName}` : 'Tu afiliación quedó registrada'}
-          description="Tu identidad es única y no compartimos tus datos con otros negocios."
-        />
-
-        {session?.user.is_anonymous ? (
-          <div className="space-y-4 rounded-2xl border border-amber-200 bg-amber-50 p-6">
-            <h2 className="text-lg font-bold text-amber-950">Vincula un correo (opcional)</h2>
-            <p className="text-sm leading-6 text-amber-900">
-              Si eliminas la sesión de este dispositivo o borras los datos del navegador, perderás esta
-              identidad y tus beneficios. Vincular un correo no habilita todavía la recuperación en otro
-              dispositivo; esa función se entregará en EV-04.
-            </p>
-            {linkMessage ? <Alert tone="success">{linkMessage}</Alert> : null}
-            {linkError ? <Alert tone="error">{linkError}</Alert> : null}
-            <form className="flex flex-col gap-3 sm:flex-row sm:items-end" onSubmit={handleLinkEmail}>
-              <div className="flex-1">
-                <FormField label="Correo electrónico">
-                  <input
-                    className={inputClassName}
-                    type="email"
-                    required
-                    value={linkEmail}
-                    onChange={(event) => setLinkEmail(event.target.value)}
-                  />
-                </FormField>
-              </div>
-              <button className={primaryButtonClassName} type="submit" disabled={linking}>
-                {linking ? 'Enviando…' : 'Vincular correo'}
-              </button>
-            </form>
-          </div>
-        ) : null}
-
-        <div className="flex flex-wrap gap-3">
-          <Link className={primaryButtonClassName} to="/cuenta">
-            Ver mi cuenta
-          </Link>
-          <Link className={secondaryButtonClassName} to="/">
-            Volver al inicio
-          </Link>
-        </div>
-      </section>
-    )
-  }
 
   return (
     <section className="mx-auto max-w-xl px-5 py-14 sm:px-8">
@@ -269,7 +186,7 @@ export function JoinPage() {
 
       {error ? <div className="mt-6"><Alert tone="error">{error}</Alert></div> : null}
 
-      {qrToken ? (
+      {qrToken && joining ? (
         <div className="mt-6">
           <Alert tone="info">
             Estamos validando el enlace de incorporación. Si no se completa, puedes usar el código manual.

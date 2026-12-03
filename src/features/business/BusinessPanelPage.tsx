@@ -19,6 +19,8 @@ import {
   getBusinessSetup,
   getMyContext,
   regenerateBusinessJoinCode,
+  replenishInitialReward,
+  revokeBusinessJoinCode,
   resubmitBusiness,
 } from '../../integrations/supabase/rpc'
 import type {
@@ -94,7 +96,7 @@ export function BusinessPanelPage() {
   }
 
   if (!businessId) {
-    return <BusinessPicker context={context} error={contextError} />
+    return <BusinessPicker context={context?.user_id === session.user.id ? context : null} error={contextError} />
   }
 
   if (!context || context.user_id !== session.user.id) return <section className="p-6">{contextError ? <Alert tone="error">{contextError}</Alert> : <LoadingMessage />}</section>
@@ -242,8 +244,9 @@ function BusinessDashboard({ businessId }: { businessId: string }) {
       {['PENDING', 'ACTIVE'].includes(setup.business.status) && (
         <CardPreparation key={JSON.stringify([setup.program, setup.reward])} setup={setup} onSaved={loadSetup} />
       )}
+      {['PENDING', 'ACTIVE'].includes(setup.business.status) && setup.reward?.is_active && <InventorySection businessId={businessId} onSaved={loadSetup} />}
       {setup.business.status === 'ACTIVE' && setup.program?.status === 'ACTIVE' && setup.reward?.is_active && setup.branches.some(branch => branch.is_active) && (
-        <JoinCodeSection businessId={businessId} programActive />
+        <JoinCodeSection businessId={businessId} token={setup.join_code?.qr_token ?? null} onSaved={loadSetup} />
       )}
     </section>
   )
@@ -395,122 +398,113 @@ function CardPreparation({ setup, onSaved }: { setup: BusinessSetup; onSaved: ()
   )
 }
 
-function JoinCodeSection({ businessId, programActive }: { businessId: string; programActive: boolean }) {
-  const [code, setCode] = useState<JoinCodeResult | null>(null)
-  const [qrState, setQrState] = useState<{ url: string; dataUrl: string | null } | null>(null)
+function InventorySection({ businessId, onSaved }: { businessId: string; onSaved: () => Promise<void> }) {
+  const [quantity, setQuantity] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
-  const [generating, setGenerating] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const busy = useRef(false)
+  const pending = useRef<{ key: string; quantity: number } | null>(null)
+  const { session } = useSession()
+  const storageKey = 'fideliza.replenish.' + session?.user.id + '.' + businessId
 
-  const joinUrl = code
-    ? `${window.location.origin}/unirse/${businessId}?qr=${encodeURIComponent(code.qr_token)}`
-    : null
-  const qrDataUrl = joinUrl && qrState?.url === joinUrl ? qrState.dataUrl : null
-
-  useEffect(() => {
-    if (!joinUrl) {
-      return
-    }
-
-    let active = true
-    QRCode.toDataURL(joinUrl, { margin: 1, width: 320, errorCorrectionLevel: 'M' })
-      .then((value) => {
-        if (active) {
-          setQrState({ url: joinUrl, dataUrl: value })
-        }
-      })
-      .catch(() => {
-        if (active) {
-          setQrState({ url: joinUrl, dataUrl: null })
-        }
-      })
-
-    return () => {
-      active = false
-    }
-  }, [joinUrl])
-
-  async function handleGenerate() {
-    setGenerating(true)
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (busy.current) return
+    const amount = Number(quantity)
+    if (!Number.isInteger(amount) || amount <= 0 || amount > 2147483647) { setError('Ingresa una cantidad entera positiva.'); return }
+    busy.current = true
+    setSaving(true)
     setError(null)
     setMessage(null)
-
     try {
-      const generated = await regenerateBusinessJoinCode(businessId)
-      setCode(generated)
-      setMessage('Código generado. El código anterior quedó revocado.')
-    } catch (generationError) {
-      setError(generationError instanceof Error ? generationError.message : 'No pudimos generar el código.')
-    } finally {
-      setGenerating(false)
-    }
+      const stored = localStorage.getItem(storageKey)
+      if (!pending.current && stored) pending.current = JSON.parse(stored) as { key: string; quantity: number }
+      if (pending.current && pending.current.quantity !== amount) {
+        setQuantity(String(pending.current.quantity))
+        throw new Error('Hay una reposición pendiente de confirmar. Reintenta la cantidad anterior antes de agregar otra.')
+      }
+      pending.current ??= { key: crypto.randomUUID(), quantity: amount }
+      localStorage.setItem(storageKey, JSON.stringify(pending.current))
+      await replenishInitialReward(businessId, amount, pending.current.key)
+      localStorage.removeItem(storageKey)
+      pending.current = null
+      setQuantity('')
+      setMessage('Premios agregados correctamente.')
+      await onSaved()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'No pudimos confirmar la reposición. Reintenta la misma cantidad.')
+    } finally { busy.current = false; setSaving(false) }
   }
 
-  async function copyText(value: string) {
+  return <section className="rounded-2xl border border-emerald-100 bg-white p-6">
+    <h2 className="text-xl font-bold">Reponer premios</h2>
+    <form onSubmit={submit} className="mt-4 space-y-4">
+      {error && <Alert tone="error">{error}</Alert>}
+      {message && <Alert tone="success">{message}</Alert>}
+      <FormField label="¿Cuántos premios vas a agregar?"><input className={inputClassName} type="number" min={1} max={2147483647} step={1} required value={quantity} disabled={saving} onChange={e => setQuantity(e.target.value)} /></FormField>
+      <button className={primaryButtonClassName} type="submit" disabled={saving}>{saving ? 'Agregando…' : 'Agregar premios'}</button>
+    </form>
+  </section>
+}
+
+function JoinCodeSection({ businessId, token, onSaved }: { businessId: string; token: string | null; onSaved: () => Promise<void> }) {
+  const [issued, setIssued] = useState<JoinCodeResult | null>(null)
+  const [qr, setQr] = useState<{ url: string; image: string | null } | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [message, setMessage] = useState<string | null>(null)
+  const [working, setWorking] = useState(false)
+  const busy = useRef(false)
+  const manualCode = issued?.qr_token === token ? issued.manual_code : null
+  const url = token ? window.location.origin + '/unirse/' + businessId + '?qr=' + encodeURIComponent(token) : null
+  const manualUrl = window.location.origin + '/unirse/' + businessId
+  const image = qr?.url === url ? qr.image : null
+
+  useEffect(() => {
+    if (!url) return
+    let active = true
+    QRCode.toDataURL(url, { margin: 4, width: 480, errorCorrectionLevel: 'M' })
+      .then(value => { if (active) setQr({ url, image: value }) })
+      .catch(() => { if (active) setQr({ url, image: null }) })
+    return () => { active = false }
+  }, [url])
+
+  async function changeCode(revoke: boolean) {
+    if (busy.current) return
+    if (!window.confirm(revoke ? '¿Revocar el QR y el código manual actuales? Los clientes ya afiliados conservarán su tarjeta.' : '¿Emitir un nuevo QR y código manual? Cualquier código anterior dejará de funcionar, incluso uno antiguo no recuperable.')) return
+    busy.current = true
+    setWorking(true)
+    setError(null)
+    setMessage(null)
+    setIssued(null)
     try {
-      await navigator.clipboard.writeText(value)
-      setMessage('Copiado al portapapeles.')
-    } catch {
-      setMessage('No se pudo copiar automáticamente. Selecciona el texto manualmente.')
-    }
+      if (revoke) { await revokeBusinessJoinCode(businessId); setMessage('Código revocado.') }
+      else { const result = await regenerateBusinessJoinCode(businessId); setIssued(result); setMessage('Nuevo QR emitido. Guarda el código manual ahora; no se puede recuperar después.') }
+      await onSaved()
+    } catch (e) { setError(e instanceof Error ? e.message : 'No pudimos cambiar el código. Actualiza el estado antes de reintentar.'); await onSaved() }
+    finally { busy.current = false; setWorking(false) }
   }
 
-  return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-      <h2 className="text-lg font-bold">Incorporación de clientes</h2>
-      <p className="mt-2 text-sm leading-6 text-slate-600">
-        Genera un código QR y un código manual de seis dígitos. Al regenerarlo, el anterior deja de funcionar.
-        Los códigos nunca se guardan en texto plano.
-      </p>
+  async function copy(value: string) {
+    try { await navigator.clipboard.writeText(value); setMessage('Copiado.') }
+    catch { setMessage('No se pudo copiar automáticamente. Puedes seleccionar el texto.') }
+  }
 
-      {error ? <div className="mt-4"><Alert tone="error">{error}</Alert></div> : null}
-      {message ? <div className="mt-4"><Alert tone="info">{message}</Alert></div> : null}
-
-      <div className="mt-4">
-        <button
-          className={primaryButtonClassName}
-          type="button"
-          disabled={!programActive || generating}
-          onClick={handleGenerate}
-        >
-          {generating ? 'Generando…' : code ? 'Regenerar código' : 'Generar código'}
-        </button>
-        {!programActive ? (
-          <p className="mt-2 text-sm text-slate-600">Activa el programa para generar códigos.</p>
-        ) : null}
+  return <section className="space-y-4 rounded-2xl border border-emerald-100 bg-white p-6">
+    <h2 className="text-xl font-bold">Invitar clientes</h2>
+    <p className="text-sm text-slate-600">Comparte este QR para que tus clientes obtengan su tarjeta. El enlace se mantiene al recargar.</p>
+    {error && <Alert tone="error">{error}</Alert>}
+    {message && <Alert>{message}</Alert>}
+    {url && <div className="grid gap-4 sm:grid-cols-[auto_1fr]">
+      <div>{image ? <><img className="w-56 max-w-full" src={image} alt="QR para obtener una tarjeta del negocio" width={224} height={224} /><a className={secondaryButtonClassName} href={image} download="qr-fidelizacion.png">Descargar QR para imprimir</a></> : qr?.url === url ? <Alert tone="warning">No pudimos dibujar el QR. Usa el enlace.</Alert> : <LoadingMessage>Preparando QR…</LoadingMessage>}</div>
+      <div className="min-w-0 space-y-3">
+        <p className="break-all rounded-lg bg-slate-100 p-3 text-sm">{url}</p>
+        <button className={primaryButtonClassName} type="button" onClick={() => void copy(url)}>Copiar enlace</button>
+        {manualCode ? <div><p className="text-sm font-semibold">Código manual (guárdalo ahora)</p><p className="font-mono text-3xl tracking-widest">{manualCode}</p><button className={secondaryButtonClassName} type="button" onClick={() => void copy(manualCode)}>Copiar código</button></div> : <p className="text-sm text-slate-600">El código manual solo se muestra al emitirlo. Si ya lo guardaste, puedes seguir usándolo.</p>}
+        <p className="break-all text-sm">{manualUrl}</p><button className={secondaryButtonClassName} type="button" onClick={() => void copy(manualUrl)}>Copiar enlace para código manual</button>
       </div>
-
-      {code ? (
-        <div className="mt-6 grid gap-6 sm:grid-cols-[auto_1fr] sm:items-start">
-          <div className="rounded-2xl border border-slate-200 p-3">
-            {qrDataUrl ? (
-              <img src={qrDataUrl} alt="Código QR de incorporación del negocio" width={220} height={220} />
-            ) : (
-              <LoadingMessage>Generando QR…</LoadingMessage>
-            )}
-          </div>
-          <div className="space-y-4">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Código manual</p>
-              <p className="mt-1 font-mono text-3xl font-bold tracking-[0.3em]">{code.manual_code}</p>
-              <button className={`${secondaryButtonClassName} mt-3`} type="button" onClick={() => copyText(code.manual_code)}>
-                Copiar código
-              </button>
-            </div>
-            <div>
-              <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Enlace de incorporación</p>
-              <p className="mt-1 break-all rounded-lg bg-slate-100 p-3 font-mono text-xs">{joinUrl}</p>
-              <button className={`${secondaryButtonClassName} mt-3`} type="button" onClick={() => copyText(joinUrl ?? '')}>
-                Copiar enlace
-              </button>
-            </div>
-            <Alert tone="warning">
-              Comparte este código solo con clientes del negocio. Si se filtra, regenéralo. El código manual
-              requiere el enlace del negocio para identificar el tenant.
-            </Alert>
-          </div>
-        </div>
-      ) : null}
-    </div>
-  )
+    </div>}
+    {!url && <Alert tone="info">No hay un QR recuperable. Si tienes un QR antiguo, sigue siendo válido mientras no lo revoques y el negocio esté habilitado.</Alert>}
+    <div className="flex flex-wrap gap-3"><button type="button" className={url ? secondaryButtonClassName : primaryButtonClassName} disabled={working} onClick={() => void changeCode(false)}>{working ? 'Procesando…' : url ? 'Renovar QR y código' : 'Emitir QR y código'}</button><button type="button" className={secondaryButtonClassName} disabled={working} onClick={() => void changeCode(true)}>Revocar códigos</button></div>
+  </section>
 }

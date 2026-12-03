@@ -17,6 +17,8 @@ type RpcName =
   | 'configure_stamp_program'
   | 'activate_stamp_program'
   | 'configure_initial_reward'
+  | 'replenish_initial_reward'
+  | 'revoke_business_join_code'
   | 'regenerate_business_join_code'
   | 'join_business'
   | 'get_my_context'
@@ -138,4 +140,12 @@ export function configureInitialReward(businessId: string, name: string, cost: n
     reward_cost: cost,
     initial_stock: stock,
   })
+}
+
+export function replenishInitialReward(businessId: string, quantity: number, requestKey: string) {
+  return callRpc<{ reward_id: string; available_quantity: number; idempotent_replay: boolean }>('replenish_initial_reward', { target_business_id: businessId, quantity, request_key: requestKey })
+}
+
+export function revokeBusinessJoinCode(businessId: string) {
+  return callRpc<{ business_id: string; revoked_count: number; idempotent_replay: boolean }>('revoke_business_join_code', { target_business_id: businessId })
 }

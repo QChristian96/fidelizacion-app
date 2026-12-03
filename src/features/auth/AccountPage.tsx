@@ -42,6 +42,7 @@ export function AccountPage() {
   }, [session])
 
   async function handleLogout() {
+    if (session?.user.is_anonymous && !window.confirm('Si cierras esta sesión de invitado, podrías perder el acceso a tus tarjetas. ¿Continuar?')) return
     await supabase.auth.signOut()
     navigate('/')
   }
@@ -61,7 +62,7 @@ export function AccountPage() {
       return
     }
 
-    setLinkMessage('Enviamos un correo de confirmación. La vinculación asocia el correo a esta identidad; la recuperación en otro dispositivo se habilitará en una entrega posterior (EV-04).')
+    setLinkMessage('Enviamos un correo de confirmación. La vinculación asocia el correo a esta identidad; la recuperación en otro dispositivo se habilitará más adelante.')
   }
 
   if (loading) {
@@ -133,7 +134,7 @@ export function AccountPage() {
           <p className="text-sm leading-6 text-amber-900">
             Si eliminas la sesión de este dispositivo o borras los datos del navegador, perderás esta
             identidad y tus beneficios. Vincular un correo no habilita todavía la recuperación en otro
-            dispositivo; esa función se entregará en EV-04.
+            dispositivo; esa función todavía no está disponible.
           </p>
           {linkMessage ? <Alert tone="success">{linkMessage}</Alert> : null}
           {linkError ? <Alert tone="error">{linkError}</Alert> : null}
@@ -186,7 +187,7 @@ export function AccountPage() {
             {context.enrollments.map((enrollment) => (
               <li key={enrollment.enrollment_id} className="rounded-xl border border-slate-200 px-4 py-3">
                 <p className="font-semibold">{enrollment.business_name}</p>
-                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Programa: {enrollment.program_name}</p>
+                <Link className="font-semibold text-emerald-800 underline" to={'/tarjetas/' + enrollment.business_id}>Ver mi tarjeta</Link>
               </li>
             ))}
           </ul>

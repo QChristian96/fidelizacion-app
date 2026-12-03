@@ -8,6 +8,7 @@ const publicNavigation = [
 
 const sessionNavigation = [
   { to: '/panel', label: 'Mi negocio', end: false },
+  { to: '/tarjetas', label: 'Mis tarjetas', end: false },
   { to: '/cuenta', label: 'Cuenta', end: false },
 ]
 
@@ -15,7 +16,7 @@ const guestNavigation = [{ to: '/ingresar', label: 'Ingresar', end: false }]
 
 export function AppLayout() {
   const { session } = useSession()
-  const navigation = [...publicNavigation, ...(session ? (session.user.is_anonymous ? sessionNavigation.filter(item => item.to === '/cuenta') : sessionNavigation) : guestNavigation)]
+  const navigation = [...publicNavigation, ...(session ? (session.user.is_anonymous ? sessionNavigation.filter(item => item.to !== '/panel') : sessionNavigation) : guestNavigation)]
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-950">
