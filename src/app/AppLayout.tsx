@@ -4,11 +4,10 @@ import { useSession } from '../features/auth/session'
 
 const publicNavigation = [
   { to: '/', label: 'Inicio', end: true },
-  { to: '/proyecto', label: 'El proyecto', end: false },
 ]
 
 const sessionNavigation = [
-  { to: '/panel', label: 'Panel', end: false },
+  { to: '/panel', label: 'Mi negocio', end: false },
   { to: '/cuenta', label: 'Cuenta', end: false },
 ]
 
@@ -16,7 +15,7 @@ const guestNavigation = [{ to: '/ingresar', label: 'Ingresar', end: false }]
 
 export function AppLayout() {
   const { session } = useSession()
-  const navigation = [...publicNavigation, ...(session ? sessionNavigation : guestNavigation)]
+  const navigation = [...publicNavigation, ...(session ? (session.user.is_anonymous ? sessionNavigation.filter(item => item.to === '/cuenta') : sessionNavigation) : guestNavigation)]
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-950">
@@ -74,7 +73,7 @@ export function AppLayout() {
 
       <footer className="border-t border-slate-200 bg-white">
         <div className="mx-auto max-w-6xl px-5 py-6 text-sm text-slate-600 sm:px-8">
-          Fidelización · Identidad, negocios y programa de sellos
+          Fidelización · Tarjetas digitales para tu negocio
         </div>
       </footer>
     </div>

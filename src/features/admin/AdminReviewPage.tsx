@@ -66,7 +66,7 @@ export function AdminReviewPage() {
       setMessage(
         decision === 'APPROVE'
           ? `Se aprobó "${item.name}".`
-          : `Se rechazó "${item.name}" y se notificará el motivo en el panel del propietario.`,
+          : `Se rechazó "${item.name}" con el motivo registrado.`,
       )
     } catch (reviewError) {
       setError(reviewError instanceof Error ? reviewError.message : 'No pudimos registrar la decisión.')

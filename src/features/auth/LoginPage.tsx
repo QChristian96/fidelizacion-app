@@ -34,16 +34,14 @@ export function LoginPage() {
     <section className="mx-auto max-w-xl px-5 py-14 sm:px-8">
       <PageHeader
         eyebrow="Acceso"
-        title="Ingresa a tu cuenta"
+        title="Bienvenido de nuevo"
         description="Usa el correo y la contraseña con los que registraste tu negocio."
       />
 
       {session ? (
         <div className="mt-8 space-y-4">
           <Alert tone="info">Ya tienes una sesión iniciada como {session.user.email ?? 'invitado'}.</Alert>
-          <Link className={primaryButtonClassName} to="/panel">
-            Ir al panel
-          </Link>
+          {session.user.is_anonymous ? <><Alert tone="warning">Para conservar tu tarjeta de invitado, usa otro perfil del navegador para entrar a una cuenta de negocio.</Alert><Link className={primaryButtonClassName} to="/cuenta">Mi cuenta</Link></> : <Link className={primaryButtonClassName} to="/panel">Mi negocio</Link>}
         </div>
       ) : (
         <form className="mt-8 space-y-5" onSubmit={handleSubmit}>

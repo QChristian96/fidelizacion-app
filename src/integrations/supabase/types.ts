@@ -46,6 +46,8 @@ export interface BusinessSetup {
     allow_visit_without_purchase: boolean
     version: number
   } | null
+  reward: { id: string; name: string; cost: number; version: number; is_active: boolean; available_quantity: number } | null
+  join_code: { qr_token: string; created_at: string } | null
 }
 
 export interface BusinessRegistrationResult {

@@ -16,6 +16,7 @@ type RpcName =
   | 'resubmit_business'
   | 'configure_stamp_program'
   | 'activate_stamp_program'
+  | 'configure_initial_reward'
   | 'regenerate_business_join_code'
   | 'join_business'
   | 'get_my_context'
@@ -127,5 +128,14 @@ export function listBusinessReviewQueue() {
 export function getBusinessSetup(businessId: string) {
   return callRpc<BusinessSetup>('get_business_setup', {
     target_business_id: businessId,
+  })
+}
+
+export function configureInitialReward(businessId: string, name: string, cost: number, stock: number) {
+  return callRpc<{ reward_id: string; version: number; available_quantity: number; program_status: 'DRAFT' | 'ACTIVE'; changed: boolean }>('configure_initial_reward', {
+    target_business_id: businessId,
+    reward_name: name,
+    reward_cost: cost,
+    initial_stock: stock,
   })
 }

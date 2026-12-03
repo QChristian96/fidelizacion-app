@@ -1,7 +1,7 @@
 import QRCode from 'qrcode'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, Navigate, useParams } from 'react-router'
 
 import {
   Alert,
@@ -14,7 +14,7 @@ import {
   secondaryButtonClassName,
 } from '../../components/ui'
 import {
-  activateStampProgram,
+  configureInitialReward,
   configureStampProgram,
   getBusinessSetup,
   getMyContext,
@@ -25,7 +25,6 @@ import type {
   BusinessSetup,
   JoinCodeResult,
   MyContext,
-  ProgramConfigurationResult,
 } from '../../integrations/supabase/types'
 import { useSession } from '../auth/session'
 
@@ -98,22 +97,26 @@ export function BusinessPanelPage() {
     return <BusinessPicker context={context} error={contextError} />
   }
 
-  return <BusinessDashboard businessId={businessId} />
+  if (!context || context.user_id !== session.user.id) return <section className="p-6">{contextError ? <Alert tone="error">{contextError}</Alert> : <LoadingMessage />}</section>
+  if (!context.memberships.some(m => m.business_id === businessId && m.roles.includes('OWNER'))) return <section className="p-6"><Alert tone="error">No tienes permiso para gestionar este negocio.</Alert><Link to="/panel">Volver</Link></section>
+  return <BusinessDashboard key={session.user.id + ':' + businessId} businessId={businessId} />
 }
 
 function BusinessPicker({ context, error }: { context: MyContext | null; error: string | null }) {
+  const owned = context?.memberships.filter(m => m.roles.includes('OWNER')) ?? []
+  if (context && !error && owned.length === 1 && !context.is_platform_admin) return <Navigate to={'/panel/' + owned[0].business_id} replace />
   return (
     <section className="mx-auto max-w-3xl space-y-6 px-5 py-14 sm:px-8">
       <PageHeader
         eyebrow="Panel"
         title="Tus negocios"
-        description="Selecciona un negocio para revisar su estado, configurar el programa de sellos y generar el código de incorporación."
+        description="Elige tu negocio para preparar tu tarjeta y consultar su estado."
       />
 
       {error ? <Alert tone="error">{error}</Alert> : null}
       {!context && !error ? <LoadingMessage /> : null}
 
-      {context && context.memberships.length === 0 ? (
+      {context && owned.length === 0 ? (
         <Alert tone="info">
           Todavía no administras ningún negocio.{' '}
           <Link className="font-bold underline underline-offset-4" to="/negocios/nuevo">
@@ -123,9 +126,9 @@ function BusinessPicker({ context, error }: { context: MyContext | null; error: 
         </Alert>
       ) : null}
 
-      {context && context.memberships.length > 0 ? (
+      {context && owned.length > 0 ? (
         <ul className="space-y-3">
-          {context.memberships.map((membership) => (
+          {owned.map((membership) => (
             <li key={membership.business_id}>
               <Link
                 className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-colors hover:border-teal-300"
@@ -144,9 +147,8 @@ function BusinessPicker({ context, error }: { context: MyContext | null; error: 
         </ul>
       ) : null}
 
-      <Link className={primaryButtonClassName} to="/negocios/nuevo">
-        Registrar otro negocio
-      </Link>
+      {context && <Link className={primaryButtonClassName} to="/negocios/nuevo">{owned.length ? 'Registrar otro negocio' : 'Registrar mi negocio'}</Link>}
+      {context?.is_platform_admin && <Link className={secondaryButtonClassName} to="/admin">Revisar solicitudes</Link>}
     </section>
   )
 }
@@ -221,8 +223,7 @@ function BusinessDashboard({ businessId }: { businessId: string }) {
 
       {setup.business.status === 'PENDING' ? (
         <Alert tone="info">
-          La solicitud está pendiente de revisión manual. Podrás configurar el programa cuando el negocio sea
-          aprobado.
+          Estamos revisando tu solicitud. Puedes preparar tu tarjeta ahora; todavía no podrás incorporar clientes.
         </Alert>
       ) : null}
 
@@ -237,26 +238,13 @@ function BusinessDashboard({ businessId }: { businessId: string }) {
         </Alert>
       ) : null}
 
-      {setup.business.status === 'ACTIVE' ? (
-        <>
-          <ProgramSection setup={setup} onSaved={loadSetup} />
-          <JoinCodeSection businessId={businessId} programActive={setup.program?.status === 'ACTIVE'} />
-        </>
-      ) : null}
-
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h2 className="text-lg font-bold">Sucursales</h2>
-        <ul className="mt-4 space-y-2">
-          {setup.branches.map((branch) => (
-            <li key={branch.id} className="flex items-center justify-between rounded-xl border border-slate-200 px-4 py-3">
-              <span className="font-semibold">{branch.name}</span>
-              <span className="text-xs font-bold uppercase tracking-wide text-slate-500">
-                {branch.is_active ? 'Activa' : 'Inactiva'}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </div>
+      <button className={secondaryButtonClassName} type="button" onClick={() => void loadSetup()}>Actualizar estado</button>
+      {['PENDING', 'ACTIVE'].includes(setup.business.status) && (
+        <CardPreparation key={JSON.stringify([setup.program, setup.reward])} setup={setup} onSaved={loadSetup} />
+      )}
+      {setup.business.status === 'ACTIVE' && setup.program?.status === 'ACTIVE' && setup.reward?.is_active && setup.branches.some(branch => branch.is_active) && (
+        <JoinCodeSection businessId={businessId} programActive />
+      )}
     </section>
   )
 }
@@ -339,150 +327,71 @@ function ResubmitForm({
   )
 }
 
-function ProgramSection({ setup, onSaved }: { setup: BusinessSetup; onSaved: () => Promise<void> }) {
-  return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-      <h2 className="text-lg font-bold">Programa de sellos</h2>
-      <p className="mt-2 text-sm leading-6 text-slate-600">
-        La modalidad y las reglas de acumulación se bloquean desde la primera afiliación. Después solo podrás
-        editar el nombre y gestionar recompensas.
-      </p>
-      <ProgramForm
-        key={`${setup.program?.id ?? 'nuevo'}-${setup.program?.version ?? 0}`}
-        setup={setup}
-        onSaved={onSaved}
-      />
-    </div>
-  )
-}
-
-function ProgramForm({ setup, onSaved }: { setup: BusinessSetup; onSaved: () => Promise<void> }) {
-  const program = setup.program
-  const [name, setName] = useState(program?.name ?? `${setup.business.name} · Sellos`)
-  const [minimum, setMinimum] = useState(
-    program?.minimum_purchase_amount === null || program?.minimum_purchase_amount === undefined
-      ? ''
-      : String(program.minimum_purchase_amount),
-  )
-  const [allowVisit, setAllowVisit] = useState(program?.allow_visit_without_purchase ?? false)
-  const [result, setResult] = useState<ProgramConfigurationResult | null>(null)
+function CardPreparation({ setup, onSaved }: { setup: BusinessSetup; onSaved: () => Promise<void> }) {
+  const [step, setStep] = useState(0)
+  const [editing, setEditing] = useState(!setup.reward)
+  const [reward, setReward] = useState(setup.reward?.name ?? '')
+  const [goal, setGoal] = useState(String(setup.reward?.cost ?? 10))
+  const [stock, setStock] = useState(String(setup.reward?.available_quantity ?? 0))
+  const [minimum, setMinimum] = useState(setup.program?.minimum_purchase_amount == null ? '' : String(setup.program.minimum_purchase_amount))
+  const [allowVisit, setAllowVisit] = useState(setup.program?.allow_visit_without_purchase ?? false)
   const [error, setError] = useState<string | null>(null)
-  const [message, setMessage] = useState<string | null>(null)
-  const [submitting, setSubmitting] = useState(false)
-  const [activating, setActivating] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const busy = useRef(false)
+  const locked = setup.program?.rules_locked === true
+  const ready = setup.business.status === 'ACTIVE' && setup.program?.status === 'ACTIVE' && !!setup.reward?.is_active && setup.branches.some(b => b.is_active)
 
-  const rulesLocked = program?.rules_locked === true
-
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function next(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (busy.current) return
     setError(null)
-    setMessage(null)
-
-    const normalizedMinimum = minimum.trim()
-    const minimumAmount = normalizedMinimum === '' ? null : Number(normalizedMinimum)
-
-    if (minimumAmount !== null && (!Number.isFinite(minimumAmount) || minimumAmount < 0)) {
-      setError('El monto mínimo debe ser un número mayor o igual a cero.')
-      return
-    }
-
-    setSubmitting(true)
-
+    if (step === 0 && reward.trim().length < 2) { setError('Escribe el nombre del premio.'); return }
+    if (step === 1 && (!Number.isInteger(Number(goal)) || Number(goal) <= 0 || (minimum !== '' && (!Number.isFinite(Number(minimum)) || Number(minimum) < 0)))) { setError('Revisa los sellos y la compra mínima.'); return }
+    if (step < 2) { setStep(step + 1); return }
+    if (!stock.trim() || !Number.isInteger(Number(stock)) || Number(stock) < 0) { setError('Ingresa una cantidad entera mayor o igual a cero.'); return }
+    busy.current = true
+    setSaving(true)
     try {
-      const configured = await configureStampProgram(setup.business.id, name, minimumAmount, allowVisit)
-      setResult(configured)
-      setMessage('Configuración guardada.')
+      await configureStampProgram(setup.business.id, setup.program?.name ?? (setup.business.name + ' · Sellos').slice(0, 120), minimum === '' ? null : Number(minimum), allowVisit)
+      await configureInitialReward(setup.business.id, reward.trim(), Number(goal), Number(stock))
+      setEditing(false)
       await onSaved()
-    } catch (configureError) {
-      setError(configureError instanceof Error ? configureError.message : 'No pudimos guardar la configuración.')
-    } finally {
-      setSubmitting(false)
-    }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'No pudimos guardar tu tarjeta. Puedes reintentar.')
+    } finally { busy.current = false; setSaving(false) }
   }
 
-  async function handleActivate() {
-    setError(null)
-    setMessage(null)
-    setActivating(true)
-
-    try {
-      await activateStampProgram(setup.business.id)
-      setMessage('Programa activado. Ya puedes generar el código de incorporación.')
-      await onSaved()
-    } catch (activationError) {
-      setError(activationError instanceof Error ? activationError.message : 'No pudimos activar el programa.')
-    } finally {
-      setActivating(false)
-    }
-  }
+  if (!editing && setup.reward) return (
+    <section className="space-y-4 rounded-3xl bg-emerald-900 p-6 text-white sm:p-8">
+      <p className="text-sm font-semibold text-emerald-200">{ready ? '¡Tu tarjeta está lista!' : 'Tu tarjeta está preparada'}</p>
+      <h2 className="text-2xl font-bold">{setup.reward.name}</h2>
+      <p>{setup.reward.cost} sellos para ganar</p>
+      <p className="text-3xl font-bold">{setup.reward.available_quantity} <span className="text-lg">disponibles</span></p>
+      {!ready && <p>La tarjeta podrá recibir clientes cuando se cumplan los requisitos de activación.</p>}
+      <button type="button" className={secondaryButtonClassName} onClick={() => { setStep(0); setEditing(true) }}>Editar tarjeta</button>
+    </section>
+  )
 
   return (
-    <form className="mt-5 space-y-4" onSubmit={handleSubmit}>
-      {error ? <Alert tone="error">{error}</Alert> : null}
-      {message ? <Alert tone="success">{message}</Alert> : null}
-
-      <div className="grid gap-4 sm:grid-cols-2">
-        <FormField label="Nombre del programa">
-          <input
-            className={inputClassName}
-            required
-            minLength={2}
-            maxLength={120}
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-          />
-        </FormField>
-
-        <FormField
-          label="Compra mínima (PEN)"
-          hint={rulesLocked ? 'Bloqueada desde la primera afiliación.' : 'Vacío significa sin mínimo.'}
-        >
-          <input
-            className={inputClassName}
-            type="number"
-            min="0"
-            step="0.01"
-            disabled={rulesLocked}
-            value={minimum}
-            onChange={(event) => setMinimum(event.target.value)}
-          />
-        </FormField>
-      </div>
-
-      <label className="flex items-start gap-3 rounded-xl border border-slate-200 px-4 py-3">
-        <input
-          className="mt-1 size-4 accent-teal-700"
-          type="checkbox"
-          checked={allowVisit}
-          disabled={rulesLocked}
-          onChange={(event) => setAllowVisit(event.target.checked)}
-        />
-        <span className="text-sm leading-6 text-slate-700">
-          Permitir acumulación por visita sin compra.
-          {rulesLocked ? ' Regla bloqueada desde la primera afiliación.' : ''}
-        </span>
-      </label>
-
-      <div className="flex flex-wrap items-center gap-3">
-        <button className={primaryButtonClassName} type="submit" disabled={submitting}>
-          {submitting ? 'Guardando…' : 'Guardar configuración'}
-        </button>
-
-        {program?.status === 'DRAFT' ? (
-          <button className={secondaryButtonClassName} type="button" disabled={activating} onClick={handleActivate}>
-            {activating ? 'Activando…' : 'Activar programa'}
-          </button>
-        ) : null}
-
-        {program?.status === 'ACTIVE' || result?.status === 'ACTIVE' ? (
-          <span className="text-sm font-bold text-emerald-700">Programa activo</span>
-        ) : null}
-
-        {program?.status === 'DRAFT' ? (
-          <span className="text-sm font-bold text-sky-700">Borrador · versión {program.version}</span>
-        ) : null}
-      </div>
-    </form>
+    <section className="mx-auto max-w-xl space-y-4 rounded-3xl border border-emerald-100 bg-white p-6 shadow-sm sm:p-8">
+      <p className="text-sm font-bold text-emerald-800">Configura tu tarjeta · Paso {step + 1} de 3</p>
+      <div className="flex gap-2" aria-hidden="true">{[0, 1, 2].map(i => <span key={i} className={'h-1.5 flex-1 rounded-full ' + (i <= step ? 'bg-emerald-800' : 'bg-slate-200')} />)}</div>
+      <h2 className="text-2xl font-bold">{['¿Qué quieres regalar a tus clientes?', '¿Cuántos sellos necesitan para ganar?', '¿Cuántos premios tienes disponibles?'][step]}</h2>
+      {locked && <Alert>Los sellos necesarios y las condiciones de compra se mantienen para respetar las tarjetas existentes. Si todavía no tienes premio, puedes configurar el primero.</Alert>}
+      {error && <Alert tone="error">{error}</Alert>}
+      <form className="space-y-5" onSubmit={next}>
+        {step === 0 && <FormField label="Nombre del premio"><input className={inputClassName} required minLength={2} maxLength={120} placeholder="Ej. Pizza personal gratis" value={reward} onChange={e => setReward(e.target.value)} /></FormField>}
+        {step === 1 && <>
+          <FormField label="Sellos para ganar"><input className={inputClassName} type="number" min={1} max={2147483647} step={1} required disabled={locked && !!setup.reward} value={goal} onChange={e => setGoal(e.target.value)} /></FormField>
+          <FormField label="Compra mínima (S/)" hint="Deja vacío si no hay mínimo."><input className={inputClassName} type="number" min={0} step="0.01" disabled={locked} value={minimum} onChange={e => setMinimum(e.target.value)} /></FormField>
+          <label className="flex items-start gap-3 text-sm"><input type="checkbox" className="mt-1 size-4 accent-emerald-800" disabled={locked} checked={allowVisit} onChange={e => setAllowVisit(e.target.checked)} /> Permitir un sello por visita sin compra.</label>
+        </>}
+        {step === 2 && <FormField label="Premios disponibles" hint={setup.reward ? 'El stock existente se conserva; podrás reponer premios desde el panel.' : 'Puedes comenzar con cero.'}><input className={inputClassName} type="number" min={0} max={2147483647} step={1} required disabled={!!setup.reward} value={stock} onChange={e => setStock(e.target.value)} /></FormField>}
+        <button className={primaryButtonClassName + ' w-full'} disabled={saving} type="submit">{saving ? 'Guardando…' : step === 2 ? 'Guardar tarjeta' : 'Continuar'}</button>
+        {step > 0 && <button className={secondaryButtonClassName + ' w-full'} disabled={saving} type="button" onClick={() => setStep(step - 1)}>Volver</button>}
+        {setup.reward && <button className={secondaryButtonClassName + ' w-full'} disabled={saving} type="button" onClick={() => { setEditing(false); setStep(0) }}>Cancelar edición</button>}
+      </form>
+    </section>
   )
 }
 

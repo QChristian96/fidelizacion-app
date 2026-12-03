@@ -95,7 +95,7 @@ export function AccountPage() {
       <PageHeader
         eyebrow="Cuenta"
         title={isGuest ? 'Sesión de invitado' : 'Tu cuenta'}
-        description="Esta identidad es única y puede participar en varios negocios sin compartir tus datos entre ellos."
+        description={isGuest ? 'Conserva esta sesión para volver a tus tarjetas.' : 'Gestiona tus negocios y tus tarjetas.'}
       />
 
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
@@ -118,6 +118,7 @@ export function AccountPage() {
           <button className={secondaryButtonClassName} type="button" onClick={handleLogout}>
             Cerrar sesión
           </button>
+          {!isGuest && <Link className={primaryButtonClassName} to="/panel">Mi negocio</Link>}
           {context?.is_platform_admin ? (
             <Link className={primaryButtonClassName} to="/admin">
               Revisión de negocios

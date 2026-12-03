@@ -9,34 +9,47 @@ import { useSession } from '../auth/session'
 
 export function RegisterBusinessPage() {
   const { session, loading } = useSession()
-  const requestKey = useRef(crypto.randomUUID())
+  return <BusinessRegistration key={session?.user.id ?? 'visitor'} session={session} loading={loading} />
+}
+
+function BusinessRegistration({ session, loading }: ReturnType<typeof useSession>) {
+  const storageKey = 'fideliza.registration.' + (session?.user.id ?? 'visitor')
+  const requestKey = useRef<string | null>(null)
+  const busy = useRef(false)
   const [name, setName] = useState('')
   const [ruc, setRuc] = useState('')
   const [address, setAddress] = useState('')
   const [district, setDistrict] = useState('')
-  const [branchName, setBranchName] = useState('')
   const [result, setResult] = useState<BusinessRegistrationResult | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (busy.current || !session || session.user.is_anonymous) return
+    busy.current = true
     setSubmitting(true)
     setError(null)
 
     try {
+      if (!requestKey.current) {
+        requestKey.current = localStorage.getItem(storageKey) ?? crypto.randomUUID()
+        localStorage.setItem(storageKey, requestKey.current)
+      }
       const registration = await registerBusiness({
         businessName: name,
         businessRuc: ruc.trim() ? ruc.trim() : null,
         businessAddress: address,
         businessDistrict: district,
-        initialBranchName: branchName,
+        initialBranchName: 'Principal',
         requestKey: requestKey.current,
       })
       setResult(registration)
+      localStorage.removeItem(storageKey)
     } catch (registrationError) {
       setError(registrationError instanceof Error ? registrationError.message : 'No pudimos registrar el negocio.')
     } finally {
+      busy.current = false
       setSubmitting(false)
     }
   }
@@ -78,7 +91,7 @@ export function RegisterBusinessPage() {
         <PageHeader eyebrow="Solicitud enviada" title="Tu negocio quedó pendiente de revisión" />
         <Alert tone="success">
           Un administrador de plataforma revisará la solicitud. Mientras tanto puedes completar la
-          configuración de tu programa cuando el negocio sea aprobado.
+          configuración de tu tarjeta. La incorporación de clientes se habilitará tras la aprobación.
         </Alert>
         {result.possible_duplicate_count > 0 ? (
           <Alert tone="warning">
@@ -89,7 +102,7 @@ export function RegisterBusinessPage() {
         ) : null}
         <div className="flex flex-wrap gap-3">
           <Link className={primaryButtonClassName} to={`/panel/${result.business_id}`}>
-            Ver mi negocio
+            Preparar mi tarjeta
           </Link>
           <Link className={secondaryButtonClassName} to="/cuenta">
             Ir a mi cuenta
@@ -104,7 +117,7 @@ export function RegisterBusinessPage() {
       <PageHeader
         eyebrow="Negocio"
         title="Registra tu negocio"
-        description="Todos los negocios requieren aprobación manual. El RUC es opcional, pero si lo indicas debe ser único."
+        description="Cuéntanos dónde atiendes. Revisaremos tu solicitud antes de habilitar la incorporación de clientes."
       />
 
       <form className="mt-8 space-y-5" onSubmit={handleSubmit}>
@@ -155,18 +168,6 @@ export function RegisterBusinessPage() {
             maxLength={100}
             value={district}
             onChange={(event) => setDistrict(event.target.value)}
-          />
-        </FormField>
-
-        <FormField label="Sucursal principal" hint="Puedes administrar más sucursales más adelante.">
-          <input
-            className={inputClassName}
-            type="text"
-            required
-            minLength={2}
-            maxLength={120}
-            value={branchName}
-            onChange={(event) => setBranchName(event.target.value)}
           />
         </FormField>
 
