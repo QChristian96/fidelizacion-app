@@ -75,13 +75,13 @@ export function FormField({
     <label className="block">
       <span className="text-sm font-semibold text-slate-800">{label}</span>
       {hint ? <span className="mt-1 block text-xs leading-5 text-slate-500">{hint}</span> : null}
-      <span className="mt-2 block">{children}</span>
+      <span className="mt-1.5 block">{children}</span>
     </label>
   )
 }
 
 export const inputClassName =
-  'w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-950 shadow-sm outline-none transition focus:border-teal-600 focus:ring-2 focus:ring-teal-200 disabled:bg-slate-100 disabled:text-slate-500'
+  'w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base text-slate-950 shadow-sm outline-none transition focus:border-teal-600 focus:ring-2 focus:ring-teal-200 disabled:bg-slate-100 disabled:text-slate-500'
 
 export const primaryButtonClassName =
   'inline-flex min-h-11 items-center justify-center rounded-lg bg-teal-700 px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 disabled:cursor-not-allowed disabled:bg-slate-400'
