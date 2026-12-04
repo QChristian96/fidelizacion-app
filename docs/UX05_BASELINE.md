@@ -62,3 +62,6 @@ Diferido: puntos y sus cálculos, gestión visible de múltiples sucursales y pe
 ## Decisiones técnicas no cerradas
 
 El QR estable/legacy, la activación atómica, los negocios EV-01 sin premio y el costo de la recompensa inicial quedaron resueltos para el Bloque 1 en [contratos EV-01.1](EV01_1_CONTRACTS.md). Siguen pendientes acceso PIN/sesión, recepción de tarjeta, política de costos del catálogo múltiple EV-03, CAPTCHA/SMTP, recuperación, métricas y estrategia preintegración. Ninguna decisión de UX autoriza relajar RLS, permisos, auditoría ni protección del saldo.
+
+## UX-06 y UX-07 — Criterios visuales complementarios
+UX-06 fue aceptado por el responsable en prueba manual 04 (17/17 reportadas, run #16 publicado). Priorizar formularios de una pantalla cuando sea viable, controles táctiles legibles, iconos con texto breve, navegación móvil compacta, detalles bajo demanda, zoom manual permitido y acciones frecuentes visibles. UX-07 aprobado como corrección de prueba 06: confirmaciones propias de la aplicación, invitación centrada en QR, imprimir/descargar/compartir/copiar, gestión de acceso separada y código manual de incorporación recuperable para nuevas emisiones sin modificar autenticación de empleados ni canjes. Validación de UX-07 pendiente; ver contrato EV01_1_CONTRACTS.md.

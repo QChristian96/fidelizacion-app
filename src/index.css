@@ -32,3 +32,48 @@
     -webkit-tap-highlight-color: transparent;
   }
 }
+
+/* Print only the public invitation sheet when its dialog is open.
+   Ordinary browser printing outside this dialog keeps the normal page. */
+@media print {
+  body:has(dialog[data-invitation-dialog][open]):has(> [data-invitation-print-sheet]) {
+    min-height: 0;
+    background: white;
+    color: black;
+  }
+
+  body:has(dialog[data-invitation-dialog][open]):has(> [data-invitation-print-sheet]) > :not([data-invitation-print-sheet]),
+  body:has(> [data-invitation-print-sheet]) dialog[data-invitation-dialog][open],
+  body:has(> [data-invitation-print-sheet]) dialog[data-invitation-dialog][open]::backdrop {
+    display: none !important;
+  }
+
+  body:has(dialog[data-invitation-dialog][open]) > [data-invitation-print-sheet] {
+    display: block !important;
+    padding: 15mm;
+    text-align: center;
+    color: black;
+    background: white;
+    break-inside: avoid;
+  }
+
+  [data-invitation-print-sheet] .invitation-print-brand {
+    font-size: 14pt;
+    font-weight: 700;
+  }
+
+  [data-invitation-print-sheet] h1 {
+    margin: 5mm 0 2mm;
+    font-size: 22pt;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+
+  [data-invitation-print-sheet] img {
+    display: block;
+    width: 80mm;
+    max-width: 100%;
+    height: auto;
+    margin: 3mm auto;
+  }
+}
