@@ -275,3 +275,11 @@ Actualizar este archivo al terminar cada tarea autorizada. No anticipar avances,
 - Run 47231240091 (n.º 10), 9026e63: verify/database success; 159 pgTAP, 46 concurrencia, guard exitoso; migrations/deploy skipped.
 - F-01 remount Cuenta/Admin por UUID y comprobación de contexto. F-02 recuperación de solicitud propia por clave sin escribir; se distingue replay y no se descarta clave incierta. F-03 se conserva SQLSTATE; rechazo de entrada definitivo de primer intento permite corregir cantidad, reintentos ambiguos conservan clave. F-04 mutex compartido de escrituras/actualización en panel. F-05 RPC invoker compuesta con rollback completo.
 - Quinta migración no publicada ampliada; 11 nuevas aserciones pgTAP. Pruebas de navegador y nueva CI pendientes; no afirmar cierre definitivo. No se cambian las cuatro migraciones publicadas ni workflow/dependencias/main.
+
+## F.3/F.4 — Integración y despliegue EV-01.1
+- Run 47234183926 (n.º 11), commit 5fc69c9: verify/database success, 170 pgTAP + 46 concurrencia + 13 guard local; migrations/deploy omitidos en rama.
+- PR #2 integrado con autorización expresa en main (merge 7af5bb2). Run 47247204228 (n.º 12): cuatro jobs exitosos; 229 comprobaciones locales confirmadas, historial remoto 4/5 antes y 5/5 después, quinta migración aplicada, publicación Cloudflare https://d77eca51.fidelizacion-dev.pages.dev. Pruebas manuales y F-03 ambiguo siguen pendientes.
+
+## F.5 — Ajuste UX de prueba manual 01
+- Observación del responsable: los tres pasos del inicio no se perciben claramente como proceso; acceso de cliente con código confuso. Propuesta aprobada: lista ordenada con conectores horizontales desde md y verticales en móvil, encabezado y textos breves; acceso de cliente separado, «Obtener mi tarjeta», aclaración de enlace/QR y código contextual de seis dígitos.
+- Cambios exclusivamente de presentación y texto en HomePage/JoinPage. Se conservan rutas, lógica QR/manual, sesión, validaciones y RPC. No modificar migraciones ya publicadas, dependencias, workflow ni datos. Validación CI en rama y repetición manual 01 pendientes. No iniciar prueba 02 hasta aceptación.
