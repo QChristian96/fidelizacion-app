@@ -17,6 +17,8 @@ type RpcName =
   | 'configure_stamp_program'
   | 'activate_stamp_program'
   | 'configure_initial_reward'
+  | 'configure_initial_card'
+  | 'recover_business_registration'
   | 'replenish_initial_reward'
   | 'revoke_business_join_code'
   | 'regenerate_business_join_code'
@@ -25,11 +27,19 @@ type RpcName =
   | 'list_business_review_queue'
   | 'get_business_setup'
 
+export class RpcError extends Error {
+  constructor(message: string, readonly code: string) { super(message); this.name = 'RpcError' }
+}
+
+export function isDefinitiveInputError(error: unknown) {
+  return error instanceof RpcError && ['22023', '22003', '23505', '23514'].includes(error.code)
+}
+
 async function callRpc<T>(name: RpcName, args?: Record<string, unknown>): Promise<T> {
   const { data, error } = await supabase.rpc(name, args)
 
   if (error) {
-    throw new Error(error.message)
+    throw new RpcError(error.message, error.code)
   }
 
   return data as T
@@ -148,4 +158,12 @@ export function replenishInitialReward(businessId: string, quantity: number, req
 
 export function revokeBusinessJoinCode(businessId: string) {
   return callRpc<{ business_id: string; revoked_count: number; idempotent_replay: boolean }>('revoke_business_join_code', { target_business_id: businessId })
+}
+
+export function recoverBusinessRegistration(requestKey: string) {
+  return callRpc<BusinessRegistrationResult | null>('recover_business_registration', { target_request_key: requestKey })
+}
+
+export function configureInitialCard(businessId: string, programName: string, minimum: number | null, allowVisit: boolean, reward: string, cost: number, stock: number) {
+  return callRpc<ProgramConfigurationResult>('configure_initial_card', { target_business_id: businessId, program_name: programName, minimum_purchase_amount: minimum, allow_visit_without_purchase: allowVisit, reward_name: reward, reward_cost: cost, initial_stock: stock })
 }

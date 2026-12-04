@@ -159,3 +159,7 @@ Se registran, como mínimo, las acciones `reward.configured`, `reward.inventory.
 ## Lecturas comerciales para D/E
 - get_business_setup conserva autorización previa y añade business.rejection_reason solo si REJECTED (última revisión rechazada). No se exponen motivos a clientes ni otros propietarios.
 - get_my_context conserva identidad, membresías y afiliaciones propias, añade enrollments[].reward con nombre, costo y disponibilidad booleana del premio inicial vigente del programa afiliado. Sin inventario exacto, identificadores adicionales, QR ni saldo; null si no hay premio elegible. La revocación del QR no elimina afiliación ni lectura propia. Sin nuevas RPC públicas ni grants.
+
+## Correcciones de auditoría F-02 y F-05
+- recover_business_registration(target_request_key uuid): lectura de solicitud propia por clave exacta, propietario permanente, null si no corresponde. Sin escritura ni datos de terceros.
+- configure_initial_card: SECURITY INVOKER, compone configure_stamp_program y configure_initial_reward en una sola transacción. Conserva ambas firmas antiguas, autorización y reglas; rollback completo ante fallo. Grants authenticated exclusivamente frente a clientes.

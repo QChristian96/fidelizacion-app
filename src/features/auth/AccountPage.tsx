@@ -9,7 +9,11 @@ import type { MyContext } from '../../integrations/supabase/types'
 import { describeAuthError, useSession } from './session'
 
 export function AccountPage() {
-  const { session, loading } = useSession()
+  const state = useSession()
+  return <AccountPageContent key={state.session?.user.id ?? 'visitor'} {...state} />
+}
+
+function AccountPageContent({ session, loading }: ReturnType<typeof useSession>) {
   const navigate = useNavigate()
   const [context, setContext] = useState<MyContext | null>(null)
   const [contextError, setContextError] = useState<string | null>(null)
@@ -26,8 +30,9 @@ export function AccountPage() {
     let active = true
     getMyContext()
       .then((value) => {
-        if (active) {
+        if (active && value.user_id === session.user.id) {
           setContext(value)
+          setContextError(null)
         }
       })
       .catch((error: unknown) => {

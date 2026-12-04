@@ -1407,3 +1407,57 @@ grant execute on function public.replenish_initial_reward(uuid, integer, uuid)
 to authenticated;
 grant execute on function public.revoke_business_join_code(uuid)
 to authenticated;
+
+-- F-02: recuperar exclusivamente una solicitud propia por su clave, sin crear otra.
+create or replace function public.recover_business_registration(target_request_key uuid)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $recover$
+declare
+  current_user_id uuid;
+  result jsonb;
+begin
+  current_user_id := private.assert_permanent_user();
+  select jsonb_build_object(
+    'business_id', businesses.id,
+    'status', businesses.status,
+    'possible_duplicate_count', 0,
+    'idempotent_replay', true
+  ) into result
+  from public.businesses as businesses
+  where businesses.created_by_user_id = current_user_id
+    and businesses.request_key = target_request_key
+    and private.has_business_role(businesses.id, array['OWNER']);
+  return result;
+end;
+$recover$;
+
+-- F-05: ambas configuraciones comparten transacción; las RPC originales
+-- conservan autorización, validaciones, orden de bloqueos y auditoría.
+create or replace function public.configure_initial_card(
+  target_business_id uuid, program_name text, minimum_purchase_amount numeric,
+  allow_visit_without_purchase boolean, reward_name text, reward_cost integer, initial_stock integer
+)
+returns jsonb
+language plpgsql
+volatile
+security invoker
+set search_path = ''
+as $card$
+declare
+  program_result jsonb;
+  reward_result jsonb;
+begin
+  program_result := public.configure_stamp_program(target_business_id, program_name, minimum_purchase_amount, allow_visit_without_purchase);
+  reward_result := public.configure_initial_reward(target_business_id, reward_name, reward_cost, initial_stock);
+  return program_result || jsonb_build_object('status', reward_result ->> 'program_status');
+end;
+$card$;
+
+revoke execute on function public.recover_business_registration(uuid) from public, anon;
+grant execute on function public.recover_business_registration(uuid) to authenticated;
+revoke execute on function public.configure_initial_card(uuid, text, numeric, boolean, text, integer, integer) from public, anon;
+grant execute on function public.configure_initial_card(uuid, text, numeric, boolean, text, integer, integer) to authenticated;

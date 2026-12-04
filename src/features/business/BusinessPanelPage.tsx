@@ -14,8 +14,8 @@ import {
   secondaryButtonClassName,
 } from '../../components/ui'
 import {
-  configureInitialReward,
-  configureStampProgram,
+  configureInitialCard,
+  isDefinitiveInputError,
   getBusinessSetup,
   getMyContext,
   regenerateBusinessJoinCode,
@@ -159,6 +159,17 @@ function BusinessDashboard({ businessId }: { businessId: string }) {
   const [setup, setSetup] = useState<BusinessSetup | null>(null)
   const [error, setError] = useState<string | null>(null)
 
+  const operation = useRef(false)
+  const [operating, setOperating] = useState(false)
+  function beginOperation() {
+    if (operation.current) return false
+    operation.current = true
+    setOperating(true)
+    return true
+  }
+  function endOperation() { operation.current = false; setOperating(false) }
+  const controls = { operating, beginOperation, endOperation }
+
   const loadSetup = useCallback(async () => {
     try {
       const value = await getBusinessSetup(businessId)
@@ -168,6 +179,11 @@ function BusinessDashboard({ businessId }: { businessId: string }) {
       setError(loadError instanceof Error ? loadError.message : 'No pudimos cargar el negocio.')
     }
   }, [businessId])
+
+  async function refresh() {
+    if (!beginOperation()) return
+    try { await loadSetup() } finally { endOperation() }
+  }
 
   useEffect(() => {
     let active = true
@@ -198,7 +214,7 @@ function BusinessDashboard({ businessId }: { businessId: string }) {
         <Link className={secondaryButtonClassName} to="/panel">
           Volver a mis negocios
         </Link>
-        <button className={primaryButtonClassName} type="button" onClick={() => void loadSetup()}>Reintentar</button>
+        <button className={primaryButtonClassName} type="button" disabled={operating} onClick={() => void refresh()}>Reintentar</button>
       </section>
     )
   }
@@ -241,13 +257,13 @@ function BusinessDashboard({ businessId }: { businessId: string }) {
         </Alert>
       ) : null}
 
-      <button className={secondaryButtonClassName} type="button" onClick={() => void loadSetup()}>Actualizar estado</button>
+      <button className={secondaryButtonClassName} type="button" disabled={operating} onClick={() => void refresh()}>Actualizar estado</button>
       {['PENDING', 'ACTIVE'].includes(setup.business.status) && (
-        <CardPreparation key={JSON.stringify([setup.program, setup.reward])} setup={setup} onSaved={loadSetup} />
+        <CardPreparation key={JSON.stringify([setup.program, setup.reward])} setup={setup} onSaved={loadSetup} controls={controls} />
       )}
-      {['PENDING', 'ACTIVE'].includes(setup.business.status) && setup.reward?.is_active && <InventorySection businessId={businessId} onSaved={loadSetup} />}
+      {['PENDING', 'ACTIVE'].includes(setup.business.status) && setup.reward?.is_active && <InventorySection businessId={businessId} onSaved={loadSetup} controls={controls} />}
       {setup.business.status === 'ACTIVE' && setup.program?.status === 'ACTIVE' && setup.reward?.is_active && setup.branches.some(branch => branch.is_active) && (
-        <JoinCodeSection businessId={businessId} token={setup.join_code?.qr_token ?? null} onSaved={loadSetup} />
+        <JoinCodeSection businessId={businessId} token={setup.join_code?.qr_token ?? null} onSaved={loadSetup} controls={controls} />
       )}
     </section>
   )
@@ -332,7 +348,9 @@ function ResubmitForm({
   )
 }
 
-function CardPreparation({ setup, onSaved }: { setup: BusinessSetup; onSaved: () => Promise<void> }) {
+type PanelControls = { operating: boolean; beginOperation: () => boolean; endOperation: () => void }
+
+function CardPreparation({ setup, onSaved, controls }: { setup: BusinessSetup; onSaved: () => Promise<void>; controls: PanelControls }) {
   const [step, setStep] = useState(0)
   const [editing, setEditing] = useState(!setup.reward)
   const [reward, setReward] = useState(setup.reward?.name ?? '')
@@ -354,16 +372,16 @@ function CardPreparation({ setup, onSaved }: { setup: BusinessSetup; onSaved: ()
     if (step === 1 && (!Number.isInteger(Number(goal)) || Number(goal) <= 0 || (minimum !== '' && (!Number.isFinite(Number(minimum)) || Number(minimum) < 0)))) { setError('Revisa los sellos y la compra mínima.'); return }
     if (step < 2) { setStep(step + 1); return }
     if (!stock.trim() || !Number.isInteger(Number(stock)) || Number(stock) < 0) { setError('Ingresa una cantidad entera mayor o igual a cero.'); return }
+    if (!controls.beginOperation()) return
     busy.current = true
     setSaving(true)
     try {
-      await configureStampProgram(setup.business.id, setup.program?.name ?? (setup.business.name + ' · Sellos').slice(0, 120), minimum === '' ? null : Number(minimum), allowVisit)
-      await configureInitialReward(setup.business.id, reward.trim(), Number(goal), Number(stock))
+      await configureInitialCard(setup.business.id, setup.program?.name ?? (setup.business.name + ' · Sellos').slice(0, 120), minimum === '' ? null : Number(minimum), allowVisit, reward.trim(), Number(goal), Number(stock))
       setEditing(false)
       await onSaved()
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No pudimos guardar tu tarjeta. Puedes reintentar.')
-    } finally { busy.current = false; setSaving(false) }
+    } finally { busy.current = false; setSaving(false); controls.endOperation() }
   }
 
   if (!editing && setup.reward) return (
@@ -373,7 +391,7 @@ function CardPreparation({ setup, onSaved }: { setup: BusinessSetup; onSaved: ()
       <p>{setup.reward.cost} sellos para ganar</p>
       <p className="text-3xl font-bold">{setup.reward.available_quantity} <span className="text-lg">disponibles</span></p>
       {!ready && <p>La tarjeta podrá recibir clientes cuando se cumplan los requisitos de activación.</p>}
-      <button type="button" className={secondaryButtonClassName} onClick={() => { setStep(0); setEditing(true) }}>Editar tarjeta</button>
+      <button type="button" className={secondaryButtonClassName} disabled={controls.operating} onClick={() => { setStep(0); setEditing(true) }}>Editar tarjeta</button>
     </section>
   )
 
@@ -392,15 +410,15 @@ function CardPreparation({ setup, onSaved }: { setup: BusinessSetup; onSaved: ()
           <label className="flex items-start gap-3 text-sm"><input type="checkbox" className="mt-1 size-4 accent-emerald-800" disabled={locked} checked={allowVisit} onChange={e => setAllowVisit(e.target.checked)} /> Permitir un sello por visita sin compra.</label>
         </>}
         {step === 2 && <FormField label="Premios disponibles" hint={setup.reward ? 'El stock existente se conserva; podrás reponer premios desde el panel.' : 'Puedes comenzar con cero.'}><input className={inputClassName} type="number" min={0} max={2147483647} step={1} required disabled={!!setup.reward} value={stock} onChange={e => setStock(e.target.value)} /></FormField>}
-        <button className={primaryButtonClassName + ' w-full'} disabled={saving} type="submit">{saving ? 'Guardando…' : step === 2 ? 'Guardar tarjeta' : 'Continuar'}</button>
-        {step > 0 && <button className={secondaryButtonClassName + ' w-full'} disabled={saving} type="button" onClick={() => setStep(step - 1)}>Volver</button>}
-        {setup.reward && <button className={secondaryButtonClassName + ' w-full'} disabled={saving} type="button" onClick={() => { setEditing(false); setStep(0) }}>Cancelar edición</button>}
+        <button className={primaryButtonClassName + ' w-full'} disabled={saving || controls.operating} type="submit">{saving ? 'Guardando…' : step === 2 ? 'Guardar tarjeta' : 'Continuar'}</button>
+        {step > 0 && <button className={secondaryButtonClassName + ' w-full'} disabled={saving || controls.operating} type="button" onClick={() => setStep(step - 1)}>Volver</button>}
+        {setup.reward && <button className={secondaryButtonClassName + ' w-full'} disabled={saving || controls.operating} type="button" onClick={() => { setEditing(false); setStep(0) }}>Cancelar edición</button>}
       </form>
     </section>
   )
 }
 
-function InventorySection({ businessId, onSaved }: { businessId: string; onSaved: () => Promise<void> }) {
+function InventorySection({ businessId, onSaved, controls }: { businessId: string; onSaved: () => Promise<void>; controls: PanelControls }) {
   const [quantity, setQuantity] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
@@ -415,10 +433,12 @@ function InventorySection({ businessId, onSaved }: { businessId: string; onSaved
     if (busy.current) return
     const amount = Number(quantity)
     if (!Number.isInteger(amount) || amount <= 0 || amount > 2147483647) { setError('Ingresa una cantidad entera positiva.'); return }
+    if (!controls.beginOperation()) return
     busy.current = true
     setSaving(true)
     setError(null)
     setMessage(null)
+    let wasPending = true
     try {
       const stored = localStorage.getItem(storageKey)
       if (!pending.current && stored) pending.current = JSON.parse(stored) as { key: string; quantity: number }
@@ -426,6 +446,7 @@ function InventorySection({ businessId, onSaved }: { businessId: string; onSaved
         setQuantity(String(pending.current.quantity))
         throw new Error('Hay una reposición pendiente de confirmar. Reintenta la cantidad anterior antes de agregar otra.')
       }
+      wasPending = !!pending.current
       pending.current ??= { key: crypto.randomUUID(), quantity: amount }
       localStorage.setItem(storageKey, JSON.stringify(pending.current))
       await replenishInitialReward(businessId, amount, pending.current.key)
@@ -435,8 +456,13 @@ function InventorySection({ businessId, onSaved }: { businessId: string; onSaved
       setMessage('Premios agregados correctamente.')
       await onSaved()
     } catch (e) {
+      // Only clear a definitive rejection if this was a fresh attempt. A replay may have committed earlier.
+      if (isDefinitiveInputError(e) && !wasPending) {
+        localStorage.removeItem(storageKey)
+        pending.current = null
+      }
       setError(e instanceof Error ? e.message : 'No pudimos confirmar la reposición. Reintenta la misma cantidad.')
-    } finally { busy.current = false; setSaving(false) }
+    } finally { busy.current = false; setSaving(false); controls.endOperation() }
   }
 
   return <section className="rounded-2xl border border-emerald-100 bg-white p-6">
@@ -444,13 +470,13 @@ function InventorySection({ businessId, onSaved }: { businessId: string; onSaved
     <form onSubmit={submit} className="mt-4 space-y-4">
       {error && <Alert tone="error">{error}</Alert>}
       {message && <Alert tone="success">{message}</Alert>}
-      <FormField label="¿Cuántos premios vas a agregar?"><input className={inputClassName} type="number" min={1} max={2147483647} step={1} required value={quantity} disabled={saving} onChange={e => setQuantity(e.target.value)} /></FormField>
-      <button className={primaryButtonClassName} type="submit" disabled={saving}>{saving ? 'Agregando…' : 'Agregar premios'}</button>
+      <FormField label="¿Cuántos premios vas a agregar?"><input className={inputClassName} type="number" min={1} max={2147483647} step={1} required value={quantity} disabled={saving || controls.operating} onChange={e => setQuantity(e.target.value)} /></FormField>
+      <button className={primaryButtonClassName} type="submit" disabled={saving || controls.operating}>{saving ? 'Agregando…' : 'Agregar premios'}</button>
     </form>
   </section>
 }
 
-function JoinCodeSection({ businessId, token, onSaved }: { businessId: string; token: string | null; onSaved: () => Promise<void> }) {
+function JoinCodeSection({ businessId, token, onSaved, controls }: { businessId: string; token: string | null; onSaved: () => Promise<void>; controls: PanelControls }) {
   const [issued, setIssued] = useState<JoinCodeResult | null>(null)
   const [qr, setQr] = useState<{ url: string; image: string | null } | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -474,6 +500,7 @@ function JoinCodeSection({ businessId, token, onSaved }: { businessId: string; t
   async function changeCode(revoke: boolean) {
     if (busy.current) return
     if (!window.confirm(revoke ? '¿Revocar el QR y el código manual actuales? Los clientes ya afiliados conservarán su tarjeta.' : '¿Emitir un nuevo QR y código manual? Cualquier código anterior dejará de funcionar, incluso uno antiguo no recuperable.')) return
+    if (!controls.beginOperation()) return
     busy.current = true
     setWorking(true)
     setError(null)
@@ -484,7 +511,7 @@ function JoinCodeSection({ businessId, token, onSaved }: { businessId: string; t
       else { const result = await regenerateBusinessJoinCode(businessId); setIssued(result); setMessage('Nuevo QR emitido. Guarda el código manual ahora; no se puede recuperar después.') }
       await onSaved()
     } catch (e) { setError(e instanceof Error ? e.message : 'No pudimos cambiar el código. Actualiza el estado antes de reintentar.'); await onSaved() }
-    finally { busy.current = false; setWorking(false) }
+    finally { busy.current = false; setWorking(false); controls.endOperation() }
   }
 
   async function copy(value: string) {
@@ -507,6 +534,6 @@ function JoinCodeSection({ businessId, token, onSaved }: { businessId: string; t
       </div>
     </div>}
     {!url && <Alert tone="info">No hay un QR recuperable. Si tienes un QR antiguo, sigue siendo válido mientras no lo revoques y el negocio esté habilitado.</Alert>}
-    <div className="flex flex-wrap gap-3"><button type="button" className={url ? secondaryButtonClassName : primaryButtonClassName} disabled={working} onClick={() => void changeCode(false)}>{working ? 'Procesando…' : url ? 'Renovar QR y código' : 'Emitir QR y código'}</button><button type="button" className={secondaryButtonClassName} disabled={working} onClick={() => void changeCode(true)}>Revocar códigos</button></div>
+    <div className="flex flex-wrap gap-3"><button type="button" className={url ? secondaryButtonClassName : primaryButtonClassName} disabled={working || controls.operating} onClick={() => void changeCode(false)}>{working ? 'Procesando…' : url ? 'Renovar QR y código' : 'Emitir QR y código'}</button><button type="button" className={secondaryButtonClassName} disabled={working || controls.operating} onClick={() => void changeCode(true)}>Revocar códigos</button></div>
   </section>
 }

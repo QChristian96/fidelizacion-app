@@ -685,5 +685,36 @@ select throws_ok(
 );
 reset role;
 
+-- F-02 y F-05: recuperación propia y rollback de preparación compuesta.
+set local role authenticated;
+set local request.jwt.claim.sub = '73000000-0000-0000-0000-000000000003';
+set local request.jwt.claims = '{"sub":"73000000-0000-0000-0000-000000000003","role":"authenticated","is_anonymous":false}';
+select is(public.recover_business_registration('c4000000-0000-4000-8000-000000000004') ->> 'business_id', (select value from ev01_1_state where key = 'rejected_business'), 'F-02 recupera solicitud propia');
+select is(public.recover_business_registration('a1000000-0000-4000-8000-000000000001'), null::jsonb, 'F-02 clave ajena no revela solicitud');
+select throws_ok(
+  $test$select public.configure_initial_card((select value::uuid from ev01_1_state where key = 'rejected_business'), 'Tarjeta atómica', 12, false, 'Premio válido', 0, 3)$test$,
+  '22023', null, 'F-05 rechaza premio inválido'
+);
+select is(public.get_business_setup((select value::uuid from ev01_1_state where key = 'rejected_business')) -> 'program', 'null'::jsonb, 'F-05 fallo revierte creación de programa');
+select lives_ok(
+  $test$select public.configure_initial_card((select value::uuid from ev01_1_state where key = 'rejected_business'), 'Tarjeta atómica', 12, false, 'Premio válido', 4, 3)$test$,
+  'F-05 guarda ambas configuraciones'
+);
+select is(public.get_business_setup((select value::uuid from ev01_1_state where key = 'rejected_business')) -> 'reward' ->> 'cost', '4', 'F-05 premio persistido');
+select throws_ok(
+  $test$select public.configure_initial_card((select value::uuid from ev01_1_state where key = 'rejected_business'), 'Cambio parcial', 19, false, 'Premio válido', 0, 3)$test$,
+  '22023', null, 'F-05 edición inválida'
+);
+select is(public.get_business_setup((select value::uuid from ev01_1_state where key = 'rejected_business')) -> 'program' ->> 'name', 'Tarjeta atómica', 'F-05 revierte edición de programa');
+set local request.jwt.claim.sub = '74000000-0000-0000-0000-000000000004';
+set local request.jwt.claims = '{"sub":"74000000-0000-0000-0000-000000000004","role":"authenticated","is_anonymous":false}';
+select throws_ok(
+  $test$select public.configure_initial_card((select value::uuid from ev01_1_state where key = 'rejected_business'), 'Ajeno', 0, false, 'Premio', 1, 0)$test$,
+  '42501', null, 'F-05 conserva aislamiento'
+);
+reset role;
+select ok(not has_function_privilege('anon', 'public.recover_business_registration(uuid)', 'execute'), 'anon no recupera solicitudes');
+select ok(not has_function_privilege('anon', 'public.configure_initial_card(uuid,text,numeric,boolean,text,integer,integer)', 'execute'), 'anon no configura tarjeta');
+
 select * from finish();
 rollback;
