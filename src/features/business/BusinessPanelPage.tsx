@@ -1,5 +1,7 @@
 import QRCode from 'qrcode'
 import { Icon } from '../../components/Icon'
+import type { IconName } from '../../components/Icon'
+import { createPortal } from 'react-dom'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, Navigate, useParams } from 'react-router'
@@ -267,7 +269,7 @@ function BusinessDashboard({ businessId }: { businessId: string }) {
         <div className="grid grid-cols-2 items-start gap-3">
           <InventorySection businessId={businessId} onSaved={loadSetup} controls={controls} />
           {setup.business.status === 'ACTIVE' && setup.program?.status === 'ACTIVE' && setup.branches.some(branch => branch.is_active)
-            ? <JoinCodeSection businessId={businessId} token={setup.join_code?.qr_token ?? null} onSaved={loadSetup} controls={controls} />
+            ? <JoinCodeSection businessId={businessId} businessName={setup.business.name} joinCode={setup.join_code} hasActiveCode={setup.has_active_join_code} onSaved={loadSetup} controls={controls} />
             : <div className="flex min-h-28 flex-col items-center justify-center gap-1 rounded-2xl border border-slate-200 bg-slate-100 p-3 text-center text-slate-600"><Icon name="qr" className="size-7" /><span className="text-sm font-semibold">Invitar clientes</span><span className="text-xs">Cuando se active tu tarjeta</span></div>}
         </div>
       )}
@@ -520,18 +522,33 @@ function InventorySection({ businessId, onSaved, controls }: { businessId: strin
   </section>
 }
 
-function JoinCodeSection({ businessId, token, onSaved, controls }: { businessId: string; token: string | null; onSaved: () => Promise<void>; controls: PanelControls }) {
+type InvitationAction = 'replace' | 'revoke'
+
+const invitationActionClass = 'inline-flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-xl bg-emerald-50 px-1 py-2 text-center text-xs font-semibold text-emerald-900 hover:bg-emerald-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 disabled:opacity-40'
+
+function InvitationActionButton({ icon, label, onClick, disabled = false }: { icon: IconName; label: string; onClick: () => void; disabled?: boolean }) {
+  return <button type="button" className={invitationActionClass} disabled={disabled} onClick={onClick}><Icon name={icon} className="size-6" /><span>{label}</span></button>
+}
+
+function JoinCodeSection({ businessId, businessName, joinCode, hasActiveCode, onSaved, controls }: { businessId: string; businessName: string; joinCode: BusinessSetup['join_code']; hasActiveCode?: boolean; onSaved: () => Promise<void>; controls: PanelControls }) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const confirmationHeading = useRef<HTMLHeadingElement>(null)
+  const manageAccess = useRef<HTMLButtonElement>(null)
+  const hadConfirmation = useRef(false)
+  const [confirmation, setConfirmation] = useState<InvitationAction | null>(null)
   const [issued, setIssued] = useState<JoinCodeResult | null>(null)
   const [qr, setQr] = useState<{ url: string; image: string | null } | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   const [working, setWorking] = useState(false)
   const busy = useRef(false)
-  const manualCode = issued?.qr_token === token ? issued.manual_code : null
+  const token = joinCode?.qr_token ?? null
+  const manualCode = joinCode?.manual_code ?? (issued?.qr_token === token ? issued.manual_code : null)
+  const mayHaveAccess = !!token || hasActiveCode !== false
   const url = token ? window.location.origin + '/unirse/' + businessId + '?qr=' + encodeURIComponent(token) : null
   const manualUrl = window.location.origin + '/unirse/' + businessId
   const image = qr?.url === url ? qr.image : null
+  const disabled = working || controls.operating
 
   useEffect(() => {
     if (!url) return
@@ -542,48 +559,167 @@ function JoinCodeSection({ businessId, token, onSaved, controls }: { businessId:
     return () => { active = false }
   }, [url])
 
-  async function changeCode(revoke: boolean) {
-    if (busy.current) return
-    if (!window.confirm(revoke ? '¿Revocar el QR y el código manual actuales? Los clientes ya afiliados conservarán su tarjeta.' : '¿Emitir un nuevo QR y código manual? Cualquier código anterior dejará de funcionar, incluso uno antiguo no recuperable.')) return
+  useEffect(() => {
+    if (confirmation) {
+      hadConfirmation.current = true
+      confirmationHeading.current?.focus()
+    } else if (hadConfirmation.current) {
+      hadConfirmation.current = false
+      if (dialog.current?.open) manageAccess.current?.focus()
+    }
+  }, [confirmation])
+
+  async function changeCode(action: InvitationAction) {
+    if (busy.current || controls.operating) return
     if (!controls.beginOperation()) return
     busy.current = true
     setWorking(true)
+    setConfirmation(null)
     setError(null)
     setMessage(null)
     setIssued(null)
     try {
-      if (revoke) { await revokeBusinessJoinCode(businessId); setMessage('Código revocado.') }
-      else { const result = await regenerateBusinessJoinCode(businessId); setIssued(result); setMessage('Nuevo QR emitido. Guarda el código manual ahora; no se puede recuperar después.') }
+      if (action === 'revoke') {
+        await revokeBusinessJoinCode(businessId)
+        setMessage('Acceso revocado.')
+      } else {
+        const result = await regenerateBusinessJoinCode(businessId)
+        setIssued(result)
+        setMessage('Acceso listo para compartir.')
+      }
       await onSaved()
-    } catch (e) { setError(e instanceof Error ? e.message : 'No pudimos cambiar el código. Actualiza el estado antes de reintentar.'); await onSaved() }
-    finally { busy.current = false; setWorking(false); controls.endOperation() }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'No pudimos cambiar el acceso. Actualiza el estado antes de reintentar.')
+      await onSaved()
+    } finally {
+      busy.current = false
+      setWorking(false)
+      controls.endOperation()
+    }
   }
 
-  async function copy(value: string) {
-    try { await navigator.clipboard.writeText(value); setMessage('Copiado.') }
-    catch { setMessage('No se pudo copiar automáticamente. Puedes seleccionar el texto.') }
+  function requestReplacement() {
+    if (disabled) return
+    if (mayHaveAccess) setConfirmation('replace')
+    else void changeCode('replace')
+  }
+
+  async function copy(value: string, feedback = 'Copiado.') {
+    try {
+      await navigator.clipboard.writeText(value)
+      setMessage(feedback)
+    } catch {
+      setMessage('No se pudo copiar. Puedes seleccionar el código o abrir Ver enlaces.')
+    }
+  }
+
+  async function share(value: string, code?: string) {
+    const text = code ? 'Obtén tu tarjeta digital. Código: ' + code : 'Obtén tu tarjeta digital.'
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ title: businessName, text, url: value })
+        return
+      } catch (e) {
+        if (e instanceof Error && e.name === 'AbortError') return
+      }
+    }
+    await copy(code ? value + '\nCódigo: ' + code : value, 'Enlace copiado para compartir.')
+  }
+
+  function printQr() {
+    if (!image) return
+    try { window.print() }
+    catch { setMessage('No se pudo abrir la impresión. Descarga el QR como imagen.') }
   }
 
   return <section className="min-w-0">
-    <button type="button" className="flex min-h-28 w-full flex-col items-center justify-center gap-1 rounded-2xl border border-emerald-200 bg-white p-3 text-center text-emerald-800 hover:bg-emerald-50 disabled:opacity-50" disabled={controls.operating} onClick={() => dialog.current?.showModal()}><Icon name="qr" className="size-7" /><span className="text-sm font-bold">Invitar clientes</span></button>
-    <dialog ref={dialog} aria-labelledby="invite-title" onCancel={event => { if (working) event.preventDefault() }} className="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-4 shadow-xl backdrop:bg-slate-950/40">
-    <div className="flex items-center justify-between gap-2"><h2 id="invite-title" className="text-lg font-bold">Invitar clientes</h2><button type="button" aria-label="Cerrar invitaciones" disabled={working} className="grid size-11 place-items-center rounded-lg text-slate-600" onClick={() => dialog.current?.close()}><Icon name="close" /></button></div>
-    <div className="space-y-3">
-    <p className="text-sm text-slate-600">Comparte este QR para que tus clientes obtengan su tarjeta. El enlace se mantiene al recargar.</p>
-    {error && <Alert tone="error">{error}</Alert>}
-    {message && <Alert>{message}</Alert>}
-    {url && <div className="grid gap-4 sm:grid-cols-[auto_1fr]">
-      <div>{image ? <><img className="w-56 max-w-full" src={image} alt="QR para obtener una tarjeta del negocio" width={224} height={224} /><a className={secondaryButtonClassName} href={image} download="qr-fidelizacion.png">Descargar QR para imprimir</a></> : qr?.url === url ? <Alert tone="warning">No pudimos dibujar el QR. Usa el enlace.</Alert> : <LoadingMessage>Preparando QR…</LoadingMessage>}</div>
-      <div className="min-w-0 space-y-3">
-        <p className="break-all rounded-lg bg-slate-100 p-3 text-sm">{url}</p>
-        <button className={primaryButtonClassName} type="button" onClick={() => void copy(url)}>Copiar enlace</button>
-        {manualCode ? <div><p className="text-sm font-semibold">Código manual (guárdalo ahora)</p><p className="font-mono text-3xl tracking-widest">{manualCode}</p><button className={secondaryButtonClassName} type="button" onClick={() => void copy(manualCode)}>Copiar código</button></div> : <p className="text-sm text-slate-600">El código manual solo se muestra al emitirlo. Si ya lo guardaste, puedes seguir usándolo.</p>}
-        <p className="break-all text-sm">{manualUrl}</p><button className={secondaryButtonClassName} type="button" onClick={() => void copy(manualUrl)}>Copiar enlace para código manual</button>
+    <button type="button" className="flex min-h-28 w-full flex-col items-center justify-center gap-1 rounded-2xl border border-emerald-200 bg-white p-3 text-center text-emerald-800 hover:bg-emerald-50 disabled:opacity-50" disabled={controls.operating} onClick={() => { setConfirmation(null); dialog.current?.showModal() }}><Icon name="qr" className="size-7" /><span className="text-sm font-bold">Invitar clientes</span></button>
+    <dialog ref={dialog} data-invitation-dialog aria-labelledby="invite-title" onCancel={event => {
+      if (working) event.preventDefault()
+      else if (confirmation) { event.preventDefault(); setConfirmation(null) }
+    }} onClose={() => setConfirmation(null)} className="fixed inset-0 m-auto max-h-[92dvh] w-[calc(100%-1.5rem)] max-w-2xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-4 shadow-xl backdrop:bg-slate-950/40 sm:p-5">
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <h2 id="invite-title" className="flex items-center gap-2 text-lg font-bold"><Icon name="qr" className="size-6 text-emerald-800" />Invitar clientes</h2>
+        <button type="button" aria-label="Cerrar invitaciones" disabled={working} className="grid size-11 shrink-0 place-items-center rounded-lg text-slate-600 hover:bg-slate-100 disabled:opacity-50" onClick={() => dialog.current?.close()}><Icon name="close" /></button>
       </div>
-    </div>}
-    {!url && <Alert tone="info">No hay un QR recuperable. Si tienes un QR antiguo, sigue siendo válido mientras no lo revoques y el negocio esté habilitado.</Alert>}
-    <div className="flex flex-wrap gap-3"><button type="button" className={url ? secondaryButtonClassName : primaryButtonClassName} disabled={working || controls.operating} onClick={() => void changeCode(false)}>{working ? 'Procesando…' : url ? 'Renovar QR y código' : 'Emitir QR y código'}</button><button type="button" className={secondaryButtonClassName} disabled={working || controls.operating} onClick={() => void changeCode(true)}>Revocar códigos</button></div>
-    </div>
+      {confirmation ? <div className="space-y-3">
+        <div className="flex items-start gap-3 rounded-xl bg-amber-50 p-3 text-amber-950">
+          <span className="grid size-11 shrink-0 place-items-center rounded-full bg-amber-100"><Icon name="alert" className="size-6" /></span>
+          <div className="min-w-0">
+            <h3 ref={confirmationHeading} tabIndex={-1} className="text-base font-bold outline-none">{confirmation === 'revoke' ? '¿Revocar el acceso?' : '¿Reemplazar el acceso?'}</h3>
+            <p className="mt-1 text-sm">{confirmation === 'revoke' ? 'El QR y el código actuales dejarán de funcionar. Podrás generar otro cuando lo necesites.' : 'Se generará un nuevo QR y código. El acceso anterior, incluso si ya lo imprimiste, dejará de funcionar.'}</p>
+            <p className="mt-2 text-xs font-semibold">Los clientes ya afiliados conservarán su tarjeta.</p>
+          </div>
+        </div>
+        <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2">
+          <button type="button" className={secondaryButtonClassName} onClick={() => setConfirmation(null)}>Cancelar</button>
+          <button type="button" disabled={disabled} className={confirmation === 'revoke' ? 'inline-flex min-h-11 items-center justify-center rounded-lg bg-red-700 px-3 py-2 text-sm font-bold text-white hover:bg-red-800 disabled:opacity-50' : primaryButtonClassName} onClick={() => void changeCode(confirmation)}>{confirmation === 'revoke' ? 'Revocar acceso' : 'Reemplazar acceso'}</button>
+        </div>
+      </div> : <div className="space-y-3">
+        {error && <Alert tone="error">{error}</Alert>}
+        {message && <p role="status" className="rounded-lg bg-slate-100 px-3 py-2 text-sm text-slate-700">{message}</p>}
+        {working ? <div className="py-6 text-center"><LoadingMessage>Actualizando acceso…</LoadingMessage></div> : url ? <>
+          <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:items-start">
+            <div className="min-w-0 space-y-2">
+              <div className="rounded-xl border border-slate-200 bg-white p-2 text-center">
+                {image ? <img className="mx-auto size-48 max-w-full object-contain" src={image} alt={'QR para obtener una tarjeta de ' + businessName} width={192} height={192} /> : qr?.url === url ? <Alert tone="warning">No pudimos dibujar el QR. Comparte el enlace.</Alert> : <div className="py-10"><LoadingMessage>Preparando QR…</LoadingMessage></div>}
+                <p className="text-xs font-semibold text-slate-600">Escanea y obtén tu tarjeta</p>
+              </div>
+              <div className="grid grid-cols-4 gap-1.5">
+                <InvitationActionButton icon="printer" label="Imprimir" disabled={!image || disabled} onClick={printQr} />
+                {image && !disabled ? <a className={invitationActionClass} href={image} download="qr-fidelizacion.png"><Icon name="download" className="size-6" /><span>Descargar</span></a> : <InvitationActionButton icon="download" label="Descargar" disabled onClick={() => undefined} />}
+                <InvitationActionButton icon="share" label="Compartir" disabled={disabled} onClick={() => void share(url)} />
+                <InvitationActionButton icon="copy" label="Copiar" disabled={disabled} onClick={() => void copy(url, 'Enlace copiado.')} />
+              </div>
+            </div>
+            <div className="min-w-0 space-y-3">
+              <section className="rounded-xl border border-emerald-100 bg-emerald-50 p-3">
+                <h3 className="flex items-center gap-2 text-sm font-bold text-emerald-950"><Icon name="link" />Código manual</h3>
+                <p className="mt-1 text-xs text-emerald-900">Si el cliente no puede escanear, comparte el enlace del negocio y este código.</p>
+                {manualCode ? <>
+                  <div className="mt-2 flex items-center justify-between gap-2 rounded-lg bg-white px-3 py-1.5">
+                    <p className="select-all font-mono text-2xl font-bold tracking-wider text-emerald-950">{manualCode}</p>
+                    <button type="button" aria-label="Copiar código manual" title="Copiar código" className="grid size-11 shrink-0 place-items-center rounded-lg text-emerald-800 hover:bg-emerald-50 disabled:opacity-40" disabled={disabled} onClick={() => void copy(manualCode, 'Código copiado.')}><Icon name="copy" /></button>
+                  </div>
+                  <button type="button" className="mt-2 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-emerald-200 bg-white px-2 text-sm font-bold text-emerald-900 hover:bg-emerald-100 disabled:opacity-40" disabled={disabled} onClick={() => void share(manualUrl, manualCode)}><Icon name="share" />Compartir código</button>
+                </> : <p className="mt-2 text-xs text-slate-700">Este código anterior no es recuperable. Si lo guardaste, aún funciona. Reemplaza el acceso solo si necesitas uno nuevo.</p>}
+              </section>
+              <details className="rounded-xl border border-slate-200 px-3 py-1.5 text-sm">
+                <summary className="cursor-pointer py-2 font-semibold text-slate-700">Ver enlaces</summary>
+                <div className="space-y-2 pb-2">
+                  <p className="text-xs font-semibold text-slate-700">Acceso directo</p>
+                  <p className="select-all break-all text-xs text-slate-600">{url}</p>
+                  <button type="button" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-emerald-800" disabled={disabled} onClick={() => void copy(url, 'Enlace copiado.')}><Icon name="copy" />Copiar enlace</button>
+                  <p className="text-xs font-semibold text-slate-700">Para ingresar código manual</p>
+                  <p className="select-all break-all text-xs text-slate-600">{manualUrl}</p>
+                  <button type="button" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-emerald-800" disabled={disabled} onClick={() => void copy(manualUrl, 'Enlace manual copiado.')}><Icon name="copy" />Copiar enlace manual</button>
+                </div>
+              </details>
+            </div>
+          </div>
+          <p className="text-center text-xs text-slate-500">Tu acceso permanece vigente hasta que lo reemplaces o revoques.</p>
+        </> : <div className="space-y-2 rounded-xl bg-slate-50 p-4 text-center">
+          <span className="mx-auto grid size-14 place-items-center rounded-full bg-emerald-100 text-emerald-800"><Icon name="qr" className="size-8" /></span>
+          <h3 className="font-bold">{mayHaveAccess ? 'No hay un QR recuperable' : 'Genera tu acceso'}</h3>
+          <p className="text-sm text-slate-600">{mayHaveAccess ? 'Si tienes un acceso anterior, continúa vigente hasta que lo reemplaces o revoques.' : 'Crea el QR y el código manual para que tus clientes obtengan su tarjeta.'}</p>
+          <button ref={!mayHaveAccess ? manageAccess : undefined} type="button" className={primaryButtonClassName + ' w-full'} disabled={disabled} onClick={requestReplacement}>{mayHaveAccess ? 'Generar nuevo acceso' : 'Generar acceso'}</button>
+        </div>}
+        {!working && mayHaveAccess && <details className="rounded-xl border border-slate-200 px-3 py-1.5">
+          <summary className="cursor-pointer py-2 text-sm font-semibold text-slate-700">Gestionar acceso</summary>
+          <div className="grid grid-cols-1 gap-2 pb-2 min-[360px]:grid-cols-2">
+            {url && <button ref={manageAccess} type="button" className={secondaryButtonClassName + ' gap-1.5 px-2'} disabled={disabled} onClick={requestReplacement}><Icon name="refresh" />Reemplazar</button>}
+            <button ref={!url ? manageAccess : undefined} type="button" className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-red-200 bg-white px-2 py-2 text-sm font-semibold text-red-800 hover:bg-red-50 disabled:opacity-50" disabled={disabled} onClick={() => setConfirmation('revoke')}><Icon name="trash" />Revocar</button>
+          </div>
+        </details>}
+      </div>}
     </dialog>
+    {image && url && !confirmation && !working && createPortal(
+      <div data-invitation-print-sheet className="hidden">
+        <p className="invitation-print-brand">Fidelización</p>
+        <h1>{businessName}</h1>
+        <img src={image} alt={'QR de incorporación de ' + businessName} width={480} height={480} />
+        <p>Escanea el QR y obtén tu tarjeta digital.</p>
+      </div>, document.body
+    )}
   </section>
 }

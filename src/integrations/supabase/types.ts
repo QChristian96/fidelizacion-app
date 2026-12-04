@@ -49,7 +49,8 @@ export interface BusinessSetup {
     version: number
   } | null
   reward: { id: string; name: string; cost: number; version: number; is_active: boolean; available_quantity: number } | null
-  join_code: { qr_token: string; created_at: string } | null
+  join_code: { qr_token: string; created_at: string; manual_code?: string | null } | null
+  has_active_join_code?: boolean
 }
 
 export interface BusinessRegistrationResult {

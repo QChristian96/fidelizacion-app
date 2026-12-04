@@ -2,7 +2,7 @@
 
 Base original: main b30bed52dc7d39f44618661fd40bf5197210799c, EV-01 publicada. UX-05 es referencia de comportamiento y lenguaje; ver [línea base](UX05_BASELINE.md). El Bloque 1 backend fue autorizado e implementado localmente en `feature/ev01-1-commercial`; no autoriza despliegue ni los bloques siguientes.
 
-Estado 2026-12-03: A/B/C validados en rama (run 47224319952, 150 pgTAP + 46 concurrencia). D/E implementados; CI run 47234183926 (229 comprobaciones); PR #2 integrado y desplegado por run 47247204228 (5/5 migraciones remotas). Ajuste de inicio integrado PR #3 y desplegado run 47251852571 (#14); pruebas manuales 01–03 aprobadas por responsable (25 comprobaciones). Prueba 04 observada; UX-06 aprobado e implementado en rama, CI y reprueba pendientes. F-03 ambiguo pendiente.
+Estado 2026-12-03: A/B/C validados en rama (run 47224319952, 150 pgTAP + 46 concurrencia). D/E implementados; CI run 47234183926 (229 comprobaciones); PR #2 integrado y desplegado por run 47247204228 (5/5 migraciones remotas). Ajuste de inicio integrado PR #3 y desplegado run 47251852571 (#14); pruebas manuales 01–03 aprobadas por responsable (25 comprobaciones). UX-06 integrado PR #4 y desplegado run 47258609480; pruebas manuales 04 (17/17) y 05 (12/12) aprobadas por responsable, 54 acumuladas. Prueba 06 observada; UX-07 aprobado, frontend y borradores de sexta migración/pruebas preparados; generar migración con CLI, CI y reprueba pendientes. F-03 ambiguo pendiente.
 
 ## Estado verificado en GitHub
 
