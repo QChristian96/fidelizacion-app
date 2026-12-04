@@ -189,6 +189,12 @@ Nota EV-01-HF01: `CP-AUT-002` cubre la vinculación de correo preservando el UUI
 | UX-AC-007 | EV-03 | Una sola acción para entrega actual; diferir permite atender otros; confirmar/reintentar entrega no debita y registra actor/fecha. | RF-CAN-006, RN-OPS-001/002 |
 | UX-AC-008 | EV-03 | Reversión por propietario con motivo, una vez, movimiento compensatorio; rechazar empleado y canje entregado. | RF-CAN-008/009 |
 | UX-AC-009 | EV-04 | Instalar/guardar tarjeta y recuperar invitado vinculado en otro dispositivo con mismo UUID/beneficios; indicadores por cliente, periodo y compras válidas. | RF-AUT-003/004, RF-PWA-001, RF-REP-001–004 |
+
+### Evidencia EV-01.1 Bloque 1 — 2026-12-03
+
+- UX-AC-002 y la porción backend de UX-AC-003: cubiertas por `003_ev01_1_commercial_backend_test.sql` y `ev01-concurrency-check.mjs` sobre Supabase local aislado.
+- Cobertura ejecutada: preparación PENDING sin operación, aprobación exclusiva, activación en ambos órdenes y concurrente, recompensa/stock válidos e inválidos, costo/reglas protegidos, aislamiento, QR estable/legacy/revocación, código manual bcrypt, afiliación idempotente y límite de intentos conservado.
+- La comprobación visual/mobile/desktop y autonomía no aplica al Bloque 1 porque no modifica frontend; permanece pendiente para el bloque correspondiente.
 | UX-AC-010 | EV-05 | Personas nuevas realizan 100% de tareas críticas sin ayuda; registrar resultado, tiempos, errores y necesidad de asistencia; medir objetivos UX-05 por separado. | RNF-UX-001, RF-PWA-004 |
 
 Evidencia prototipo: UX-02 25% de autonomía (2/8); UX-03/04 valoración cualitativa; UX-05 10/10 pruebas manuales funcionales reportadas, no equivalen a autonomía. Los 71 casos originales se conservan, incluidos los de alcance diferido. Los nuevos criterios no están ejecutados sobre software real.

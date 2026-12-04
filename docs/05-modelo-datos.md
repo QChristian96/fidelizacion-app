@@ -8,7 +8,7 @@ Este documento consolida el modelo lógico preliminar del MVP. Define entidades,
 
 El modelo contiene **25 entidades lógicas**: `auth.users`, administrada por Supabase Auth, y 24 entidades de aplicación. Se evita duplicar credenciales o datos personales de Auth.
 
-**Estado:** 2.7.1 cerrada documentalmente el 2026-12-01. EV-01 implementa un subconjunto vertical del modelo (13 entidades de aplicación, `auth.users` y la tabla de apoyo `profiles`). EV-01-HF01 eliminó `private.bootstrap_settings` y el fingerprint SHA-256 del código manual. El resto permanece como modelo objetivo para entregas posteriores. Las desviaciones físicas de EV-01 se registran al final de este documento; los permisos y contratos de la entrega están en [permisos y RPC de EV-01](11-permisos-y-rpc-ev01.md).
+**Estado:** 2.7.1 cerrada documentalmente el 2026-12-01. EV-01 implementó un subconjunto vertical del modelo y EV-01.1 Bloque 1 agregó `rewards`, `reward_versions` y `reward_inventory` mediante una quinta migración local. EV-01-HF01 eliminó `private.bootstrap_settings` y el fingerprint SHA-256 del código manual. El resto permanece como modelo objetivo para entregas posteriores. Los contratos vigentes están en [EV-01](11-permisos-y-rpc-ev01.md) y [EV-01.1](EV01_1_CONTRACTS.md).
 
 ### Resultado de la revisión del modelo preliminar
 
@@ -39,7 +39,7 @@ Reglas generales:
 - Salvo indicación distinta, atributos terminados en `_id` son `uuid`; timestamps `*_at`, `*_from`, `*_to` y campos `effective_*` son `timestamptz`; nombres, rutas, hashes y motivos son `text`.
 - Las referencias tenant a tenant usan FK compuestas con `business_id`; no se admite una FK solo por `id` cuando podría cruzar negocios.
 - Los importes incluyen moneda `PEN` en el negocio y no se convierten entre monedas en el MVP.
-- Tokens QR se almacenan como hash, nunca en claro ni con datos personales.
+- Los tokens que autorizan operaciones se almacenan solo como verificadores. EV-01.1 exceptúa el QR público de incorporación: no contiene PII ni autoriza acceso u operaciones, se almacena recuperable y conserva SHA-256 para búsqueda y compatibilidad legacy. El código manual continúa solo en bcrypt.
 - Timestamps operativos son del servidor; no se confía en la hora del cliente.
 
 ## Catálogo de entidades
@@ -230,11 +230,13 @@ EV-01 quedó implementada en cuatro migraciones incrementales:
 | `20261201000200_ev01_businesses_enrollments.sql` | Negocios, solicitudes, eventos de estado, sucursales, membresías, roles, sucursales por membresía, programas, versiones, códigos de incorporación, afiliaciones y auditoría. |
 | `20261201000300_ev01_rls_and_grants.sql` | RLS, políticas, grants explícitos y funciones auxiliares de autorización. |
 | `20261201000400_ev01_rpcs.sql` | Asignación administrativa privilegiada, registro, revisión, reenvío, programa, activación, códigos, afiliación y consultas. |
+| `20261203214316_ev01_1_commercial_backend.sql` | Recompensa inicial/versiones/inventario, configuración PENDING, activación condicionada, QR público recuperable, revocación y compatibilidad legacy. |
 
 | Entrega | Entidades | Estado |
 |---|---|---|
 | **EV-01** | `auth.users`, `profiles` (apoyo), `platform_admins`, `businesses`, `business_applications`, `business_status_events`, `branches`, `business_memberships`, `business_membership_roles`, `membership_branches`, `loyalty_programs`, `program_versions`, `business_join_codes`, `customer_enrollments`, `audit_events` | **Implementada y validada localmente.** |
-| Próximas entregas (por autorizar) | `customer_identifiers`, `rewards`, `reward_versions`, `reward_inventory`, `loyalty_accounts`, `accumulation_operations`, `loyalty_transactions`, `redemption_requests`, `redemption_tokens`, `reversals`, `idempotency_records` | Pendientes; conservan el orden lógico y las decisiones aprobadas. |
+| **EV-01.1 Bloque 1** | `rewards`, `reward_versions`, `reward_inventory`; ampliación compatible de programas y códigos | **Implementado y validado localmente; pendiente de revisión e integración.** |
+| Próximas entregas (por autorizar) | `customer_identifiers`, `loyalty_accounts`, `accumulation_operations`, `loyalty_transactions`, `redemption_requests`, `redemption_tokens`, `reversals`, `idempotency_records` | Pendientes; conservan el orden lógico y las decisiones aprobadas. |
 
 ### Desviaciones físicas de EV-01
 
@@ -245,6 +247,14 @@ EV-01 quedó implementada en cuatro migraciones incrementales:
 - `loyalty_programs.status` se restringe a `DRAFT` y `ACTIVE` en EV-01; `LIQUIDATING` y `CLOSED` quedan para entregas posteriores.
 - `businesses` agrega campos normalizados y `request_key` para revisión de duplicados e idempotencia.
 - `customer_identifiers` se difiere hasta la entrega que requiera identificación operativa del cliente.
+
+### Decisiones físicas de EV-01.1 Bloque 1
+
+- Una recompensa `is_initial` por programa, siempre `LIMITED` en esta entrega; nombre/costo versionados e inventario entero compartido.
+- El costo se bloquea desde la primera afiliación. Nombre cosmético y reposición positiva idempotente permanecen permitidos.
+- Negocios legados no reciben recompensa automática ni pierden programas/afiliaciones. La elegibilidad de nuevas incorporaciones exige configuración expresa.
+- `business_join_codes.qr_public_token` almacena únicamente QR nuevos. Filas hash-only siguen válidas por SHA-256 y nunca se reconstruyen.
+- Activación automática serializada en orden negocio → programa → recompensa/inventario; solo la transición real genera auditoría.
 
 Cada migración futura deberá incluir pruebas de aplicación y no mezclará datos ficticios con esquema.
 
@@ -259,7 +269,7 @@ Cada migración futura deberá incluir pruebas de aplicación y no mezclará dat
 5. La reversión de canje restaura saldo y stock de forma atómica, solo para el propietario y antes de la entrega; queda para la entrega de canjes.
 6. Las recompensas usan `ACTIVE`/`INACTIVE`; `OUT_OF_STOCK` es derivado del inventario. Queda para la entrega de recompensas.
 
-### Técnicas resueltas para EV-01
+### Técnicas resueltas para EV-01 y EV-01.1 Bloque 1
 
 - Importes PEN con `numeric(12, 2)`; el mínimo de compra del programa usa esa precisión.
 - Token QR aleatorio de 32 bytes y hash SHA-256; código manual de 6 dígitos verificado solo con bcrypt, sin fingerprint SHA-256. La rotación revoca el código anterior, comprueba hashes históricos y solo permite uno activo por negocio.
@@ -267,6 +277,7 @@ Cada migración futura deberá incluir pruebas de aplicación y no mezclará dat
 - Aislamiento `READ COMMITTED`; bloqueos en orden negocio → programa → código; errores `42501`, `22023`, `23505`, `P0001` y `P0002`; reintento idempotente.
 - RLS con denegación por defecto; `authenticated` sin privilegios directos de tabla y acceso a pantallas exclusivamente por RPC.
 - Storage no se usa en EV-01; su política de imágenes queda pendiente.
+- EV-01.1 conserva un código activo por negocio; consultar el panel no lo rota. Regenerar o revocar son acciones expresas. El QR público es recuperable y el manual sigue únicamente en bcrypt.
 
 ### Pendientes antes de las próximas entregas
 
@@ -276,8 +287,8 @@ Cada migración futura deberá incluir pruebas de aplicación y no mezclará dat
 4. Límites de frecuencia adicionales para invitados y códigos (DP-006); el límite por identidad ya está serializado y el abuso multiidentidad se apoya en el límite de Anonymous Sign-Ins por IP de Supabase Auth.
 
 ## Dependencias de datos UX-05
-- EV-01.1 debe adelantar únicamente persistencia de primera recompensa/versionado/inventario y preparar reglas en DRAFT. Validar activación condicionada y datos legados sin inventar premios. No crear motor de canjes todavía.
-- QR estable: decidir si entidad o atributo adicional de incorporación; el token actual hash-only no es recuperable. Mantener separación de identificación y autorización. Revisión de migración/compatibilidad obligatoria.
+- EV-01.1 Bloque 1 implementa persistencia de primera recompensa/versionado/inventario, preparación DRAFT, activación condicionada y datos legados sin premios sintéticos. No crea motor de canjes.
+- QR estable resuelto como atributo público recuperable adicional del código de incorporación; los hashes EV-01 no se recuperan y continúan verificándose hasta revocación expresa.
 - EV-02: diseño de enlace/PIN individual y sesiones, recepción de tarjeta en identidad propia, identificador manual contextual, afiliación, loyalty_accounts, acumulaciones y ledger; no duplicar credenciales Auth ni dar privilegios por user_metadata.
 - EV-03: catálogo múltiple y versiones/stock, solicitudes/token/entrega y reversiones; INVALIDATED con motivo y transición CONFIRMED→DELIVERED sin segundo débito. Costos/versiones y conservación de expectativas a cerrar antes de implementar.
 - Puntos, multisucursal visible, liquidación/cierre y capacidades avanzadas quedan diferidos; conservar sus restricciones de integridad. No se crean nuevas migraciones en CD-01.

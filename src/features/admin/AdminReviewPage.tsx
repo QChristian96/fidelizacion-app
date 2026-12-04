@@ -7,7 +7,11 @@ import type { MyContext, ReviewQueueItem } from '../../integrations/supabase/typ
 import { useSession } from '../auth/session'
 
 export function AdminReviewPage() {
-  const { session, loading } = useSession()
+  const state = useSession()
+  return <AdminReviewPageContent key={state.session?.user.id ?? 'visitor'} {...state} />
+}
+
+function AdminReviewPageContent({ session, loading }: ReturnType<typeof useSession>) {
   const [context, setContext] = useState<MyContext | null>(null)
   const [items, setItems] = useState<ReviewQueueItem[] | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -24,10 +28,11 @@ export function AdminReviewPage() {
 
     getMyContext()
       .then(async (value) => {
-        if (!active) {
+        if (!active || value.user_id !== session.user.id) {
           return
         }
         setContext(value)
+        setError(null)
         if (value.is_platform_admin) {
           const queue = await listBusinessReviewQueue()
           if (active) {
@@ -49,6 +54,7 @@ export function AdminReviewPage() {
   }, [session])
 
   async function handleDecision(item: ReviewQueueItem, decision: 'APPROVE' | 'REJECT') {
+    if (busyId || !session || context?.user_id !== session.user.id || !context.is_platform_admin) return
     const reason = (reasons[item.business_id] ?? '').trim()
 
     if (decision === 'REJECT' && reason.length < 3) {
@@ -66,7 +72,7 @@ export function AdminReviewPage() {
       setMessage(
         decision === 'APPROVE'
           ? `Se aprobó "${item.name}".`
-          : `Se rechazó "${item.name}" y se notificará el motivo en el panel del propietario.`,
+          : `Se rechazó "${item.name}" con el motivo registrado.`,
       )
     } catch (reviewError) {
       setError(reviewError instanceof Error ? reviewError.message : 'No pudimos registrar la decisión.')
@@ -169,7 +175,7 @@ export function AdminReviewPage() {
                 <button
                   className={primaryButtonClassName}
                   type="button"
-                  disabled={busyId === item.business_id}
+                  disabled={busyId !== null}
                   onClick={() => handleDecision(item, 'APPROVE')}
                 >
                   Aprobar
@@ -177,7 +183,7 @@ export function AdminReviewPage() {
                 <button
                   className={secondaryButtonClassName}
                   type="button"
-                  disabled={busyId === item.business_id}
+                  disabled={busyId !== null}
                   onClick={() => handleDecision(item, 'REJECT')}
                 >
                   Rechazar

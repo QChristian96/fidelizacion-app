@@ -61,4 +61,4 @@ Diferido: puntos y sus cálculos, gestión visible de múltiples sucursales y pe
 
 ## Decisiones técnicas no cerradas
 
-Ver [plan EV-01.1](EV01_1_IMPLEMENTATION_PLAN.md). No resolver por intuición: modelo seguro de QR estable y compatibilidad con códigos históricos, activación atómica y política para negocios EV-01 sin premio, acceso PIN/sesión y revocación, mecanismo de recepción de tarjeta, cambios de costo de recompensas, CAPTCHA/SMTP y recuperación, condiciones de métricas y estrategia de pruebas preintegración. Ninguna decisión de UX autoriza relajar RLS, permisos, auditoría ni protección del saldo.
+El QR estable/legacy, la activación atómica, los negocios EV-01 sin premio y el costo de la recompensa inicial quedaron resueltos para el Bloque 1 en [contratos EV-01.1](EV01_1_CONTRACTS.md). Siguen pendientes acceso PIN/sesión, recepción de tarjeta, política de costos del catálogo múltiple EV-03, CAPTCHA/SMTP, recuperación, métricas y estrategia preintegración. Ninguna decisión de UX autoriza relajar RLS, permisos, auditoría ni protección del saldo.

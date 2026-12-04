@@ -44,10 +44,12 @@ const statusStyles: Record<string, string> = {
   DRAFT: 'bg-sky-100 text-sky-900',
 }
 
+const statusLabels: Record<string, string> = { PENDING: 'En revisión', ACTIVE: 'Activo', REJECTED: 'Rechazado', SUSPENDED: 'Suspendido', CLOSED: 'Cerrado', DRAFT: 'En preparación' }
+
 export function StatusBadge({ status }: { status: string }) {
   return (
     <span className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-bold tracking-wide ${statusStyles[status] ?? 'bg-slate-100 text-slate-700'}`}>
-      {status}
+      {statusLabels[status] ?? status}
     </span>
   )
 }

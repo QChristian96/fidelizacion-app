@@ -35,8 +35,8 @@
 |---|---|---|
 | **EV-01 — Identidad, negocios e incorporación** | Migraciones incrementales, RLS/grants, RPC, auth, asignación privilegiada del primer administrador, registro y revisión de negocios, programa mínimo de sellos, QR/código manual y afiliación idempotente. | **Completada; HF01/HF02, pipeline n.º 4 exitoso y 12/12 pruebas manuales reportadas.** |
 | UX-01 a UX-05 | Prototipado comercial, recorrido completo y refinamiento de caja. | Validado funcionalmente (UX-05 10/10); autonomía pendiente de nueva medición. |
-| CD-01 | Consolidación documental y línea base UX-05. | En revisión en rama separada. |
-| EV-01.1 | Adaptación comercial: onboarding, aprobación, borrador preaprobación, primera recompensa/stock reales, activación condicionada, QR estable y afiliación. | Pendiente de autorización de implementación. |
+| CD-01 | Consolidación documental y línea base UX-05. | Integrada en `main` mediante PR #1. |
+| EV-01.1 | Adaptación comercial: onboarding, aprobación, borrador preaprobación, primera recompensa/stock reales, activación condicionada, QR estable y afiliación. | **Bloque 1 backend implementado y validado localmente; pendiente de revisión. Frontend no iniciado.** |
 | EV-02 | Acceso individual de caja, recepción de tarjeta, identificación, acumulación y saldo/ledger. | Pendiente. |
 | EV-03 | Múltiples recompensas, stock, canje, entrega y correcciones auditadas. | Pendiente. |
 | EV-04 | Indicadores básicos, PWA, recuperación de cuenta; evaluar offline. | Pendiente. |

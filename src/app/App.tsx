@@ -8,6 +8,7 @@ import { BusinessPanelPage } from '../features/business/BusinessPanelPage'
 import { RegisterBusinessPage } from '../features/business/RegisterBusinessPage'
 import { AboutPage } from '../features/about/AboutPage'
 import { HomePage } from '../features/home/HomePage'
+import { CustomerCardsPage } from '../features/join/CustomerCardsPage'
 import { JoinPage } from '../features/join/JoinPage'
 import { NotFoundPage } from '../features/not-found/NotFoundPage'
 import { AppLayout } from './AppLayout'
@@ -25,6 +26,8 @@ export function App() {
         <Route path="panel" element={<BusinessPanelPage />} />
         <Route path="panel/:businessId" element={<BusinessPanelPage />} />
         <Route path="admin" element={<AdminReviewPage />} />
+        <Route path="tarjetas" element={<CustomerCardsPage />} />
+        <Route path="tarjetas/:businessId" element={<CustomerCardsPage />} />
         <Route path="unirse" element={<JoinPage />} />
         <Route path="unirse/:businessId" element={<JoinPage />} />
         <Route path="*" element={<NotFoundPage />} />

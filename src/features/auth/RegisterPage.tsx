@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { Link } from 'react-router'
+import { Link, Navigate } from 'react-router'
 
 import { Alert, FormField, PageHeader, inputClassName, primaryButtonClassName } from '../../components/ui'
 import { supabase } from '../../integrations/supabase/client'
-import { describeAuthError } from './session'
+import { describeAuthError, useSession } from './session'
 
 export function RegisterPage() {
-  const [displayName, setDisplayName] = useState('')
+  const { session, loading } = useSession()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
@@ -29,13 +29,13 @@ export function RegisterPage() {
       return
     }
 
+    if (submitting) return
     setSubmitting(true)
 
     const { data, error: signUpError } = await supabase.auth.signUp({
       email,
       password,
       options: {
-        data: { display_name: displayName.trim() },
         emailRedirectTo: `${window.location.origin}/cuenta`,
       },
     })
@@ -56,12 +56,16 @@ export function RegisterPage() {
     setSentTo(email)
   }
 
+  if (loading) return <p role="status" className="p-6">Cargando…</p>
+  if (session && !session.user.is_anonymous) return <Navigate to="/panel" replace />
+  if (session?.user.is_anonymous) return <section className="mx-auto max-w-xl space-y-4 p-6"><Alert tone="warning">Ya tienes una tarjeta de invitado en este navegador. Para crear una cuenta de negocio sin perder esa sesión, usa otro perfil del navegador.</Alert><Link className={primaryButtonClassName} to="/cuenta">Mi cuenta</Link></section>
+
   return (
     <section className="mx-auto max-w-xl px-5 py-14 sm:px-8">
       <PageHeader
         eyebrow="Registro"
         title="Crea tu cuenta"
-        description="La cuenta te permite registrar un negocio y gestionar su programa de sellos. Un administrador revisará la solicitud."
+        description="Empieza con tu correo y contraseña. Después de confirmar el correo podrás registrar tu negocio."
       />
 
       {sentTo ? (
@@ -77,19 +81,6 @@ export function RegisterPage() {
       ) : (
         <form className="mt-8 space-y-5" onSubmit={handleSubmit}>
           {error ? <Alert tone="error">{error}</Alert> : null}
-
-          <FormField label="Nombre para mostrar" hint="Se mostrará en tu cuenta. No uses datos sensibles.">
-            <input
-              className={inputClassName}
-              type="text"
-              autoComplete="name"
-              minLength={2}
-              maxLength={80}
-              required
-              value={displayName}
-              onChange={(event) => setDisplayName(event.target.value)}
-            />
-          </FormField>
 
           <FormField label="Correo electrónico">
             <input

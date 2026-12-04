@@ -17,6 +17,7 @@ export interface EnrollmentSummary {
   business_name: string
   program_id: string
   program_name: string
+  reward?: { name: string; cost: number; available: boolean } | null
 }
 
 export interface MyContext {
@@ -35,6 +36,7 @@ export interface BusinessSetup {
     address: string
     district: string
     status: BusinessStatus
+    rejection_reason?: string | null
   }
   branches: Array<{ id: string; name: string; is_active: boolean }>
   program: {
@@ -46,6 +48,8 @@ export interface BusinessSetup {
     allow_visit_without_purchase: boolean
     version: number
   } | null
+  reward: { id: string; name: string; cost: number; version: number; is_active: boolean; available_quantity: number } | null
+  join_code: { qr_token: string; created_at: string } | null
 }
 
 export interface BusinessRegistrationResult {

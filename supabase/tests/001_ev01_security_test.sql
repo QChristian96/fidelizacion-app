@@ -12,11 +12,12 @@ select is(
         'profiles', 'platform_admins', 'businesses', 'business_applications',
         'business_status_events', 'branches', 'business_memberships',
         'business_membership_roles', 'membership_branches', 'loyalty_programs',
-        'program_versions', 'business_join_codes', 'customer_enrollments', 'audit_events'
+        'program_versions', 'business_join_codes', 'customer_enrollments', 'audit_events',
+        'rewards', 'reward_versions', 'reward_inventory'
       )
   ),
-  14,
-  'EV-01 crea únicamente las catorce tablas públicas previstas'
+  17,
+  'EV-01.1 conserva EV-01 y agrega únicamente las tres tablas comerciales previstas'
 );
 
 select is(
@@ -29,12 +30,13 @@ select is(
         'profiles', 'platform_admins', 'businesses', 'business_applications',
         'business_status_events', 'branches', 'business_memberships',
         'business_membership_roles', 'membership_branches', 'loyalty_programs',
-        'program_versions', 'business_join_codes', 'customer_enrollments', 'audit_events'
+        'program_versions', 'business_join_codes', 'customer_enrollments', 'audit_events',
+        'rewards', 'reward_versions', 'reward_inventory'
       )
       and classes.relrowsecurity
   ),
-  14,
-  'RLS está habilitado en todas las tablas públicas EV-01'
+  17,
+  'RLS está habilitado en todas las tablas públicas EV-01 y EV-01.1'
 );
 
 select is(
@@ -47,7 +49,8 @@ select is(
         'profiles', 'platform_admins', 'businesses', 'business_applications',
         'business_status_events', 'branches', 'business_memberships',
         'business_membership_roles', 'membership_branches', 'loyalty_programs',
-        'program_versions', 'business_join_codes', 'customer_enrollments', 'audit_events'
+        'program_versions', 'business_join_codes', 'customer_enrollments', 'audit_events',
+        'rewards', 'reward_versions', 'reward_inventory'
       )
       and has_table_privilege('anon', classes.oid, 'select,insert,update,delete')
   ),
@@ -65,7 +68,8 @@ select is(
         'profiles', 'platform_admins', 'businesses', 'business_applications',
         'business_status_events', 'branches', 'business_memberships',
         'business_membership_roles', 'membership_branches', 'loyalty_programs',
-        'program_versions', 'business_join_codes', 'customer_enrollments', 'audit_events'
+        'program_versions', 'business_join_codes', 'customer_enrollments', 'audit_events',
+        'rewards', 'reward_versions', 'reward_inventory'
       )
       and has_table_privilege('authenticated', classes.oid, 'select,insert,update,delete')
   ),
@@ -151,7 +155,9 @@ select ok(
         'register_business', 'review_business', 'resubmit_business',
         'configure_stamp_program', 'activate_stamp_program',
         'regenerate_business_join_code', 'join_business', 'get_my_context',
-        'list_business_review_queue', 'get_business_setup'
+        'list_business_review_queue', 'get_business_setup',
+        'configure_initial_reward', 'replenish_initial_reward',
+        'revoke_business_join_code'
       )
   ),
   'las RPC públicas son SECURITY DEFINER con search_path vacío'

@@ -1,6 +1,6 @@
 # fidelizacion-app
 
-Tarjeta digital de fidelización para pequeños y medianos negocios de Perú, con arquitectura SaaS multiempresa. El repositorio contiene la base del frontend, la instancia local de Supabase y la primera entrega vertical EV-01: identidad, negocios e incorporación de clientes. Acumulaciones, canjes, inventario y reportes aún no están implementados.
+Tarjeta digital de fidelización para pequeños y medianos negocios de Perú, con arquitectura SaaS multiempresa. EV-01 implementa identidad, negocios e incorporación; EV-01.1 Bloque 1 agrega localmente recompensa inicial, inventario mínimo, activación condicionada y QR estable. Acumulaciones, canjes, reportes y frontend comercial aún no están implementados.
 
 ## Alcance del MVP
 
@@ -136,11 +136,12 @@ Cloudflare Pages aplica su fallback nativo de SPA porque el build contiene `inde
 11. [Permisos y RPC de EV-01](docs/11-permisos-y-rpc-ev01.md)
 12. [Línea base comercial UX-05](docs/UX05_BASELINE.md)
 13. [Plan EV-01.1](docs/EV01_1_IMPLEMENTATION_PLAN.md)
+14. [Contratos backend EV-01.1](docs/EV01_1_CONTRACTS.md)
 14. [Prototipo UX-05 (simulación local)](docs/prototypes/fideliza-ux05.html)
 
 ## Estado
 
-Las etapas 2.4–2.6 y 2.7.1 están cerradas. EV-01/HF01/HF02 se desplegó tras corregir la conectividad IPv6 mediante Session Pooler; el pipeline n.º 4 concluyó exitosamente y el responsable reportó 12/12 pruebas manuales. UX-05 superó 10/10 pruebas funcionales del prototipo; la autonomía aún debe medirse. CD-01 consolida la nueva línea base; EV-01.1 es la siguiente entrega propuesta y no está implementada. Consultar [docs/09-progreso.md](docs/09-progreso.md) y [UX-05](docs/UX05_BASELINE.md) antes de iniciar trabajo.
+Las etapas 2.4–2.6 y 2.7.1 están cerradas. EV-01/HF01/HF02 está desplegada; el pipeline n.º 4 concluyó exitosamente y el responsable reportó 12/12 pruebas manuales. UX-05 superó 10/10 pruebas funcionales del prototipo; la autonomía aún debe medirse. CD-01 fue integrado y EV-01.1 Bloque 1 backend está implementado y validado localmente en rama temporal, pendiente de revisión y sin operaciones remotas. Consultar [docs/09-progreso.md](docs/09-progreso.md), [UX-05](docs/UX05_BASELINE.md) y [contratos EV-01.1](docs/EV01_1_CONTRACTS.md).
 
 ## Colaboración
 

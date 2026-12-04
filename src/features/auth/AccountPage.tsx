@@ -9,7 +9,11 @@ import type { MyContext } from '../../integrations/supabase/types'
 import { describeAuthError, useSession } from './session'
 
 export function AccountPage() {
-  const { session, loading } = useSession()
+  const state = useSession()
+  return <AccountPageContent key={state.session?.user.id ?? 'visitor'} {...state} />
+}
+
+function AccountPageContent({ session, loading }: ReturnType<typeof useSession>) {
   const navigate = useNavigate()
   const [context, setContext] = useState<MyContext | null>(null)
   const [contextError, setContextError] = useState<string | null>(null)
@@ -26,8 +30,9 @@ export function AccountPage() {
     let active = true
     getMyContext()
       .then((value) => {
-        if (active) {
+        if (active && value.user_id === session.user.id) {
           setContext(value)
+          setContextError(null)
         }
       })
       .catch((error: unknown) => {
@@ -42,6 +47,7 @@ export function AccountPage() {
   }, [session])
 
   async function handleLogout() {
+    if (session?.user.is_anonymous && !window.confirm('Si cierras esta sesión de invitado, podrías perder el acceso a tus tarjetas. ¿Continuar?')) return
     await supabase.auth.signOut()
     navigate('/')
   }
@@ -61,7 +67,7 @@ export function AccountPage() {
       return
     }
 
-    setLinkMessage('Enviamos un correo de confirmación. La vinculación asocia el correo a esta identidad; la recuperación en otro dispositivo se habilitará en una entrega posterior (EV-04).')
+    setLinkMessage('Enviamos un correo de confirmación. La vinculación asocia el correo a esta identidad; la recuperación en otro dispositivo se habilitará más adelante.')
   }
 
   if (loading) {
@@ -95,7 +101,7 @@ export function AccountPage() {
       <PageHeader
         eyebrow="Cuenta"
         title={isGuest ? 'Sesión de invitado' : 'Tu cuenta'}
-        description="Esta identidad es única y puede participar en varios negocios sin compartir tus datos entre ellos."
+        description={isGuest ? 'Conserva esta sesión para volver a tus tarjetas.' : 'Gestiona tus negocios y tus tarjetas.'}
       />
 
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
@@ -118,6 +124,7 @@ export function AccountPage() {
           <button className={secondaryButtonClassName} type="button" onClick={handleLogout}>
             Cerrar sesión
           </button>
+          {!isGuest && <Link className={primaryButtonClassName} to="/panel">Mi negocio</Link>}
           {context?.is_platform_admin ? (
             <Link className={primaryButtonClassName} to="/admin">
               Revisión de negocios
@@ -132,7 +139,7 @@ export function AccountPage() {
           <p className="text-sm leading-6 text-amber-900">
             Si eliminas la sesión de este dispositivo o borras los datos del navegador, perderás esta
             identidad y tus beneficios. Vincular un correo no habilita todavía la recuperación en otro
-            dispositivo; esa función se entregará en EV-04.
+            dispositivo; esa función todavía no está disponible.
           </p>
           {linkMessage ? <Alert tone="success">{linkMessage}</Alert> : null}
           {linkError ? <Alert tone="error">{linkError}</Alert> : null}
@@ -185,7 +192,7 @@ export function AccountPage() {
             {context.enrollments.map((enrollment) => (
               <li key={enrollment.enrollment_id} className="rounded-xl border border-slate-200 px-4 py-3">
                 <p className="font-semibold">{enrollment.business_name}</p>
-                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Programa: {enrollment.program_name}</p>
+                <Link className="font-semibold text-emerald-800 underline" to={'/tarjetas/' + enrollment.business_id}>Ver mi tarjeta</Link>
               </li>
             ))}
           </ul>

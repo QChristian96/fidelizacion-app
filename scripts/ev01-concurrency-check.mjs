@@ -133,25 +133,179 @@ const { count: businessCount } = await admin
   .eq('id', businessId)
 check('registro concurrente persiste una sola fila', businessCount === 1, `filas=${businessCount}`)
 
-const { data: approval, error: approvalError } = await reviewer.rpc('review_business', {
-  target_business_id: businessId,
-  decision: 'APPROVE',
-  decision_reason: null,
-})
-check('aprobación manual del negocio', !approvalError && approval?.status === 'ACTIVE', approvalError?.message)
-
-const { error: configureError } = await owner.rpc('configure_stamp_program', {
+const { data: pendingProgram, error: configureError } = await owner.rpc('configure_stamp_program', {
   target_business_id: businessId,
   program_name: 'Sellos de concurrencia',
   minimum_purchase_amount: 0,
   allow_visit_without_purchase: true,
 })
-check('configuración del programa', !configureError, configureError?.message)
+check(
+  'configuración anticipada conserva borrador',
+  !configureError && pendingProgram?.status === 'DRAFT',
+  configureError?.message,
+)
+
+const approvalAndRewardAttempts = await Promise.all([
+  reviewer.rpc('review_business', {
+    target_business_id: businessId,
+    decision: 'APPROVE',
+    decision_reason: null,
+  }),
+  ...Array.from({ length: 4 }, () =>
+    owner.rpc('configure_initial_reward', {
+      target_business_id: businessId,
+      reward_name: 'Premio de concurrencia',
+      reward_cost: 5,
+      initial_stock: 0,
+    }),
+  ),
+])
+const approvalAttempt = approvalAndRewardAttempts[0]
+const rewardAttempts = approvalAndRewardAttempts.slice(1)
+check(
+  'aprobación concurrente permanece administrativa',
+  !approvalAttempt.error && approvalAttempt.data?.status === 'ACTIVE',
+  approvalAttempt.error?.message,
+)
+check(
+  'configuraciones concurrentes de recompensa sin errores',
+  rewardAttempts.every((attempt) => !attempt.error),
+  rewardAttempts.find((attempt) => attempt.error)?.error?.message,
+)
+
+const { data: concurrentSetup, error: concurrentSetupError } = await owner.rpc('get_business_setup', {
+  target_business_id: businessId,
+})
+check(
+  'aprobación y configuración concurrentes activan una vez',
+  !concurrentSetupError && concurrentSetup?.program?.status === 'ACTIVE',
+  concurrentSetupError?.message,
+)
+
+const { count: initialRewardCount, error: initialRewardCountError } = await admin
+  .from('rewards')
+  .select('id', { count: 'exact', head: true })
+  .eq('business_id', businessId)
+  .eq('is_initial', true)
+check(
+  'configuración concurrente crea una recompensa inicial',
+  !initialRewardCountError && initialRewardCount === 1,
+  initialRewardCountError?.message ?? `filas=${initialRewardCount}`,
+)
+
+const { count: activationCount, error: activationCountError } = await admin
+  .from('audit_events')
+  .select('id', { count: 'exact', head: true })
+  .eq('business_id', businessId)
+  .eq('action', 'program.activated')
+check(
+  'activación concurrente deja un solo evento',
+  !activationCountError && activationCount === 1,
+  activationCountError?.message ?? `eventos=${activationCount}`,
+)
 
 const { error: activateError } = await owner.rpc('activate_stamp_program', {
   target_business_id: businessId,
 })
-check('activación del programa', !activateError, activateError?.message)
+check('activación explícita compatible e idempotente', !activateError, activateError?.message)
+
+const { count: activationCountAfterRetry, error: activationRetryCountError } = await admin
+  .from('audit_events')
+  .select('id', { count: 'exact', head: true })
+  .eq('business_id', businessId)
+  .eq('action', 'program.activated')
+check(
+  'reintentar activación no duplica auditoría',
+  !activationRetryCountError && activationCountAfterRetry === 1,
+  activationRetryCountError?.message ?? `eventos=${activationCountAfterRetry}`,
+)
+
+const replenishmentKey = crypto.randomUUID()
+const replenishments = await Promise.all(
+  Array.from({ length: 6 }, () =>
+    owner.rpc('replenish_initial_reward', {
+      target_business_id: businessId,
+      quantity: 3,
+      request_key: replenishmentKey,
+    }),
+  ),
+)
+check(
+  'reposiciones idempotentes concurrentes sin errores',
+  replenishments.every((attempt) => !attempt.error),
+  replenishments.find((attempt) => attempt.error)?.error?.message,
+)
+check(
+  'una sola reposición concurrente modifica stock',
+  replenishments.filter((attempt) => attempt.data?.idempotent_replay === false).length === 1,
+)
+
+const { data: inventoryRows, error: inventoryError } = await admin
+  .from('reward_inventory')
+  .select('available_quantity')
+  .eq('business_id', businessId)
+check(
+  'stock concurrente suma una sola vez',
+  !inventoryError && inventoryRows?.length === 1 && inventoryRows[0].available_quantity === 3,
+  inventoryError?.message ?? `inventario=${JSON.stringify(inventoryRows)}`,
+)
+
+// H-02: una configuración anterior no puede borrar una reposición ya confirmada.
+const staleReward = await owner.rpc('configure_initial_reward', {
+  target_business_id: businessId,
+  reward_name: 'Premio de concurrencia',
+  reward_cost: 5,
+  initial_stock: 0,
+})
+check('H-02 rechaza configuración de stock obsoleta antes de afiliar', staleReward.error?.code === 'P0001', staleReward.error?.message)
+const stockAfterStale = await owner.rpc('get_business_setup', { target_business_id: businessId })
+check('H-02 conserva las unidades repuestas', !stockAfterStale.error && stockAfterStale.data?.reward?.available_quantity === 3, stockAfterStale.error?.message)
+
+const secondRequestKey = crypto.randomUUID()
+const { data: secondRegistration, error: secondRegistrationError } = await owner.rpc('register_business', {
+  ...businessPayload,
+  business_name: `Negocio aprobación primero ${suffix}`,
+  business_address: 'Av. Prueba 456',
+  request_key: secondRequestKey,
+})
+check('segundo negocio registrado', !secondRegistrationError, secondRegistrationError?.message)
+
+const secondBusinessId = secondRegistration?.business_id
+if (!secondBusinessId) {
+  console.error('No se obtuvo el segundo negocio para probar el orden aprobación-configuración.')
+  process.exit(1)
+}
+
+const { error: secondApprovalError } = await reviewer.rpc('review_business', {
+  target_business_id: secondBusinessId,
+  decision: 'APPROVE',
+  decision_reason: null,
+})
+check('segundo negocio aprobado antes de configurar', !secondApprovalError, secondApprovalError?.message)
+
+const { data: secondProgram, error: secondProgramError } = await owner.rpc('configure_stamp_program', {
+  target_business_id: secondBusinessId,
+  program_name: 'Sellos aprobación primero',
+  minimum_purchase_amount: null,
+  allow_visit_without_purchase: false,
+})
+check(
+  'programa aprobado sigue borrador sin recompensa',
+  !secondProgramError && secondProgram?.status === 'DRAFT',
+  secondProgramError?.message,
+)
+
+const { data: secondReward, error: secondRewardError } = await owner.rpc('configure_initial_reward', {
+  target_business_id: secondBusinessId,
+  reward_name: 'Premio aprobación primero',
+  reward_cost: 4,
+  initial_stock: 1,
+})
+check(
+  'configuración posterior activa automáticamente',
+  !secondRewardError && secondReward?.program_status === 'ACTIVE',
+  secondRewardError?.message,
+)
 
 const regenerations = await Promise.all(
   Array.from({ length: 4 }, () =>
@@ -287,6 +441,47 @@ const { error: crossTenantError } = await guest.rpc('review_business', {
   decision_reason: null,
 })
 check('un invitado no revisa negocios', Boolean(crossTenantError), crossTenantError?.message)
+
+// H-03: ambas solicitudes compiten por el mismo bloqueo de negocio.
+// Si el cambio gana, el cliente se afilia con el costo nuevo; si pierde, P0001.
+const raceCode = await owner.rpc('regenerate_business_join_code', { target_business_id: secondBusinessId })
+if (raceCode.error || !raceCode.data?.qr_token) throw new Error('No se obtuvo QR para H-03.')
+const [raceJoin, raceCost] = await Promise.all([
+  guest.rpc('join_business', { qr_token: raceCode.data.qr_token }),
+  owner.rpc('configure_initial_reward', {
+    target_business_id: secondBusinessId,
+    reward_name: 'Premio aprobación primero',
+    reward_cost: 6,
+    initial_stock: 1,
+  }),
+])
+check('H-03 afiliación concurrente exitosa', !raceJoin.error && raceJoin.data?.ok === true && raceJoin.data?.created === true, raceJoin.error?.message)
+check('H-03 cambio de costo serializado o rechazado', !raceCost.error || raceCost.error.code === 'P0001', raceCost.error?.message)
+const raceSetup = await owner.rpc('get_business_setup', { target_business_id: secondBusinessId })
+check('H-03 costo final coherente con resultado', !raceSetup.error && raceSetup.data?.reward?.cost === (raceCost.error ? 4 : 6), raceSetup.error?.message)
+const lockedCost = await owner.rpc('configure_initial_reward', {
+  target_business_id: secondBusinessId,
+  reward_name: 'Premio aprobación primero',
+  reward_cost: 7,
+  initial_stock: 1,
+})
+check('H-03 costo queda protegido después de afiliar', lockedCost.error?.code === 'P0001', lockedCost.error?.message)
+
+// H-04: una identidad nueva compite con revocación; comprobar ambos órdenes válidos.
+const revokeGuest = createClient(url, publishableKey, clientOptions)
+const revokeSession = await revokeGuest.auth.signInAnonymously()
+if (revokeSession.error || !revokeSession.data?.user?.id) throw new Error('No se obtuvo identidad para H-04.')
+const [revokeRace, joinRace] = await Promise.all([
+  owner.rpc('revoke_business_join_code', { target_business_id: secondBusinessId }),
+  revokeGuest.rpc('join_business', { qr_token: raceCode.data.qr_token }),
+])
+check('H-04 revocación concurrente exitosa', !revokeRace.error && revokeRace.data?.revoked_count === 1, revokeRace.error?.message)
+check('H-04 afiliación concurrente tiene resultado válido', !joinRace.error && (joinRace.data?.ok === true || joinRace.data?.ok === false), joinRace.error?.message)
+const raceEnrollment = await admin.from('customer_enrollments').select('id', { count: 'exact', head: true })
+  .eq('business_id', secondBusinessId).eq('user_id', revokeSession.data.user.id)
+check('H-04 persistencia coincide con orden de serialización', !raceEnrollment.error && raceEnrollment.count === (joinRace.data?.ok ? 1 : 0), raceEnrollment.error?.message)
+const afterRevoke = await revokeGuest.rpc('join_business', { qr_token: raceCode.data.qr_token })
+check('H-04 QR revocado no admite reintentos', !afterRevoke.error && afterRevoke.data?.ok === false, afterRevoke.error?.message)
 
 const failed = results.filter((result) => !result.ok)
 console.log(`Pruebas de concurrencia EV-01: ${results.length - failed.length}/${results.length} correctas.`)
