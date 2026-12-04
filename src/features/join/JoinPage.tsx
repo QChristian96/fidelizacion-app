@@ -127,12 +127,12 @@ function JoinFlow() {
       <section className="mx-auto max-w-xl px-5 py-14 sm:px-8">
         <PageHeader
           eyebrow="Afiliación"
-          title="Únete al programa de un negocio"
-          description="Escanea el código QR del negocio o abre el enlace de incorporación que te compartieron. También puedes pegar el enlace aquí."
+          title="Obtén tu tarjeta digital"
+          description="Escanea el QR con la cámara de tu teléfono o abre el enlace que te compartió el negocio. Si ya tienes el enlace, puedes pegarlo aquí."
         />
         {error ? <div className="mt-6"><Alert tone="error">{error}</Alert></div> : null}
         <form className="mt-6 space-y-4" onSubmit={handleOpenPastedLink}>
-          <FormField label="Enlace o identificador del negocio">
+          <FormField label="Enlace del negocio" hint="Pega el enlace completo que recibiste.">
             <input
               className={inputClassName}
               type="text"
@@ -146,8 +146,7 @@ function JoinFlow() {
           </button>
         </form>
         <p className="mt-6 text-sm leading-6 text-slate-600">
-          El código manual de seis dígitos solo funciona junto con el enlace del negocio para mantener el
-          aislamiento entre negocios.
+          ¿Te dieron un código de seis dígitos? Primero abre o pega el enlace del negocio. Después podrás ingresar el código para obtener tu tarjeta.
         </p>
       </section>
     )
@@ -209,7 +208,7 @@ function JoinFlow() {
         </FormField>
 
         <button className={primaryButtonClassName} type="submit" disabled={joining || manualCode.length !== 6}>
-          {joining ? 'Validando…' : 'Unirme'}
+          {joining ? 'Validando…' : 'Obtener mi tarjeta'}
         </button>
       </form>
     </section>
