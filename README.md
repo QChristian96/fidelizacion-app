@@ -1,6 +1,6 @@
 # fidelizacion-app
 
-Tarjeta digital de fidelización para pequeños y medianos negocios de Perú, con arquitectura SaaS multiempresa. EV-01 implementa identidad, negocios e incorporación; EV-01.1 Bloque 1 agrega localmente recompensa inicial, inventario mínimo, activación condicionada y QR estable. Acumulaciones, canjes, reportes y frontend comercial aún no están implementados.
+Tarjeta digital de fidelización para pequeños y medianos negocios de Perú, con arquitectura SaaS multiempresa. EV-01 implementa identidad, negocios e incorporación; EV-01.1 está implementada y desplegada en desarrollo: onboarding comercial, recompensa inicial, inventario y reposición recuperable, activación condicionada, QR estable y tarjeta digital del cliente. Acumulaciones reales, caja, canjes y reportes permanecen pendientes.
 
 ## Alcance del MVP
 
@@ -137,11 +137,11 @@ Cloudflare Pages aplica su fallback nativo de SPA porque el build contiene `inde
 12. [Línea base comercial UX-05](docs/UX05_BASELINE.md)
 13. [Plan EV-01.1](docs/EV01_1_IMPLEMENTATION_PLAN.md)
 14. [Contratos backend EV-01.1](docs/EV01_1_CONTRACTS.md)
-14. [Prototipo UX-05 (simulación local)](docs/prototypes/fideliza-ux05.html)
+15. [Prototipo UX-05 (simulación local)](docs/prototypes/fideliza-ux05.html)
 
 ## Estado
 
-Las etapas 2.4–2.6 y 2.7.1 están cerradas. EV-01/HF01/HF02 está desplegada; el pipeline n.º 4 concluyó exitosamente y el responsable reportó 12/12 pruebas manuales. UX-05 superó 10/10 pruebas funcionales del prototipo; la autonomía aún debe medirse. CD-01 fue integrado y EV-01.1 Bloque 1 backend está implementado y validado localmente en rama temporal, pendiente de revisión y sin operaciones remotas. Consultar [docs/09-progreso.md](docs/09-progreso.md), [UX-05](docs/UX05_BASELINE.md) y [contratos EV-01.1](docs/EV01_1_CONTRACTS.md).
+EV-01 y EV-01.1 cerradas para desarrollo (2026-12-05). Línea base funcional: PR #7, commit `645116f`, [run #22](https://github.com/QChristian96/fidelizacion-app/actions/runs/47568544945), 306/306 comprobaciones automatizadas, siete migraciones remotas sincronizadas y 147 comprobaciones manuales reportadas de EV-01.1. Auditoría npm local completa y de producción: cero vulnerabilidades detectadas en esa ejecución. Aplicación: https://fidelizacion-dev.pages.dev. EV-02 pendiente de autorización independiente. El piloto comercial no está autorizado. Ver [progreso](docs/09-progreso.md), [plan de pruebas](docs/07-plan-pruebas.md) y [contratos](docs/EV01_1_CONTRACTS.md).
 
 ## Colaboración
 
