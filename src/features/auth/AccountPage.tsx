@@ -1,12 +1,13 @@
-import { useEffect, useState } from 'react'
-import type { FormEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 
-import { Alert, FormField, LoadingMessage, PageHeader, StatusBadge, inputClassName, primaryButtonClassName, secondaryButtonClassName } from '../../components/ui'
+import { Icon } from '../../components/Icon'
+import { GuestSessionNotice } from '../../components/GuestSessionNotice'
+import { Alert, LoadingMessage, PageHeader, StatusBadge, primaryButtonClassName, secondaryButtonClassName } from '../../components/ui'
 import { supabase } from '../../integrations/supabase/client'
 import { getMyContext } from '../../integrations/supabase/rpc'
 import type { MyContext } from '../../integrations/supabase/types'
-import { describeAuthError, useSession } from './session'
+import { useSession } from './session'
 
 export function AccountPage() {
   const state = useSession()
@@ -17,187 +18,116 @@ function AccountPageContent({ session, loading }: ReturnType<typeof useSession>)
   const navigate = useNavigate()
   const [context, setContext] = useState<MyContext | null>(null)
   const [contextError, setContextError] = useState<string | null>(null)
-  const [linkEmail, setLinkEmail] = useState('')
-  const [linkMessage, setLinkMessage] = useState<string | null>(null)
-  const [linkError, setLinkError] = useState<string | null>(null)
-  const [linking, setLinking] = useState(false)
+  const [logoutError, setLogoutError] = useState<string | null>(null)
+  const [loggingOut, setLoggingOut] = useState(false)
+  const logoutBusy = useRef(false)
+  const logoutDialog = useRef<HTMLDialogElement>(null)
+  const cancelLogout = useRef<HTMLButtonElement>(null)
+  const logoutTrigger = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
-    if (!session) {
-      return
-    }
-
+    if (!session) return
     let active = true
     getMyContext()
-      .then((value) => {
-        if (active && value.user_id === session.user.id) {
-          setContext(value)
-          setContextError(null)
+      .then(value => {
+        if (!active) return
+        if (value.user_id !== session.user.id) {
+          setContextError('No pudimos cargar tu cuenta. Vuelve a intentarlo.')
+          return
         }
+        setContext(value)
+        setContextError(null)
       })
-      .catch((error: unknown) => {
-        if (active) {
-          setContextError(error instanceof Error ? error.message : 'No pudimos cargar tu contexto.')
-        }
-      })
-
-    return () => {
-      active = false
-    }
+      .catch(() => { if (active) setContextError('No pudimos cargar tu cuenta.') })
+    return () => { active = false }
   }, [session])
 
   async function handleLogout() {
-    if (session?.user.is_anonymous && !window.confirm('Si cierras esta sesión de invitado, podrías perder el acceso a tus tarjetas. ¿Continuar?')) return
-    await supabase.auth.signOut()
-    navigate('/')
-  }
-
-  async function handleLinkEmail(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    setLinking(true)
-    setLinkError(null)
-    setLinkMessage(null)
-
-    const { error } = await supabase.auth.updateUser({ email: linkEmail.trim() })
-
-    setLinking(false)
-
-    if (error) {
-      setLinkError(describeAuthError(error.message))
-      return
+    if (logoutBusy.current) return
+    logoutBusy.current = true
+    setLoggingOut(true)
+    setLogoutError(null)
+    try {
+      const { error } = await supabase.auth.signOut()
+      if (error) throw error
+      logoutDialog.current?.close()
+      navigate('/')
+    } catch {
+      setLogoutError('No pudimos cerrar la sesión. Inténtalo de nuevo.')
+    } finally {
+      logoutBusy.current = false
+      setLoggingOut(false)
     }
-
-    setLinkMessage('Enviamos un correo de confirmación. La vinculación asocia el correo a esta identidad; la recuperación en otro dispositivo se habilitará más adelante.')
   }
 
-  if (loading) {
-    return (
-      <section className="mx-auto max-w-3xl px-5 py-14 sm:px-8">
-        <LoadingMessage>Cargando tu cuenta…</LoadingMessage>
-      </section>
-    )
+  function requestLogout() {
+    if (logoutBusy.current) return
+    setLogoutError(null)
+    if (session?.user.is_anonymous) {
+      logoutDialog.current?.showModal()
+      cancelLogout.current?.focus()
+    } else {
+      void handleLogout()
+    }
   }
 
-  if (!session) {
-    return (
-      <section className="mx-auto max-w-xl px-5 py-14 sm:px-8">
-        <PageHeader eyebrow="Cuenta" title="Inicia sesión para continuar" />
-        <div className="mt-8 flex flex-wrap gap-3">
-          <Link className={primaryButtonClassName} to="/ingresar">
-            Ingresar
-          </Link>
-          <Link className={secondaryButtonClassName} to="/registro">
-            Crear cuenta
-          </Link>
-        </div>
-      </section>
-    )
-  }
+  if (loading) return <section className="mx-auto max-w-3xl px-4 py-6 sm:px-8"><LoadingMessage>Cargando tu cuenta…</LoadingMessage></section>
+  if (!session) return <section className="mx-auto max-w-xl space-y-4 px-4 py-6 sm:px-8"><PageHeader eyebrow="Cuenta" title="Inicia sesión para continuar" /><div className="flex flex-wrap gap-2"><Link className={primaryButtonClassName} to="/ingresar">Ingresar</Link><Link className={secondaryButtonClassName} to="/registro">Crear cuenta</Link></div></section>
 
   const isGuest = session.user.is_anonymous === true
 
-  return (
-    <section className="mx-auto max-w-3xl space-y-8 px-5 py-14 sm:px-8">
-      <PageHeader
-        eyebrow="Cuenta"
-        title={isGuest ? 'Sesión de invitado' : 'Tu cuenta'}
-        description={isGuest ? 'Conserva esta sesión para volver a tus tarjetas.' : 'Gestiona tus negocios y tus tarjetas.'}
-      />
-
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <dl className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <dt className="text-xs font-bold uppercase tracking-wide text-slate-500">Correo</dt>
-            <dd className="mt-1 break-all font-semibold text-slate-900">{session.user.email ?? 'Sin correo vinculado'}</dd>
-          </div>
-          <div>
-            <dt className="text-xs font-bold uppercase tracking-wide text-slate-500">Tipo de identidad</dt>
-            <dd className="mt-1 font-semibold text-slate-900">{isGuest ? 'Invitado' : 'Permanente'}</dd>
-          </div>
-          <div>
-            <dt className="text-xs font-bold uppercase tracking-wide text-slate-500">Rol de plataforma</dt>
-            <dd className="mt-1 font-semibold text-slate-900">{context?.is_platform_admin ? 'Administrador' : 'Usuario'}</dd>
-          </div>
-        </dl>
-
-        <div className="mt-6 flex flex-wrap gap-3">
-          <button className={secondaryButtonClassName} type="button" onClick={handleLogout}>
-            Cerrar sesión
-          </button>
-          {!isGuest && <Link className={primaryButtonClassName} to="/panel">Mi negocio</Link>}
-          {context?.is_platform_admin ? (
-            <Link className={primaryButtonClassName} to="/admin">
-              Revisión de negocios
-            </Link>
-          ) : null}
-        </div>
+  return <section className="mx-auto max-w-3xl space-y-3 px-4 py-4 sm:px-8 sm:py-8">
+    <h1 className="text-xl font-bold tracking-tight sm:text-3xl">Mi cuenta</h1>
+    <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4">
+      <span className="grid size-12 shrink-0 place-items-center rounded-full bg-teal-50 text-teal-800"><Icon name="user" className="size-7" /></span>
+      <div className="min-w-0">
+        <h2 className="break-words font-bold">{isGuest ? 'Hola, cliente' : 'Tu cuenta'}</h2>
+        <p className="break-all text-sm text-slate-600">{isGuest ? 'Modo invitado' : session.user.email ?? 'Cuenta registrada'}</p>
       </div>
+    </div>
 
-      {isGuest ? (
-        <div className="space-y-4 rounded-2xl border border-amber-200 bg-amber-50 p-6">
-          <h2 className="text-lg font-bold text-amber-950">Vincula un correo (opcional)</h2>
-          <p className="text-sm leading-6 text-amber-900">
-            Si eliminas la sesión de este dispositivo o borras los datos del navegador, perderás esta
-            identidad y tus beneficios. Vincular un correo no habilita todavía la recuperación en otro
-            dispositivo; esa función todavía no está disponible.
-          </p>
-          {linkMessage ? <Alert tone="success">{linkMessage}</Alert> : null}
-          {linkError ? <Alert tone="error">{linkError}</Alert> : null}
-          <form className="flex flex-col gap-3 sm:flex-row sm:items-end" onSubmit={handleLinkEmail}>
-            <div className="flex-1">
-              <FormField label="Correo electrónico">
-                <input
-                  className={inputClassName}
-                  type="email"
-                  required
-                  value={linkEmail}
-                  onChange={(event) => setLinkEmail(event.target.value)}
-                />
-              </FormField>
-            </div>
-            <button className={primaryButtonClassName} type="submit" disabled={linking}>
-              {linking ? 'Enviando…' : 'Vincular correo'}
-            </button>
-          </form>
-        </div>
-      ) : null}
+    {isGuest && <GuestSessionNotice />}
 
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h2 className="text-lg font-bold">Negocios y afiliaciones</h2>
-        {contextError ? <div className="mt-4"><Alert tone="error">{contextError}</Alert></div> : null}
-        {!context && !contextError ? <div className="mt-4"><LoadingMessage /></div> : null}
-        {context && context.memberships.length === 0 && context.enrollments.length === 0 ? (
-          <p className="mt-3 text-sm text-slate-600">Aún no participas en ningún negocio.</p>
-        ) : null}
-        {context && context.memberships.length > 0 ? (
-          <ul className="mt-4 space-y-3">
-            {context.memberships.map((membership) => (
-              <li key={membership.business_id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 px-4 py-3">
-                <div>
-                  <p className="font-semibold">{membership.business_name}</p>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{membership.roles.join(', ')}</p>
-                </div>
-                <div className="flex items-center gap-3">
-                  <StatusBadge status={membership.business_status} />
-                  <Link className="text-sm font-bold text-teal-700 underline-offset-4 hover:underline" to={`/panel/${membership.business_id}`}>
-                    Gestionar
-                  </Link>
-                </div>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-        {context && context.enrollments.length > 0 ? (
-          <ul className="mt-4 space-y-3">
-            {context.enrollments.map((enrollment) => (
-              <li key={enrollment.enrollment_id} className="rounded-xl border border-slate-200 px-4 py-3">
-                <p className="font-semibold">{enrollment.business_name}</p>
-                <Link className="font-semibold text-emerald-800 underline" to={'/tarjetas/' + enrollment.business_id}>Ver mi tarjeta</Link>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-      </div>
+    {contextError && <div className="space-y-2"><Alert tone="error">{contextError}</Alert><button type="button" className={secondaryButtonClassName} onClick={() => window.location.reload()}>Reintentar</button></div>}
+    {!context && !contextError && <LoadingMessage>Cargando tu cuenta…</LoadingMessage>}
+
+    {!isGuest && <section className="rounded-2xl border border-slate-200 bg-white p-3">
+      <div className="flex items-center justify-between gap-2"><h2 className="flex items-center gap-2 font-bold"><Icon name="store" className="size-5 text-teal-800" />Mis negocios</h2><Link className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-teal-800" to="/panel">Mi negocio<Icon name="chevron" className="size-4" /></Link></div>
+      {context?.memberships.map(membership => <Link key={membership.business_id} className="flex min-h-14 items-center gap-2 border-t border-slate-100 py-2" to={'/panel/' + membership.business_id}>
+        <span className="min-w-0 flex-1 break-words text-sm font-semibold">{membership.business_name}</span>
+        <StatusBadge status={membership.business_status} /><Icon name="chevron" className="size-4 shrink-0 text-slate-500" />
+      </Link>)}
+      {context && context.memberships.length === 0 && <p className="text-sm text-slate-600">Aún no tienes negocios registrados.</p>}
+    </section>}
+    {context?.is_platform_admin && <Link className={secondaryButtonClassName + ' w-full gap-2'} to="/admin"><Icon name="shield" />Revisión de negocios<Icon name="chevron" className="ml-auto size-4" /></Link>}
+
+    <section className="rounded-2xl border border-slate-200 bg-white p-3">
+      <Link to="/tarjetas" className="flex min-h-11 items-center gap-2"><Icon name="card" className="size-5 text-teal-800" /><h2 className="flex-1 font-bold">Mis tarjetas</h2>{context && <span className="text-sm font-semibold text-slate-600">{context.enrollments.length}</span>}<Icon name="chevron" className="size-4 text-slate-500" /></Link>
+      {context?.enrollments.map(enrollment => <Link key={enrollment.enrollment_id} to={'/tarjetas/' + enrollment.business_id} className="flex min-h-12 items-center gap-2 border-t border-slate-100 py-2">
+        <span className="min-w-0 flex-1 break-words text-sm font-semibold">{enrollment.business_name}</span><Icon name="chevron" className="size-4 shrink-0 text-slate-500" />
+      </Link>)}
+      {context && context.enrollments.length === 0 && <p className="py-1 text-sm text-slate-600">Aún no tienes tarjetas.</p>}
     </section>
-  )
+
+    <details className="rounded-xl border border-slate-200 bg-white px-3 py-1">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 font-semibold [&::-webkit-details-marker]:hidden"><Icon name="help" className="size-5 text-slate-600" /><span className="flex-1">Ayuda</span><Icon name="chevron" className="size-4 text-slate-500" /></summary>
+      <p className="pb-3 text-sm text-slate-600">Para obtener otra tarjeta, abre el enlace o escanea el QR que te entrega el negocio.</p>
+      <Link to="/unirse" className="mb-2 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-teal-800"><Icon name="plus" />Obtener otra tarjeta</Link>
+    </details>
+
+    {!isGuest && logoutError && <Alert tone="error">{logoutError}</Alert>}
+    <button ref={logoutTrigger} type="button" disabled={loggingOut} onClick={requestLogout} className="flex min-h-12 w-full items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-left text-sm font-semibold text-red-800 hover:bg-red-50 disabled:opacity-50"><Icon name="logout" />{loggingOut ? 'Cerrando sesión…' : 'Cerrar sesión'}</button>
+
+    <dialog ref={logoutDialog} aria-labelledby="logout-title" aria-describedby="logout-warning" onCancel={event => { if (loggingOut) event.preventDefault() }} onClose={() => logoutTrigger.current?.focus()} className="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-1.5rem)] max-w-md overflow-y-auto rounded-2xl border border-slate-200 bg-white p-4 shadow-xl backdrop:bg-slate-950/40">
+      <div className="flex items-start gap-3">
+        <span className="grid size-11 shrink-0 place-items-center rounded-full bg-amber-100 text-amber-900"><Icon name="alert" className="size-6" /></span>
+        <div className="min-w-0 flex-1"><h2 id="logout-title" className="font-bold">¿Cerrar sesión?</h2><p id="logout-warning" className="mt-1 text-sm leading-6 text-slate-700">Puedes perder el acceso a tus tarjetas de invitado. Todavía no podemos recuperarlas si cierras esta sesión.</p></div>
+      </div>
+      {logoutError && <div className="mt-3"><Alert tone="error">{logoutError}</Alert></div>}
+      <div className="mt-4 grid gap-2 min-[360px]:grid-cols-2">
+        <button ref={cancelLogout} type="button" disabled={loggingOut} className={primaryButtonClassName} onClick={() => logoutDialog.current?.close()}>Conservar sesión</button>
+        <button type="button" disabled={loggingOut} className="inline-flex min-h-11 items-center justify-center rounded-lg border border-red-200 px-3 py-2 text-sm font-bold text-red-800 hover:bg-red-50 disabled:opacity-50" onClick={() => void handleLogout()}>{loggingOut ? 'Cerrando…' : 'Cerrar sesión'}</button>
+      </div>
+    </dialog>
+  </section>
 }

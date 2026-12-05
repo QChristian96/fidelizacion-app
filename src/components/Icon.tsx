@@ -23,6 +23,10 @@ const paths = {
   link: <><path d="m10 13 4-4m-5 6-2 2a4 4 0 0 1-6-6l4-4a4 4 0 0 1 6 0m2 10a4 4 0 0 0 6 0l4-4a4 4 0 0 0-6-6l-2 2" transform="translate(1 0) scale(.92)" /></>,
   alert: <><path d="M10.3 4.5 2.5 18a2 2 0 0 0 1.7 3h15.6a2 2 0 0 0 1.7-3L13.7 4.5a2 2 0 0 0-3.4 0zM12 9v4m0 4h.01" /></>,
   trash: <><path d="M3 6h18M8 6V3h8v3M5 6l1 15h12l1-15M10 10v7m4-7v7" /></>,
+  shield: <><path d="m12 3 8 3v6c0 5-4 8-8 10-4-2-8-5-8-10V6z" /><path d="m9 12 2 2 4-4" /></>,
+  check: <path d="m5 12 4 4L19 6" />,
+  help: <><circle cx="12" cy="12" r="9" /><path d="M9 9a3 3 0 1 1 5 2c-2 1-2 2-2 3m0 3h.01" /></>,
+  logout: <><path d="M10 4H5v16h5M9 12h12m-4-4 4 4-4 4" /></>,
 } satisfies Record<string, ReactNode>
 
 export type IconName = keyof typeof paths

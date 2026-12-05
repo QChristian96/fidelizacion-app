@@ -21,7 +21,7 @@ export function AppLayout() {
   const navigation = [...publicNavigation, ...(session ? (session.user.is_anonymous ? sessionNavigation.filter(item => item.to !== '/panel') : sessionNavigation) : guestNavigation)]
 
   return (
-    <div className={"min-h-dvh bg-slate-50 text-slate-950" + (session ? " pb-[calc(4.75rem+env(safe-area-inset-bottom))] md:pb-0" : "")}>
+    <div className="flex min-h-dvh flex-col bg-slate-50 text-slate-950">
       <a
         href="#contenido-principal"
         className="sr-only z-50 rounded-md bg-teal-700 px-4 py-2 text-sm font-semibold text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
@@ -70,11 +70,11 @@ export function AppLayout() {
         </div>
       </header>
 
-      <main id="contenido-principal">
+      <main id="contenido-principal" className="min-w-0 flex-1">
         <Outlet />
       </main>
 
-      {session && <nav aria-label="Navegación móvil" className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] md:hidden">
+      {session && <nav aria-label="Navegación móvil" className="sticky bottom-0 z-30 mt-auto shrink-0 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] md:hidden">
         <ul className="mx-auto flex max-w-lg items-stretch">
           {navigation.filter(item => item.to !== '/').map(item => <li key={item.to} className="min-w-0 flex-1">
             <NavLink to={item.to} end={item.end} className={({ isActive }) => 'flex min-h-16 flex-col items-center justify-center gap-1 px-1 py-2 text-center text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-teal-700 ' + (isActive ? 'bg-teal-50 text-teal-800' : 'text-slate-600')}>

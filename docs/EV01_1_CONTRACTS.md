@@ -164,7 +164,7 @@ Se registran, como mínimo, las acciones `reward.configured`, `reward.inventory.
 - recover_business_registration(target_request_key uuid): lectura de solicitud propia por clave exacta, propietario permanente, null si no corresponde. Sin escritura ni datos de terceros.
 - configure_initial_card: SECURITY INVOKER, compone configure_stamp_program y configure_initial_reward en una sola transacción. Conserva ambas firmas antiguas, autorización y reglas; rollback completo ante fallo. Grants authenticated exclusivamente frente a clientes.
 
-## UX-07 — Código de incorporación recuperable (incremento aprobado, pendiente de CI/despliegue)
+## UX-07 — Código de incorporación recuperable (publicado, run #18)
 
 Este incremento sustituye únicamente la restricción histórica de mostrar el código manual de **incorporación** una sola vez. No cambia el PIN de personal, la autenticación ni autorización de operaciones.
 
@@ -173,4 +173,4 @@ Este incremento sustituye únicamente la restricción histórica de mostrar el c
 - get_business_setup conserva campos y autorización histórica y añade has_active_join_code (registro vigente no revocado, aun si es hash-only); join_code.manual_code es recuperable para propietario permanente de negocio ACTIVE con derivación v1. El administrador sin membresía no recibe ese campo; el QR público sigue siendo legible por la autorización anterior. El conocimiento de un QR permite la misma afiliación; no es secreto de autenticación.
 - Legacy: no se modifica ni regenera automáticamente; un QR hash-only conserva join_code null, con has_active_join_code true. Un QR público anterior conserva su enlace pero manual_code null; el código manual guardado sigue válido. Para disponer de código recuperable, el dueño debe reemplazar expresamente el acceso, invalidando el material anterior.
 - Sin acceso directo a tablas, sin cambios de RLS, rate limit, join_business, revocación, permisos de operación ni dependencias. El helper privado no es invocable por anon/authenticated.
-- La sexta migración y pruebas nuevas se prepararon en docs/ux07 debido a la ausencia de CLI; deben pasar a sus ubicaciones definitivas mediante CLI antes de CI. Las cinco migraciones publicadas permanecen inmutables.
+- Sexta migración 20261204040235_ux07_recoverable_invitation_code.sql generada por CLI y prueba 004 registradas en commit 222b4d9. Run #17 y #18 exitosos (282 comprobaciones); únicamente sexta aplicada en remoto, 6/6. Las cinco anteriores permanecen inmutables.
