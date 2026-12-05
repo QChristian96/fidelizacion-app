@@ -25,6 +25,9 @@ type RpcName =
   | 'regenerate_business_join_code'
   | 'join_business'
   | 'get_my_context'
+  | 'get_my_stamp_card'
+  | 'identify_stamp_customer'
+  | 'award_stamp'
   | 'list_business_review_queue'
   | 'get_business_setup'
 
@@ -171,4 +174,17 @@ export function configureInitialCard(businessId: string, programName: string, mi
 
 export function recoverRewardReplenishment(businessId: string, quantity: number, requestKey: string) {
   return callRpc<{ reward_id: string; available_quantity: number; idempotent_replay: boolean } | null>('recover_reward_replenishment', { target_business_id: businessId, quantity, request_key: requestKey })
+}
+
+export type StampCard = { enrollment_id: string; balance: number; qr_token: string; manual_code: string }
+export type StampCustomer = { ok: true; enrollment_id: string; balance: number; minimum_purchase_amount: number | null; allow_visit_without_purchase: boolean } | { ok: false; error: string }
+export type StampRequest = { enrollmentId: string; kind: 'PURCHASE' | 'VISIT'; amount: number | null; requestKey: string }
+export function getMyStampCard(businessId: string) {
+  return callRpc<StampCard>('get_my_stamp_card', { target_business_id: businessId })
+}
+export function identifyStampCustomer(businessId: string, code: string) {
+  return callRpc<StampCustomer>('identify_stamp_customer', { target_business_id: businessId, customer_code: code })
+}
+export function awardStamp(businessId: string, request: StampRequest) {
+  return callRpc<{ operation_id: string; balance: number; idempotent_replay: boolean }>('award_stamp', { target_business_id: businessId, target_enrollment_id: request.enrollmentId, operation_kind: request.kind, consumption_amount: request.amount, request_key: request.requestKey })
 }

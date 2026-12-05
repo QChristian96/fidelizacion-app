@@ -1,4 +1,5 @@
 import QRCode from 'qrcode'
+import { StampCheckout } from './StampCheckout'
 import { Icon } from '../../components/Icon'
 import type { IconName } from '../../components/Icon'
 import { createPortal } from 'react-dom'
@@ -160,6 +161,7 @@ function BusinessPicker({ context, error }: { context: MyContext | null; error: 
 }
 
 function BusinessDashboard({ businessId }: { businessId: string }) {
+  const { session } = useSession()
   const [setup, setSetup] = useState<BusinessSetup | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -263,6 +265,7 @@ function BusinessDashboard({ businessId }: { businessId: string }) {
         </Alert>
       ) : null}
 
+      {session && <StampCheckout businessId={businessId} userId={session.user.id} rewardName={setup.reward?.name ?? 'Premio'} goal={setup.reward?.cost ?? 1} eligible={setup.business.status === 'ACTIVE' && setup.program?.status === 'ACTIVE' && !!setup.reward?.is_active && setup.branches.some(b=>b.is_active)} disabled={operating} />}
       {['PENDING', 'ACTIVE'].includes(setup.business.status) && (
         <CardPreparation key={JSON.stringify([setup.program, setup.reward])} setup={setup} onSaved={loadSetup} controls={controls} />
       )}
