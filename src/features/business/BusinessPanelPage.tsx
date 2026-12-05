@@ -23,6 +23,7 @@ import {
   getMyContext,
   regenerateBusinessJoinCode,
   replenishInitialReward,
+  recoverRewardReplenishment,
   revokeBusinessJoinCode,
   resubmitBusiness,
 } from '../../integrations/supabase/rpc'
@@ -265,14 +266,14 @@ function BusinessDashboard({ businessId }: { businessId: string }) {
       {['PENDING', 'ACTIVE'].includes(setup.business.status) && (
         <CardPreparation key={JSON.stringify([setup.program, setup.reward])} setup={setup} onSaved={loadSetup} controls={controls} />
       )}
-      {['PENDING', 'ACTIVE'].includes(setup.business.status) && setup.reward?.is_active && (
-        <div className="grid grid-cols-2 items-start gap-3">
-          <InventorySection businessId={businessId} onSaved={loadSetup} controls={controls} />
-          {setup.business.status === 'ACTIVE' && setup.program?.status === 'ACTIVE' && setup.branches.some(branch => branch.is_active)
+      <div className="grid grid-cols-2 items-start gap-3">
+        <InventorySection businessId={businessId} canReplenish={['PENDING', 'ACTIVE'].includes(setup.business.status) && setup.reward?.is_active === true} onSaved={loadSetup} controls={controls} />
+        {['PENDING', 'ACTIVE'].includes(setup.business.status) && setup.reward?.is_active && (
+          setup.business.status === 'ACTIVE' && setup.program?.status === 'ACTIVE' && setup.branches.some(branch => branch.is_active)
             ? <JoinCodeSection businessId={businessId} businessName={setup.business.name} joinCode={setup.join_code} hasActiveCode={setup.has_active_join_code} onSaved={loadSetup} controls={controls} />
-            : <div className="flex min-h-28 flex-col items-center justify-center gap-1 rounded-2xl border border-slate-200 bg-slate-100 p-3 text-center text-slate-600"><Icon name="qr" className="size-7" /><span className="text-sm font-semibold">Invitar clientes</span><span className="text-xs">Cuando se active tu tarjeta</span></div>}
-        </div>
-      )}
+            : <div className="flex min-h-28 flex-col items-center justify-center gap-1 rounded-2xl border border-slate-200 bg-slate-100 p-3 text-center text-slate-600"><Icon name="qr" className="size-7" /><span className="text-sm font-semibold">Invitar clientes</span><span className="text-xs">Cuando se active tu tarjeta</span></div>
+        )}
+      </div>
     </section>
   )
 }
@@ -459,64 +460,113 @@ function CardPreparation({ setup, onSaved, controls }: { setup: BusinessSetup; o
   )
 }
 
-function InventorySection({ businessId, onSaved, controls }: { businessId: string; onSaved: () => Promise<void>; controls: PanelControls }) {
+type PendingReplenishment = { key: string; quantity: number }
+function readReplenishment(storageKey: string): PendingReplenishment | null {
+  const raw = localStorage.getItem(storageKey)
+  if (!raw) return null
+  const value = JSON.parse(raw) as PendingReplenishment
+  if (!value || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value.key) || !Number.isInteger(value.quantity) || value.quantity <= 0 || value.quantity > 2147483647) throw new Error('No pudimos leer la reposición pendiente. No borres los datos; solicita asistencia.')
+  return value
+}
+
+function InventorySection({ businessId, canReplenish, onSaved, controls }: { businessId: string; canReplenish: boolean; onSaved: () => Promise<void>; controls: PanelControls }) {
   const dialog = useRef<HTMLDialogElement>(null)
-  const [quantity, setQuantity] = useState('')
-  const [error, setError] = useState<string | null>(null)
+  const { session } = useSession()
+  const storageKey = 'fideliza.replenish.' + session?.user.id + '.' + businessId
+  const [initial] = useState(() => {
+    try { return { pending: readReplenishment(storageKey), error: null } }
+    catch { return { pending: null, error: 'No pudimos leer la reposición pendiente. No borres los datos; solicita asistencia.' } }
+  })
+  const [pending, setPending] = useState(initial.pending)
+  const [quantity, setQuantity] = useState(initial.pending ? String(initial.pending.quantity) : '')
+  const [error, setError] = useState<string | null>(initial.error)
   const [message, setMessage] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const busy = useRef(false)
-  const pending = useRef<{ key: string; quantity: number } | null>(null)
-  const { session } = useSession()
-  const storageKey = 'fideliza.replenish.' + session?.user.id + '.' + businessId
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (busy.current) return
-    const amount = Number(quantity)
-    if (!Number.isInteger(amount) || amount <= 0 || amount > 2147483647) { setError('Ingresa una cantidad entera positiva.'); return }
-    if (!controls.beginOperation()) return
+  function open() {
+    try {
+      const stored = readReplenishment(storageKey)
+      setPending(stored)
+      setQuantity(stored ? String(stored.quantity) : '')
+      setError(null)
+    } catch { setError('No pudimos leer la reposición pendiente. No borres los datos; solicita asistencia.') }
+    dialog.current?.showModal()
+  }
+
+  async function execute(mode: 'submit' | 'recover') {
+    if (busy.current || !controls.beginOperation()) return
     busy.current = true
     setSaving(true)
     setError(null)
     setMessage(null)
-    let wasPending = true
+    let sent: PendingReplenishment | null = null
+    let fresh = false
     try {
-      const stored = localStorage.getItem(storageKey)
-      if (!pending.current && stored) pending.current = JSON.parse(stored) as { key: string; quantity: number }
-      if (pending.current && pending.current.quantity !== amount) {
-        setQuantity(String(pending.current.quantity))
-        throw new Error('Hay una reposición pendiente de confirmar. Reintenta la cantidad anterior antes de agregar otra.')
+      const stored = readReplenishment(storageKey)
+      if (pending && (!stored || pending.key !== stored.key || pending.quantity !== stored.quantity)) {
+        setPending(stored)
+        setQuantity(stored ? String(stored.quantity) : '')
+        throw new Error('La operación pendiente cambió en otra ventana. Revisa el inventario antes de continuar.')
       }
-      wasPending = !!pending.current
-      pending.current ??= { key: crypto.randomUUID(), quantity: amount }
-      localStorage.setItem(storageKey, JSON.stringify(pending.current))
-      await replenishInitialReward(businessId, amount, pending.current.key)
-      localStorage.removeItem(storageKey)
-      pending.current = null
+      if (stored && !pending) {
+        setPending(stored)
+        setQuantity(String(stored.quantity))
+        throw new Error('Hay una reposición pendiente. Consulta su resultado antes de continuar.')
+      }
+      if (mode === 'recover') {
+        if (!stored) throw new Error('No hay una reposición pendiente en este navegador.')
+        sent = stored
+        const result = await recoverRewardReplenishment(businessId, stored.quantity, stored.key)
+        if (!result) {
+          setError('Aún no encontramos una confirmación. Conserva la misma solicitud. Puedes reintentar cuando el negocio permita reposiciones.')
+          return
+        }
+      } else {
+        if (!canReplenish) throw new Error('El negocio no permite nuevas reposiciones.')
+        const amount = stored?.quantity ?? Number(quantity)
+        if (!Number.isInteger(amount) || amount <= 0 || amount > 2147483647) throw new Error('Ingresa una cantidad entera positiva.')
+        const request = stored ?? { key: crypto.randomUUID(), quantity: amount }
+        localStorage.setItem(storageKey, JSON.stringify(request))
+        setPending(request)
+        setQuantity(String(request.quantity))
+        sent = request
+        fresh = !stored
+        await replenishInitialReward(businessId, request.quantity, request.key)
+      }
+      const latest = readReplenishment(storageKey)
+      const confirmedKey = sent?.key
+      // Do not delete a different request created by another tab.
+      if (latest && latest.key === confirmedKey) localStorage.removeItem(storageKey)
+      setPending(readReplenishment(storageKey))
       setQuantity('')
-      setMessage('Premios agregados correctamente.')
-      await onSaved()
+      setMessage('Reposición confirmada. Consulta el inventario actualizado.')
       dialog.current?.close()
+      await onSaved()
     } catch (e) {
-      // Only clear a definitive rejection if this was a fresh attempt. A replay may have committed earlier.
-      if (isDefinitiveInputError(e) && !wasPending) {
-        localStorage.removeItem(storageKey)
-        pending.current = null
+      // A definitive input rejection of a new request is safe to correct; never discard a previously uncertain request.
+      if (fresh && sent && isDefinitiveInputError(e)) {
+        try {
+          if (readReplenishment(storageKey)?.key === sent.key) localStorage.removeItem(storageKey)
+          setPending(readReplenishment(storageKey))
+        } catch { /* Preserve the original error and avoid another write. */ }
       }
-      setError(e instanceof Error ? e.message : 'No pudimos confirmar la reposición. Reintenta la misma cantidad.')
+      setError(e instanceof Error ? e.message : 'No pudimos confirmar la reposición. Conserva la misma solicitud.')
     } finally { busy.current = false; setSaving(false); controls.endOperation() }
   }
 
+  if (!canReplenish && !pending && !initial.error) return null
   return <section className="min-w-0">
-    <button className="flex min-h-28 w-full flex-col items-center justify-center gap-1 rounded-2xl border border-emerald-200 bg-white p-3 text-center text-emerald-800 hover:bg-emerald-50 disabled:opacity-50" type="button" disabled={controls.operating} onClick={() => dialog.current?.showModal()}><Icon name="package" className="size-7" /><span className="text-sm font-bold">Reponer premios</span></button>
+    <button className="flex min-h-28 w-full flex-col items-center justify-center gap-1 rounded-2xl border border-emerald-200 bg-white p-3 text-center text-emerald-800 hover:bg-emerald-50 disabled:opacity-50" type="button" disabled={controls.operating} onClick={open}><Icon name="package" className="size-7" /><span className="text-sm font-bold">{pending ? 'Reposición pendiente' : 'Reponer premios'}</span></button>
     {message && <p role="status" className="mt-1 text-xs text-emerald-800">{message}</p>}
     <dialog ref={dialog} aria-labelledby="inventory-title" onCancel={event => { if (saving) event.preventDefault() }} className="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-sm overflow-y-auto rounded-2xl border border-slate-200 bg-white p-4 shadow-xl backdrop:bg-slate-950/40">
-      <div className="flex items-center justify-between gap-2"><h2 id="inventory-title" className="text-lg font-bold">Reponer premios</h2><button type="button" aria-label="Cerrar reposición" disabled={saving} className="grid size-11 place-items-center rounded-lg text-slate-600" onClick={() => dialog.current?.close()}><Icon name="close" /></button></div>
-      <form onSubmit={submit} className="space-y-3">
+      <div className="flex items-center justify-between gap-2"><h2 id="inventory-title" className="text-lg font-bold">{pending ? 'Reposición pendiente' : 'Reponer premios'}</h2><button type="button" aria-label="Cerrar reposición" disabled={saving} className="grid size-11 place-items-center rounded-lg text-slate-600" onClick={() => dialog.current?.close()}><Icon name="close" /></button></div>
+      <form onSubmit={event => { event.preventDefault(); void execute('submit') }} className="space-y-3">
         {error && <Alert tone="error">{error}</Alert>}
-        <FormField label="¿Cuántos premios vas a agregar?"><input className={inputClassName} type="number" inputMode="numeric" min={1} max={2147483647} step={1} required value={quantity} disabled={saving || controls.operating} onChange={e => setQuantity(e.target.value)} /></FormField>
-        <button className={primaryButtonClassName + ' w-full'} type="submit" disabled={saving || controls.operating}>{saving ? 'Agregando…' : 'Agregar premios'}</button>
+        {pending && <Alert tone="warning">Hay una solicitud de {pending.quantity} unidades sin confirmar. Consulta su resultado o reintenta la misma solicitud, sin duplicar el incremento.</Alert>}
+        <FormField label="¿Cuántos premios vas a agregar?"><input className={inputClassName} type="number" inputMode="numeric" min={1} max={2147483647} step={1} required value={quantity} disabled={saving || controls.operating || !!pending || !canReplenish} onChange={e => setQuantity(e.target.value)} /></FormField>
+        {pending && <button className={secondaryButtonClassName + ' w-full'} type="button" disabled={saving || controls.operating} onClick={() => void execute('recover')}>Consultar resultado</button>}
+        {canReplenish && <button className={primaryButtonClassName + ' w-full'} type="submit" disabled={saving || controls.operating}>{saving ? 'Confirmando…' : pending ? 'Reintentar misma reposición' : 'Agregar premios'}</button>}
       </form>
     </dialog>
   </section>

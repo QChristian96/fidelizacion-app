@@ -20,6 +20,7 @@ type RpcName =
   | 'configure_initial_card'
   | 'recover_business_registration'
   | 'replenish_initial_reward'
+  | 'recover_reward_replenishment'
   | 'revoke_business_join_code'
   | 'regenerate_business_join_code'
   | 'join_business'
@@ -166,4 +167,8 @@ export function recoverBusinessRegistration(requestKey: string) {
 
 export function configureInitialCard(businessId: string, programName: string, minimum: number | null, allowVisit: boolean, reward: string, cost: number, stock: number) {
   return callRpc<ProgramConfigurationResult>('configure_initial_card', { target_business_id: businessId, program_name: programName, minimum_purchase_amount: minimum, allow_visit_without_purchase: allowVisit, reward_name: reward, reward_cost: cost, initial_stock: stock })
+}
+
+export function recoverRewardReplenishment(businessId: string, quantity: number, requestKey: string) {
+  return callRpc<{ reward_id: string; available_quantity: number; idempotent_replay: boolean } | null>('recover_reward_replenishment', { target_business_id: businessId, quantity, request_key: requestKey })
 }

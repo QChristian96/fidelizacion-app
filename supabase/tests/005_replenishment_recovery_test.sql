@@ -1,0 +1,50 @@
+begin;
+create extension if not exists pgtap with schema extensions;
+select no_plan();
+create temporary table ct_state (key text primary key, value text not null);
+grant select, insert, update on ct_state to authenticated;
+insert into auth.users (id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at,is_anonymous) values
+('91000000-0000-0000-0000-000000000001','authenticated','authenticated','ct01-0@test.local',extensions.crypt('Password123!',extensions.gen_salt('bf')),now(),'{}'::jsonb,'{}'::jsonb,now(),now(),false),
+('92000000-0000-0000-0000-000000000002','authenticated','authenticated','ct01-1@test.local',extensions.crypt('Password123!',extensions.gen_salt('bf')),now(),'{}'::jsonb,'{}'::jsonb,now(),now(),false),
+('93000000-0000-0000-0000-000000000003','authenticated','authenticated','ct01-2@test.local',extensions.crypt('Password123!',extensions.gen_salt('bf')),now(),'{}'::jsonb,'{}'::jsonb,now(),now(),false),
+('94000000-0000-0000-0000-000000000004','authenticated','authenticated',null,null,null,'{}'::jsonb,'{}'::jsonb,now(),now(),true);
+select private.assign_first_platform_admin('91000000-0000-0000-0000-000000000001');
+select ok(not has_function_privilege('anon','public.recover_reward_replenishment(uuid,integer,uuid)','execute'),'anon no invoca recuperación');
+select ok(has_function_privilege('authenticated','public.recover_reward_replenishment(uuid,integer,uuid)','execute'),'authenticated puede invocar RPC protegida');
+select ok(not has_table_privilege('authenticated','public.audit_events','select,insert,update,delete'),'sin acceso directo a auditoría');
+set local role authenticated;
+set local request.jwt.claim.sub = '92000000-0000-0000-0000-000000000002';
+set local request.jwt.claims = '{"sub":"92000000-0000-0000-0000-000000000002","role":"authenticated","is_anonymous":false}';
+insert into ct_state select 'business', public.register_business('Negocio CT01',null,'Av. Prueba 123','Lima','Principal','96000000-0000-4000-8000-000000000001')->>'business_id';
+select lives_ok($test$select public.configure_initial_card((select value::uuid from ct_state where key = 'business'),'Tarjeta CT01',20,false,'Premio CT01',5,10)$test$,'preparación de tarjeta');
+select is(public.recover_reward_replenishment((select value::uuid from ct_state where key = 'business'), 5, '95000000-0000-4000-8000-000000000001'), null::jsonb, 'sin evento no inventa confirmación');
+select is(public.replenish_initial_reward((select value::uuid from ct_state where key = 'business'), 5, '95000000-0000-4000-8000-000000000001')->>'available_quantity', '15', 'primera reposición incrementa stock');
+select is(public.recover_reward_replenishment((select value::uuid from ct_state where key = 'business'), 5, '95000000-0000-4000-8000-000000000001')->>'available_quantity', '15', 'recupera resultado original');
+select is(public.recover_reward_replenishment((select value::uuid from ct_state where key = 'business'), 5, '95000000-0000-4000-8000-000000000001')->>'idempotent_replay', 'true', 'recuperación indica replay');
+select is(public.replenish_initial_reward((select value::uuid from ct_state where key = 'business'), 3, '95000000-0000-4000-8000-000000000002')->>'available_quantity', '18', 'segunda reposición');
+select is(public.recover_reward_replenishment((select value::uuid from ct_state where key = 'business'), 5, '95000000-0000-4000-8000-000000000001')->>'available_quantity', '15', 'recuperación conserva resultado histórico');
+select throws_ok($test$select public.recover_reward_replenishment((select value::uuid from ct_state where key = 'business'), 6, '95000000-0000-4000-8000-000000000001')$test$, '22023', null, 'cantidad distinta rechazada');
+select throws_ok($test$select public.recover_reward_replenishment((select value::uuid from ct_state where key = 'business'), 0, '95000000-0000-4000-8000-000000000001')$test$, '22023', null, 'cantidad cero rechazada');
+set local request.jwt.claim.sub = '91000000-0000-0000-0000-000000000001';
+set local request.jwt.claims = '{"sub":"91000000-0000-0000-0000-000000000001","role":"authenticated","is_anonymous":false}';
+select lives_ok($test$select public.review_business((select value::uuid from ct_state where key = 'business'),'REJECT','Prueba CT01')$test$,'rechazo de solicitud pendiente');
+select throws_ok($test$select public.recover_reward_replenishment((select value::uuid from ct_state where key = 'business'), 5, '95000000-0000-4000-8000-000000000001')$test$, '42501', null, 'administrador sin membresía no recupera');
+set local request.jwt.claim.sub = '93000000-0000-0000-0000-000000000003';
+set local request.jwt.claims = '{"sub":"93000000-0000-0000-0000-000000000003","role":"authenticated","is_anonymous":false}';
+select throws_ok($test$select public.recover_reward_replenishment((select value::uuid from ct_state where key = 'business'), 5, '95000000-0000-4000-8000-000000000001')$test$, '42501', null, 'otro propietario no recupera');
+select throws_ok($test$select public.replenish_initial_reward((select value::uuid from ct_state where key = 'business'), 5, '95000000-0000-4000-8000-000000000001')$test$, '42501', null, 'otro propietario no repone');
+set local request.jwt.claim.sub = '94000000-0000-0000-0000-000000000004';
+set local request.jwt.claims = '{"sub":"94000000-0000-0000-0000-000000000004","role":"authenticated","is_anonymous":true}';
+select throws_ok($test$select public.recover_reward_replenishment((select value::uuid from ct_state where key = 'business'), 5, '95000000-0000-4000-8000-000000000001')$test$, '42501', null, 'invitado no recupera');
+set local request.jwt.claim.sub = '92000000-0000-0000-0000-000000000002';
+set local request.jwt.claims = '{"sub":"92000000-0000-0000-0000-000000000002","role":"authenticated","is_anonymous":false}';
+select is(public.recover_reward_replenishment((select value::uuid from ct_state where key = 'business'), 5, '95000000-0000-4000-8000-000000000001')->>'available_quantity', '15', 'recupera en negocio rechazado');
+select is(public.replenish_initial_reward((select value::uuid from ct_state where key = 'business'), 5, '95000000-0000-4000-8000-000000000001')->>'idempotent_replay', 'true', 'reintento confirmado en negocio rechazado');
+select throws_ok($test$select public.replenish_initial_reward((select value::uuid from ct_state where key = 'business'), 6, '95000000-0000-4000-8000-000000000001')$test$, '22023', null, 'replay con cantidad diferente rechazado');
+select throws_ok($test$select public.replenish_initial_reward((select value::uuid from ct_state where key = 'business'), 2, '95000000-0000-4000-8000-000000000003')$test$, 'P0001', null, 'no admite nueva reposición en rechazado');
+select is(public.recover_reward_replenishment((select value::uuid from ct_state where key = 'business'), 2, '95000000-0000-4000-8000-000000000003'), null::jsonb, 'ausencia no confirma una operación');
+reset role;
+select is((select available_quantity from public.reward_inventory where business_id = (select value::uuid from ct_state where key = 'business')), 18, 'stock final sin duplicación');
+select is((select count(*) from public.audit_events where business_id = (select value::uuid from ct_state where key = 'business') and action = 'reward.inventory.replenished'), 2::bigint, 'solo dos eventos de reposición');
+select * from finish();
+rollback;
