@@ -1,0 +1,10 @@
+begin;
+create extension if not exists pgtap with schema extensions;
+select no_plan();
+select ok(not has_table_privilege('authenticated','public.loyalty_accounts','select,insert,update,delete'),'saldo sin acceso directo');
+select ok(not has_table_privilege('authenticated','public.customer_identifiers','select'),'identificadores sin acceso directo');
+select ok(not has_table_privilege('authenticated','public.loyalty_transactions','insert,update,delete'),'ledger sin escrituras directas');
+select ok(not has_function_privilege('anon','public.award_stamp(uuid,uuid,text,numeric,uuid)','execute'),'anon no acumula');
+select ok(has_function_privilege('authenticated','public.award_stamp(uuid,uuid,text,numeric,uuid)','execute'),'RPC protegida disponible');
+select * from finish();
+rollback;
