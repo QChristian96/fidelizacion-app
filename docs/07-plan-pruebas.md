@@ -177,7 +177,7 @@ Nota EV-01-HF01: `CP-AUT-002` cubre la vinculación de correo preservando el UUI
 
 “Cero” es un criterio de salida propuesto; no es evidencia actual. Los umbrales de cobertura, carga y navegadores soportados permanecen pendientes.
 
-## Casos complementarios UX-05 (pendientes, fuera del conteo histórico de 71)
+## Casos complementarios UX-05 (fuera del conteo histórico de 71)
 | ID | Entrega | Criterio | Trazabilidad |
 |---|---|---|---|
 | UX-AC-001 | EV-01.1 | Registro/confirmación, negocio y reanudación sin ayuda ni duplicados; aprobación administrativa exclusiva; rechazo y subsanación comprensibles. | RF-AUT-001, RF-ADM-001–006 |
@@ -197,4 +197,27 @@ Nota EV-01-HF01: `CP-AUT-002` cubre la vinculación de correo preservando el UUI
 - La comprobación visual/mobile/desktop y autonomía no aplica al Bloque 1 porque no modifica frontend; permanece pendiente para el bloque correspondiente.
 | UX-AC-010 | EV-05 | Personas nuevas realizan 100% de tareas críticas sin ayuda; registrar resultado, tiempos, errores y necesidad de asistencia; medir objetivos UX-05 por separado. | RNF-UX-001, RF-PWA-004 |
 
-Evidencia prototipo: UX-02 25% de autonomía (2/8); UX-03/04 valoración cualitativa; UX-05 10/10 pruebas manuales funcionales reportadas, no equivalen a autonomía. Los 71 casos originales se conservan, incluidos los de alcance diferido. Los nuevos criterios no están ejecutados sobre software real.
+Evidencia prototipo: UX-02 25% de autonomía (2/8); UX-03/04 valoración cualitativa; UX-05 10/10 pruebas manuales funcionales reportadas, no equivalen a autonomía. Los 71 casos originales se conservan, incluidos los de alcance diferido. Los criterios de EV-01.1 tienen evidencia posterior descrita abajo; autonomía y criterios de entregas futuras siguen pendientes.
+
+## Evidencia final EV-01.1 — 2026-12-05
+
+Run #21 (47568174100) y run #22 (47568544945) exitosos: 247 pgTAP (incluidas 24 de F-03), 46 concurrencia y 13 guard local, total 306/306. PR #7 integrado en 645116f8499ee8cb56756a161293af3ae52e879e. Run #22 verificó remoto 6/7 antes, dry-run y aplicación exclusivamente de 20261205205025_fix_replenishment_recovery.sql, 7/7 después; publicación https://bb8e6aad.fidelizacion-dev.pages.dev. Responsable aprobó F-03 10/10 tras simular red offline y recuperar solicitud. Total 147/147 comprobaciones manuales reportadas: 119 en nueve pruebas numeradas, 18 UX-08 y 10 F-03. No equivale a evidencia independiente de todos los pasos ni medición de autonomía.
+
+| Prueba manual | Comprobaciones reportadas |
+|---|---:|
+| 01 Inicio comercial | 9/9 |
+| 02 Registro de cuenta | 8/8 |
+| 03 Registro del negocio | 8/8 |
+| 04 Preparación de tarjeta UX-06 | 17/17 |
+| 05 Revisión y activación | 12/12 |
+| 06 Invitaciones UX-07 | 18/18 |
+| 07 Afiliación del cliente | 15/15 |
+| Complemento UX-08 | 18/18 |
+| 08 Inventario/reposición | 14/14 |
+| 09 Seguridad/regresiones | 18/18 |
+| Complemento F-03 | 10/10 |
+| Total | 147/147 |
+
+Evidencia automatizada: `supabase/tests/001–005` (cinco archivos, 247 aserciones), `scripts/ev01-concurrency-check.mjs` (46), guard local (13). La prueba 005 acredita recuperación histórica, autorización, cambio de estado y ausencia de duplicación. La prueba manual F-03 acredita según reporte fallo de envío offline y reintento; no reproduce pérdida de respuesta después de commit. UX-AC-001–003: funcionalidad aceptada dentro del alcance reportado, no autonomía. UX-AC-004–010 pendientes de sus entregas.
+
+Pendientes antes del piloto: pérdida de respuesta posterior a commit reproducida en navegador (replay cubierto en SQL), coordinación de nuevas solicitudes entre pestañas, recuperación tras borrar almacenamiento, resolución de solicitudes inciertas sin abandono automático, medición de autonomía con personas nuevas, CAPTCHA/SMTP, revisión legal, respaldo/restauración, seguridad integral y estrategia premerge. Advertencias de scripts esbuild/workerd, node-domexception y bundle quedan registradas; no aprobar scripts automáticamente. Cierre de EV-01.1 limitado a desarrollo; no autoriza piloto, datos reales ni inicio de EV-02.
