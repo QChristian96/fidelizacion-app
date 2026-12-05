@@ -177,7 +177,7 @@ begin
  if b.status is distinct from 'ACTIVE' then raise exception 'Negocio no disponible.' using errcode='P0001'; end if;
  select * into e from public.customer_enrollments where business_id=target_business_id and id=target_enrollment_id;
  if not found then raise exception 'Tarjeta no encontrada.' using errcode='22023'; end if;
- select br.id into branch_id_value from public.branches br join public.membership_branches mb on mb.business_id=br.business_id and mb.branch_id=br.id where br.business_id=target_business_id and br.is_active and mb.membership_id=member_id order by br.created_at,br.id limit 1;
+ select br.id into branch_id_value from public.branches br where br.business_id=target_business_id and br.is_active order by br.created_at,br.id limit 1;
  if branch_id_value is null then raise exception 'Sucursal no disponible.' using errcode='P0001'; end if;
  select pv.* into v from public.program_versions pv join public.loyalty_programs p on p.business_id=pv.business_id and p.id=pv.program_id
  where pv.business_id=e.business_id and pv.program_id=e.program_id and pv.effective_to is null and p.status='ACTIVE';

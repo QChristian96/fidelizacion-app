@@ -6,5 +6,56 @@ select ok(not has_table_privilege('authenticated','public.customer_identifiers',
 select ok(not has_table_privilege('authenticated','public.loyalty_transactions','insert,update,delete'),'ledger sin escrituras directas');
 select ok(not has_function_privilege('anon','public.award_stamp(uuid,uuid,text,numeric,uuid)','execute'),'anon no acumula');
 select ok(has_function_privilege('authenticated','public.award_stamp(uuid,uuid,text,numeric,uuid)','execute'),'RPC protegida disponible');
+create temporary table ev02_state (key text primary key, value text not null);
+grant select,insert,update on ev02_state to authenticated;
+insert into auth.users (id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at,is_anonymous) values
+('a1000000-0000-0000-0000-000000000001','authenticated','authenticated','ev02-admin@test.local',extensions.crypt('Password123!',extensions.gen_salt('bf')),now(),'{}','{}',now(),now(),false),
+('a2000000-0000-0000-0000-000000000002','authenticated','authenticated','ev02-owner@test.local',extensions.crypt('Password123!',extensions.gen_salt('bf')),now(),'{}','{}',now(),now(),false),
+('a3000000-0000-0000-0000-000000000003','authenticated','authenticated','ev02-other@test.local',extensions.crypt('Password123!',extensions.gen_salt('bf')),now(),'{}','{}',now(),now(),false),
+('a4000000-0000-0000-0000-000000000004','authenticated','authenticated',null,null,null,'{}','{}',now(),now(),true);
+select private.assign_first_platform_admin('a1000000-0000-0000-0000-000000000001');
+set local role authenticated;
+set local request.jwt.claim.sub = 'a2000000-0000-0000-0000-000000000002';
+set local request.jwt.claims = '{"sub":"a2000000-0000-0000-0000-000000000002","role":"authenticated","is_anonymous":false}';
+insert into ev02_state select 'business',public.register_business('Negocio EV02',null,'Av. Prueba 123','Lima','Principal','b1000000-0000-4000-8000-000000000001')->>'business_id';
+select lives_ok($test$select public.configure_initial_card((select value::uuid from ev02_state where key='business'),'Tarjeta EV02',20,false,'Pizza',2,10)$test$,'preparación de tarjeta');
+set local request.jwt.claim.sub = 'a1000000-0000-0000-0000-000000000001';
+set local request.jwt.claims = '{"sub":"a1000000-0000-0000-0000-000000000001","role":"authenticated","is_anonymous":false}';
+select lives_ok($test$select public.review_business((select value::uuid from ev02_state where key='business'),'APPROVE',null)$test$,'aprobación');
+set local request.jwt.claim.sub = 'a2000000-0000-0000-0000-000000000002';
+set local request.jwt.claims = '{"sub":"a2000000-0000-0000-0000-000000000002","role":"authenticated","is_anonymous":false}';
+insert into ev02_state select 'join',public.regenerate_business_join_code((select value::uuid from ev02_state where key='business'))->>'qr_token';
+set local request.jwt.claim.sub = 'a4000000-0000-0000-0000-000000000004';
+set local request.jwt.claims = '{"sub":"a4000000-0000-0000-0000-000000000004","role":"authenticated","is_anonymous":true}';
+insert into ev02_state select 'enrollment',public.join_business((select value from ev02_state where key='join'))->>'enrollment_id';
+insert into ev02_state select 'card',public.get_my_stamp_card((select value::uuid from ev02_state where key='business'))::text;
+select is((select value::jsonb->>'balance' from ev02_state where key='card'),'0','saldo real inicial cero');
+select matches((select value::jsonb->>'manual_code' from ev02_state where key='card'),'^[0-9]{6}$','código manual de seis dígitos');
+select is(public.get_my_stamp_card((select value::uuid from ev02_state where key='business'))->>'qr_token',(select value::jsonb->>'qr_token' from ev02_state where key='card'),'identificador estable');
+select throws_ok($test$select public.award_stamp((select value::uuid from ev02_state where key='business'),(select value::uuid from ev02_state where key='enrollment'),'PURCHASE',25,'b2000000-0000-4000-8000-000000000001')$test$,'42501',null,'cliente no puede otorgar sello');
+set local request.jwt.claim.sub = 'a3000000-0000-0000-0000-000000000003';
+set local request.jwt.claims = '{"sub":"a3000000-0000-0000-0000-000000000003","role":"authenticated","is_anonymous":false}';
+select throws_ok($test$select public.get_my_stamp_card((select value::uuid from ev02_state where key='business'))$test$,'42501',null,'tercero no obtiene tarjeta');
+select throws_ok($test$select public.identify_stamp_customer((select value::uuid from ev02_state where key='business'),'123456')$test$,'42501',null,'tercero no identifica');
+select throws_ok($test$select public.award_stamp((select value::uuid from ev02_state where key='business'),(select value::uuid from ev02_state where key='enrollment'),'PURCHASE',25,'b2000000-0000-4000-8000-000000000001')$test$,'42501',null,'tercero no acumula');
+set local request.jwt.claim.sub = 'a2000000-0000-0000-0000-000000000002';
+set local request.jwt.claims = '{"sub":"a2000000-0000-0000-0000-000000000002","role":"authenticated","is_anonymous":false}';
+select is(public.identify_stamp_customer((select value::uuid from ev02_state where key='business'),(select value::jsonb->>'qr_token' from ev02_state where key='card'))->>'enrollment_id',(select value from ev02_state where key='enrollment'),'QR identifica afiliación');
+select is(public.identify_stamp_customer((select value::uuid from ev02_state where key='business'),(select value::jsonb->>'manual_code' from ev02_state where key='card'))->>'enrollment_id',(select value from ev02_state where key='enrollment'),'manual identifica misma afiliación');
+select throws_ok($test$select public.award_stamp((select value::uuid from ev02_state where key='business'),(select value::uuid from ev02_state where key='enrollment'),'PURCHASE',19.99,'b2000000-0000-4000-8000-000000000001')$test$,'22023',null,'importe inferior al mínimo');
+select throws_ok($test$select public.award_stamp((select value::uuid from ev02_state where key='business'),(select value::uuid from ev02_state where key='enrollment'),'VISIT',null,'b2000000-0000-4000-8000-000000000001')$test$,'22023',null,'visita no autorizada');
+select is(public.award_stamp((select value::uuid from ev02_state where key='business'),(select value::uuid from ev02_state where key='enrollment'),'PURCHASE',100,'b2000000-0000-4000-8000-000000000001')->>'balance','1','compra grande da un sello');
+select is(public.award_stamp((select value::uuid from ev02_state where key='business'),(select value::uuid from ev02_state where key='enrollment'),'PURCHASE',100,'b2000000-0000-4000-8000-000000000001')->>'idempotent_replay','true','reintento no duplica');
+select throws_ok($test$select public.award_stamp((select value::uuid from ev02_state where key='business'),(select value::uuid from ev02_state where key='enrollment'),'PURCHASE',25,'b2000000-0000-4000-8000-000000000001')$test$,'22023',null,'clave no admite otro importe');
+select is(public.award_stamp((select value::uuid from ev02_state where key='business'),(select value::uuid from ev02_state where key='enrollment'),'PURCHASE',20,'b2000000-0000-4000-8000-000000000002')->>'balance','2','segunda compra alcanza meta');
+select is(public.award_stamp((select value::uuid from ev02_state where key='business'),(select value::uuid from ev02_state where key='enrollment'),'PURCHASE',20,'b2000000-0000-4000-8000-000000000003')->>'balance','3','excedente conservado');
+set local request.jwt.claim.sub = 'a4000000-0000-0000-0000-000000000004';
+set local request.jwt.claims = '{"sub":"a4000000-0000-0000-0000-000000000004","role":"authenticated","is_anonymous":true}';
+select is(public.get_my_stamp_card((select value::uuid from ev02_state where key='business'))->>'balance','3','cliente consulta saldo actualizado');
+reset role;
+select is((select count(*) from public.accumulation_operations where business_id=(select value::uuid from ev02_state where key='business')),3::bigint,'tres operaciones confirmadas');
+select is((select sum(delta) from public.loyalty_transactions where business_id=(select value::uuid from ev02_state where key='business')),3::bigint,'ledger suma tres');
+select is((select balance from public.loyalty_accounts where business_id=(select value::uuid from ev02_state where key='business')),3,'saldo reconciliado');
+select is((select available_quantity from public.reward_inventory where business_id=(select value::uuid from ev02_state where key='business')),10,'acumular no afecta stock');
 select * from finish();
 rollback;
