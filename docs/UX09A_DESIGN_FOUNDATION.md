@@ -16,3 +16,6 @@ BottomSheet accesible, ConfirmDialog, Button, Card, Toast, EmptyState, SuccessSt
 
 ## Límites
 No modificar backend, RLS, RPC, migraciones, sesiones, dependencias ni workflows. Mantener visitas sin consumo, saldos reales, permisos, aislamiento y recuperación segura. No introducir precio comercial definitivo ni métricas simuladas.
+
+## Segunda entrega parcial
+BottomSheet nativo controlado con cierre por Escape/fondo, foco restaurado y contenido desplazable; primera integración real en QR de cliente, sin cambios de consulta ni generación. DesignPrimitives exporta Button, Card, EmptyState y SuccessState; adopción progresiva, no se afirma uso general. Pendiente validar foco, cierre, QR y responsive en navegador; los demás componentes se mantienen pendientes hasta implementación o identificación de equivalentes.

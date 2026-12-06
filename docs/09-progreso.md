@@ -337,3 +337,5 @@ Pendientes antes del piloto: pérdida de respuesta posterior a commit reproducid
 - Base main d6bd335, run #25 exitoso verificado; auditoría previa reportó 334 comprobaciones y 8 migraciones. Nueva rama feature/ux09a-design-foundation autorizada.
 - Primera entrega parcial: tokens FIDELIA, estilos de controles compartidos, identidad del layout y metadatos, hoja de ruta y reglas documentales. Se conservan rutas, navegación según sesión y CSS de impresión.
 - Pendiente: incorporar HTML exacto aprobado, completar componentes reutilizables y pruebas. No se declara UX-09A cerrada ni se autoriza integración, despliegue o cambios de base de datos.
+
+- UX-09A segunda entrega parcial: BottomSheet nativo aplicado al QR de cliente, primitivas Button/Card/EmptyState/SuccessState. Se conserva lógica de saldo y QR. No se han ejecutado pruebas nuevas; workflow existente admite ejecución manual en rama, sin migraciones ni deploy. HTML exacto y componentes restantes pendientes.
