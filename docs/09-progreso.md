@@ -358,3 +358,5 @@ Pendientes antes del piloto: pérdida de respuesta posterior a commit reproducid
 - Base de4d928, cierre documental UX-09A integrado PR #11. Rama feature/ux09b-owner-experience. B.1 adapta landing, login, registro y pantalla de correo enviado al HTML oficial; conserva lógica auth y acceso por invitación, precio demo no trasladado. Pendientes B.2–B.4, CI y validación visual/funcional; no integrar sin autorización.
 
 - UX-09B.2: registro, confirmación, formulario inicial de tarjeta y estado pendiente adaptados; se conservan operaciones independientes, idempotencia, restricciones y reenvío de rechazados. Pendientes B.3/B.4, CI y pruebas manuales. No integrar ni desplegar.
+
+- UX-09B.3: hero de atención y acceso manual, resumen real de recompensa, navegación contextual Inicio/Actividad/Gestión, historial diferido explícito, conservación de sesión y solicitudes. Pendiente B.4, CI y pruebas; no integrar ni desplegar.

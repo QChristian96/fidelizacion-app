@@ -1,11 +1,12 @@
 import QRCode from 'qrcode'
+import { AccessHeading } from '../../components/AccessHeading'
 import { StampCheckout } from './StampCheckout'
 import { Icon } from '../../components/Icon'
 import type { IconName } from '../../components/Icon'
 import { createPortal } from 'react-dom'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Link, Navigate, useParams } from 'react-router'
+import { Link, Navigate, useParams, useSearchParams } from 'react-router'
 
 import {
   Alert,
@@ -162,6 +163,9 @@ function BusinessPicker({ context, error }: { context: MyContext | null; error: 
 
 function BusinessDashboard({ businessId }: { businessId: string }) {
   const { session } = useSession()
+  const [searchParams] = useSearchParams()
+  const view = searchParams.get('vista') === 'gestion' ? 'gestion' : searchParams.get('vista') === 'actividad' ? 'actividad' : 'inicio'
+  const panelUrl = '/panel/' + businessId
   const [setup, setSetup] = useState<BusinessSetup | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -233,25 +237,16 @@ function BusinessDashboard({ businessId }: { businessId: string }) {
     )
   }
 
+  const canPrepare = ['PENDING', 'ACTIVE'].includes(setup.business.status)
+  const ready = setup.business.status === 'ACTIVE' && setup.program?.status === 'ACTIVE' && !!setup.reward?.is_active && setup.branches.some(b => b.is_active)
   return (
-    <section className="mx-auto max-w-5xl space-y-3 px-4 py-4 sm:px-8 sm:py-8">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="break-words text-xl font-bold tracking-tight sm:text-3xl">{setup.business.name}</h1>
-          <p className="mt-0.5 text-sm text-slate-600">{setup.business.district}</p>
-        </div>
-        <div className="shrink-0"><StatusBadge status={setup.business.status} /></div>
+    <section className="mx-auto w-full max-w-lg space-y-3 px-[18px] py-5 sm:py-8">
+      <div className="flex items-center justify-between gap-2">
+        <div className="min-w-0"><p className="break-words font-bold">{setup.business.name}</p><p className="text-xs text-fidelia-muted">{setup.business.district}</p></div>
+        <StatusBadge status={setup.business.status} />
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-1">
-        <details className="min-w-0 text-sm text-slate-600">
-          <summary className="cursor-pointer py-2 font-semibold text-teal-800">Datos del negocio</summary>
-          <p className="break-words">{setup.business.address}</p>
-          <p>{setup.business.ruc ? 'RUC: ' + setup.business.ruc : 'RUC no registrado'}</p>
-          <Link className="inline-flex min-h-11 items-center font-semibold text-teal-800 underline" to="/cuenta">Mis negocios</Link>
-        </details>
-        {setup.business.status !== 'PENDING' && <button className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-teal-800 hover:bg-teal-50 disabled:opacity-50" type="button" disabled={operating} onClick={() => void refresh()}><Icon name="refresh" />Actualizar estado</button>}
-      </div>
-
+      <AccessHeading eyebrow="Mi negocio" title={view === 'gestion' ? 'Gestión' : view === 'actividad' ? 'Actividad' : 'Tu negocio, hoy.'} description={view === 'gestion' ? 'Organiza tu programa y tu equipo.' : view === 'actividad' ? 'Registro de operaciones.' : undefined} />
+      <div className={view === 'inicio' ? 'space-y-3' : 'hidden'}>
       {setup.business.status === 'PENDING' && <section className="grid gap-2 rounded-[20px] border border-fidelia-line bg-white p-4"><div><StatusBadge status="PENDING" /></div><h2 className="text-xl font-bold tracking-tight">¡Ya casi estás!</h2><p className="text-sm leading-relaxed text-fidelia-muted">Tu tarjeta se habilitará cuando FIDELIA apruebe el negocio. Mientras tanto puedes prepararla; aún no puedes incorporar clientes.</p><button className={secondaryButtonClassName+' w-full'} type="button" disabled={operating} onClick={() => void refresh()}>Actualizar estado</button></section>}
 
       {setup.business.status === 'REJECTED' ? (
@@ -265,10 +260,31 @@ function BusinessDashboard({ businessId }: { businessId: string }) {
         </Alert>
       ) : null}
 
-      {session && <StampCheckout businessId={businessId} userId={session.user.id} rewardName={setup.reward?.name ?? 'Premio'} goal={setup.reward?.cost ?? 1} eligible={setup.business.status === 'ACTIVE' && setup.program?.status === 'ACTIVE' && !!setup.reward?.is_active && setup.branches.some(b=>b.is_active)} disabled={operating} />}
+
+      </div>
+      {/* Keep checkout mounted across tabs: pending requests and camera state must not be lost. */}
+      <div className={view === 'inicio' ? '' : 'hidden'} inert={view !== 'inicio'}>
+      {session && <StampCheckout businessId={businessId} userId={session.user.id} rewardName={setup.reward?.name ?? 'Premio'} goal={setup.reward?.cost ?? 1} eligible={setup.business.status === 'ACTIVE' && setup.program?.status === 'ACTIVE' && !!setup.reward?.is_active && setup.branches.some(b=>b.is_active)} disabled={operating} visible={view === 'inicio'} />}
+      </div>
+      {view === 'inicio' && <>
+        {setup.reward && <section className="grid gap-3 rounded-[20px] border border-fidelia-line bg-white p-4"><div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="text-xs font-extrabold uppercase tracking-wider text-fidelia-brand">Recompensa</p><h2 className="break-words text-xl font-bold">{setup.reward.name}</h2></div><Icon name="gift" className="size-8 shrink-0 text-fidelia-brand"/></div><dl className="grid grid-cols-3 gap-2">{[{label:'Sellos',value:setup.reward.cost},{label:'Mínimo',value:setup.program?.minimum_purchase_amount == null?'Sin mínimo':'S/ '+setup.program.minimum_purchase_amount},{label:'Stock',value:setup.reward.available_quantity}].map(item=><div key={item.label} className="min-w-0"><dt className="text-xs text-fidelia-muted">{item.label}</dt><dd className="break-words font-bold">{item.value}</dd></div>)}</dl></section>}
+        {canPrepare && !setup.reward && <Link className={primaryButtonClassName+' w-full'} to={panelUrl+'?vista=gestion'}>Crea tu tarjeta</Link>}
+        {ready && <Link className={secondaryButtonClassName+' w-full gap-2'} to={panelUrl+'?vista=gestion#invitaciones'}><Icon name="qr"/>Invitar clientes</Link>}
+        {setup.business.status !== 'PENDING' && <button className={secondaryButtonClassName+' w-full gap-2'} type="button" disabled={operating} onClick={()=>void refresh()}><Icon name="refresh"/>Actualizar estado</button>}
+      </>}
+      {view === 'actividad' && <><section className="grid gap-2 rounded-[20px] border border-fidelia-line bg-white p-5 text-center"><Icon name="clock" className="mx-auto size-8 text-fidelia-brand"/><h2 className="font-bold">Historial en preparación</h2><p className="text-sm text-fidelia-muted">El registro de operaciones y los indicadores estarán disponibles en una próxima etapa.</p></section><Link className={primaryButtonClassName+' w-full'} to={panelUrl}>Volver a atención</Link></>}
+      <div className={view === 'gestion' ? 'space-y-3' : 'hidden'} inert={view !== 'gestion'}>
+        <div className="grid gap-2">
+          <Link className={secondaryButtonClassName+' justify-start gap-2'} to="/cuenta"><Icon name="user"/>Mi cuenta</Link>
+          <Link className={secondaryButtonClassName+' justify-start gap-2'} to="/tarjetas"><Icon name="card"/>Mis tarjetas como cliente</Link>
+          <div className="rounded-[14px] border border-fidelia-line bg-white p-3 text-sm text-fidelia-muted">Empleados y suscripción · Próximamente</div>
+          <details className="rounded-[14px] border border-fidelia-line bg-white p-3 text-sm"><summary className="cursor-pointer font-bold text-fidelia-brand">Datos del negocio</summary><p className="mt-2 break-words">{setup.business.address}</p><p>{setup.business.ruc ? 'RUC: '+setup.business.ruc : 'RUC no registrado'}</p><Link className="inline-flex min-h-11 items-center font-semibold text-fidelia-brand underline" to="/cuenta">Mis negocios</Link></details>
+        </div>
       {['PENDING', 'ACTIVE'].includes(setup.business.status) && (
         <CardPreparation key={JSON.stringify([setup.program, setup.reward])} setup={setup} onSaved={loadSetup} controls={controls} />
       )}
+
+        <div id="invitaciones">
       <div className="grid grid-cols-2 items-start gap-3">
         <InventorySection businessId={businessId} canReplenish={['PENDING', 'ACTIVE'].includes(setup.business.status) && setup.reward?.is_active === true} onSaved={loadSetup} controls={controls} />
         {['PENDING', 'ACTIVE'].includes(setup.business.status) && setup.reward?.is_active && (
@@ -276,6 +292,9 @@ function BusinessDashboard({ businessId }: { businessId: string }) {
             ? <JoinCodeSection businessId={businessId} businessName={setup.business.name} joinCode={setup.join_code} hasActiveCode={setup.has_active_join_code} onSaved={loadSetup} controls={controls} />
             : <div className="flex min-h-28 flex-col items-center justify-center gap-1 rounded-2xl border border-slate-200 bg-slate-100 p-3 text-center text-slate-600"><Icon name="qr" className="size-7" /><span className="text-sm font-semibold">Invitar clientes</span><span className="text-xs">Cuando se active tu tarjeta</span></div>
         )}
+      </div>
+
+        </div>
       </div>
     </section>
   )
