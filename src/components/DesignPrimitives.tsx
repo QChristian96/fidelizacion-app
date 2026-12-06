@@ -5,13 +5,13 @@ import { primaryButtonClassName, secondaryButtonClassName } from './ui'
 const variants = {
   primary: primaryButtonClassName,
   secondary: secondaryButtonClassName,
-  ghost: secondaryButtonClassName + ' !border-transparent !bg-transparent',
-  reward: primaryButtonClassName + ' !bg-fidelia-gold !text-fidelia-ink',
-  destructive: primaryButtonClassName + ' !bg-red-700 hover:!bg-red-800',
+  ghost: secondaryButtonClassName + ' border-transparent! bg-transparent! hover:bg-fidelia-mint!',
+  reward: primaryButtonClassName + ' bg-fidelia-gold! text-fidelia-ink! hover:bg-[#f3c85a]!',
+  destructive: primaryButtonClassName + ' bg-red-700! hover:bg-red-800!',
 }
 
 export function Button({ variant = 'primary', loading = false, disabled, children, className = '', type = 'button', ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: keyof typeof variants; loading?: boolean }) {
-  return <button {...props} type={type} disabled={disabled || loading} aria-busy={loading || undefined} className={variants[variant] + ' gap-2 ' + className}>{loading ? <><span aria-hidden="true" className="size-4 animate-spin rounded-full border-2 border-current border-r-transparent motion-reduce:animate-none" />Procesando…</> : children}</button>
+  return <button {...props} type={type} disabled={disabled || loading} aria-busy={loading || undefined} className={variants[variant] + ' gap-2 disabled:opacity-60 ' + className}>{loading ? <><span aria-hidden="true" className="size-4 animate-spin rounded-full border-2 border-current border-r-transparent motion-reduce:animate-none" />Procesando…</> : children}</button>
 }
 
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {

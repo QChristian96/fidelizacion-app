@@ -345,3 +345,5 @@ Pendientes antes del piloto: pérdida de respuesta posterior a commit reproducid
 - UX-09A cuarta entrega: ConfirmDialog/Toast disponibles, animación de BottomSheet con movimiento reducido. No se migran aún los diálogos críticos existentes. Pendiente HTML original exacto, revisión y CI/manual.
 
 - UX-09A: HTML original incorporado en 86a4df4; blob 236b687cb83ce388e9e0cd7ab6f7cc72ac35cc8e coincide con el archivo adjunto (59 642 bytes). Se mantienen prototipos históricos. Componentes previstos disponibles o reutilizados, adopción gradual de los no utilizados; no afirmar aceptación ni CI. Se actualizará el estado tras auditoría y validación de la rama.
+
+- Auditoría estática UX-09A: corregidos contraste de bordes de controles, sintaxis de variantes Tailwind v4, porcentaje redondeado prematuramente, separación de sellos para metas altas y fila de actualización compacta; ajuste de margen y altura CSS del diálogo. No se ejecutó compilación ni prueba de navegador. Pendiente workflow_dispatch en rama y aceptación manual.

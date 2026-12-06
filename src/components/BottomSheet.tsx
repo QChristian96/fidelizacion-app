@@ -28,7 +28,7 @@ export function BottomSheet({ open, title, children, onClose, dismissOnBackdrop 
     <dialog
       ref={ref}
       aria-labelledby={titleId}
-      className="fidelia-motion fixed inset-x-0 top-auto bottom-0 m-0 mx-auto max-h-[calc(100dvh-1rem)] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-[25px] border-0 bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-fidelia-ink shadow-xl backdrop:bg-fidelia-dark/60"
+      className="fidelia-motion fixed inset-x-0 top-auto bottom-0 mx-auto my-0 max-h-[calc(100dvh_-_1rem)] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-[25px] border-0 bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-fidelia-ink shadow-xl backdrop:bg-fidelia-dark/60"
       onCancel={event => { event.preventDefault(); onClose() }}
       onClick={event => {
         if (!dismissOnBackdrop || event.target !== event.currentTarget) return

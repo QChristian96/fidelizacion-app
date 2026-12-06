@@ -28,3 +28,6 @@ ConfirmDialog controlado y Toast accesible disponibles para adopción posterior.
 
 ## Consolidación de la referencia
 Commit 86a4df4 incorpora el HTML original. Los pendientes de copia y de creación de componentes citados en las entregas parciales anteriores quedaron superados; no equivalen a validación. Toast y ConfirmDialog son componentes disponibles aún no utilizados por flujos críticos; LoyaltyCard presenta progreso y se compone con el contenedor de premio y negocio. ScannerView conserva comportamiento actual; pantalla dedicada y cancelación del flujo completo corresponden a EV-02B. Validar el conjunto en rama mediante workflow_dispatch; no desplegar desde la rama. Pendiente revisión de código, aceptación manual y CI.
+
+## Revisión estática
+Ajustados contraste de bordes de entrada y botones secundarios, variantes Tailwind v4, porcentaje truncado hasta alcanzar meta, densidad de sellos y ubicación de actualización sin fila adicional. BottomSheet usa margen vertical cero y cálculo de altura explícito. Validación real pendiente; no afirmar accesibilidad completa ni compatibilidad física. Toast y ConfirmDialog aún no se usan en flujos reales.

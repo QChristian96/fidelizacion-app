@@ -30,11 +30,10 @@ export function StampCardProgress({ businessId, enrollmentId, goal }: { business
   return <div className="space-y-3 rounded-xl bg-white/10 p-3">
     {error && <p role="alert" className="text-sm text-amber-100">{error}</p>}
     {data ? <>
-      <div className="flex justify-end"><button type="button" className="grid size-12 place-items-center rounded-lg bg-white/10" aria-label="Actualizar sellos" onClick={()=>setRevision(n=>n+1)}><Icon name="refresh"/></button></div>
-      <LoyaltyCard balance={data.balance} goal={goal} />
-      <button className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-white px-3 py-2 font-bold text-emerald-900" onClick={()=>setShow(true)}><Icon name="qr"/>Mostrar mi código</button>
-      <BottomSheet open={show} title="Tu código personal" onClose={()=>setShow(false)}><div className="space-y-3 text-center"><p className="text-sm text-fidelia-muted">Muéstralo en caja para recibir tus sellos.</p><img src={qr} alt="QR de identificación de tu tarjeta" className="mx-auto aspect-square w-full max-w-[200px]"/><p className="text-xs text-fidelia-muted">Código manual</p><p className="text-2xl font-bold tracking-[.2em]">{data.manual_code}</p><button type="button" className={secondaryButtonClassName+' w-full'} onClick={()=>setShow(false)}>Listo</button></div></BottomSheet>
+      <LoyaltyCard balance={data.balance} goal={goal} action={<button type="button" className="grid size-12 place-items-center rounded-lg bg-white/10" aria-label="Actualizar sellos" onClick={()=>setRevision(n=>n+1)}><Icon name="refresh"/></button>} />
+      <button type="button" className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-white px-3 py-2 font-bold text-emerald-900" onClick={()=>setShow(true)}><Icon name="qr"/>Mostrar mi código</button>
+      <BottomSheet open={show} title="Tu código personal" onClose={()=>setShow(false)}><div className="space-y-3 text-center"><p className="text-sm text-fidelia-muted">Muéstralo en caja para recibir tus sellos.</p><img src={qr} alt="QR de identificación de tu tarjeta" className="mx-auto aspect-square w-full max-w-[200px] shrink-0"/><p className="text-xs text-fidelia-muted">Código manual</p><p className="text-2xl font-bold tracking-[.2em]">{data.manual_code}</p><button type="button" className={secondaryButtonClassName+' w-full'} onClick={()=>setShow(false)}>Listo</button></div></BottomSheet>
     </> : <p className="text-sm">{error?'No disponible':'Cargando tus sellos…'}</p>}
-    {error && <button className="min-h-11 w-full rounded-lg bg-white/10 text-sm font-semibold" onClick={()=>setRevision(n=>n+1)}>Actualizar</button>}
+    {error && <button className="min-h-12 w-full rounded-lg bg-white/10 text-sm font-semibold" onClick={()=>setRevision(n=>n+1)}>Actualizar</button>}
   </div>
 }
