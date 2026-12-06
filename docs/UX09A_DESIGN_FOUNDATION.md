@@ -1,6 +1,6 @@
 # UX-09A — Base visual FIDELIA
 
-Estado: base de componentes implementada, pendiente de auditoría, CI y aceptación manual; sin integración.
+Estado: base visual aceptada en desarrollo; PR #10 integrado y Run #27 exitoso.
 
 ## Referencia
 Prototipo navegable aprobado por el responsable. Incorporado sin modificaciones en `docs/prototypes/FIDELIA_Prototipo_Navegable.html`; hash Git original y remoto idéntico: `236b687cb83ce388e9e0cd7ab6f7cc72ac35cc8e` (59 642 bytes). No reconstruir. Mantener UX-05 histórico.
@@ -31,3 +31,9 @@ Commit 86a4df4 incorpora el HTML original. Los pendientes de copia y de creació
 
 ## Revisión estática
 Ajustados contraste de bordes de entrada y botones secundarios, variantes Tailwind v4, porcentaje truncado hasta alcanzar meta, densidad de sellos y ubicación de actualización sin fila adicional. BottomSheet usa margen vertical cero y cálculo de altura explícito. Validación real pendiente; no afirmar accesibilidad completa ni compatibilidad física. Toast y ConfirmDialog aún no se usan en flujos reales.
+
+## Cierre UX-09A — 2026-12-05 (hora Perú)
+- PR #10 integrado con autorización del responsable; main 835d7ec. Run #26 en rama 3f6e24f exitoso, sin migraciones ni deploy; Run #27 en main exitoso en verify/database/migrations/deploy. 275 pgTAP y 46 comprobaciones de concurrencia exitosas, guard local y exposición de esquema privado correctos. Historial remoto 8/8 antes y después, cero migraciones pendientes. Despliegue https://c20d5b50.fidelizacion-dev.pages.dev.
+- Validación manual reportada por responsable: P01 5/5, P02 6/6 (localhost preliminar), P03 6/6, P04 10/10, P05 9/9, P06 9/9 y P07 16/16 (Cloudflare); total 61/61. P07 reconfirma acceso y navegación básicos, acumulación de un sello e inventario intacto según reporte. No constituye auditoría independiente, prueba física exhaustiva ni conformidad integral de accesibilidad.
+- Base visual aceptada para desarrollo. ConfirmDialog y Toast disponibles, sin adopción ni prueba manual específica en flujos críticos. No se declara equivalencia visual completa con el prototipo: UX-09B/C y siguientes deben comparar cada pantalla y flujo con HTML oficial. Mantener advertencias npm, bundle 610.24 kB en run #26, Node 20 de action y pendientes comerciales/seguridad anteriores. No autoriza piloto ni datos reales.
+- Próximo bloque UX-09B: adaptación de propietario; no habilitar funcionalidades diferidas ni indicadores ficticios. Alcance detallado sujeto a aprobación.
