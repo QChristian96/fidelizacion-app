@@ -22,3 +22,6 @@ BottomSheet nativo controlado con cierre por Escape/fondo, foco restaurado y con
 
 ## Tercera entrega parcial
 BottomNav extraído sin alterar rutas ni selección por sesión. LoyaltyCard representa progreso real y conserva excedentes; el contenedor existente conserva nombre y disponibilidad del premio. ScannerView separa presentación de cámara y mantiene el efecto de lectura original. Pendientes ConfirmDialog/Toast, HTML exacto y validaciones. No se cambia lógica de servidor.
+
+## Cuarta entrega parcial
+ConfirmDialog controlado y Toast accesible disponibles para adopción posterior. ConfirmDialog conserva foco inicial en cancelación y bloqueo de cierre durante busy; el llamador debe conservar mutex/idempotencia. Toast usa mensajes controlados con identificador, errores/advertencias persistentes y cierre automático informativo; pasar callback estable. Los diálogos críticos existentes de cuenta, inventario e invitación se conservan sin cambios para evitar regresiones de operación y de impresión. HTML original aún pendiente de copia byte a byte. Validación CI y manual pendiente.

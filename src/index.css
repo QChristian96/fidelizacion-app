@@ -95,3 +95,9 @@
     margin: 3mm auto;
   }
 }
+
+@keyframes fidelia-sheet-enter {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+dialog.fidelia-motion[open] { animation: fidelia-sheet-enter 180ms ease-out; }
