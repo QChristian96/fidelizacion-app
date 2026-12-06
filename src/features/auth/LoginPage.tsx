@@ -2,7 +2,8 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 
-import { Alert, FormField, PageHeader, inputClassName, primaryButtonClassName } from '../../components/ui'
+import { AccessHeading } from '../../components/AccessHeading'
+import { Alert, FormField, inputClassName, primaryButtonClassName, secondaryButtonClassName } from '../../components/ui'
 import { supabase } from '../../integrations/supabase/client'
 import { describeAuthError, useSession } from './session'
 
@@ -31,20 +32,20 @@ export function LoginPage() {
   }
 
   return (
-    <section className="mx-auto max-w-xl px-5 py-14 sm:px-8">
-      <PageHeader
-        eyebrow="Acceso"
+    <section className="mx-auto max-w-md px-[18px] py-5 sm:py-8">
+      <AccessHeading
+        eyebrow="Tu negocio"
         title="Bienvenido de nuevo"
-        description="Usa el correo y la contraseña con los que registraste tu negocio."
+        description="Ingresa a tu cuenta."
       />
 
       {session ? (
-        <div className="mt-8 space-y-4">
+        <div className="mt-4 space-y-3">
           <Alert tone="info">Ya tienes una sesión iniciada como {session.user.email ?? 'invitado'}.</Alert>
           {session.user.is_anonymous ? <><Alert tone="warning">Para conservar tu tarjeta de invitado, usa otro perfil del navegador para entrar a una cuenta de negocio.</Alert><Link className={primaryButtonClassName} to="/cuenta">Mi cuenta</Link></> : <Link className={primaryButtonClassName} to="/panel">Mi negocio</Link>}
         </div>
       ) : (
-        <form className="mt-8 space-y-5" onSubmit={handleSubmit}>
+        <form className="mt-4 space-y-3" onSubmit={handleSubmit}>
           {error ? <Alert tone="error">{error}</Alert> : null}
 
           <FormField label="Correo electrónico">
@@ -69,16 +70,11 @@ export function LoginPage() {
             />
           </FormField>
 
-          <button className={primaryButtonClassName} type="submit" disabled={submitting}>
-            {submitting ? 'Ingresando…' : 'Ingresar'}
+          <button className={primaryButtonClassName+' w-full'} type="submit" disabled={submitting}>
+            {submitting ? 'Ingresando…' : 'Iniciar sesión'}
           </button>
 
-          <p className="text-sm text-slate-600">
-            ¿Aún no tienes cuenta?{' '}
-            <Link className="font-semibold text-teal-700 underline-offset-4 hover:underline" to="/registro">
-              Regístrate
-            </Link>
-          </p>
+          <Link className={secondaryButtonClassName+' w-full'} to="/registro">Crear cuenta</Link>
         </form>
       )}
     </section>
