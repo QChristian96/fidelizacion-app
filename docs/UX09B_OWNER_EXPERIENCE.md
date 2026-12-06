@@ -10,3 +10,9 @@ Alcance aprobado: cuatro entregas, sin migraciones ni cambios de contratos. Refe
 
 ## B.2–B.4
 Registro de negocio y tarjeta, estados de revisión, dashboard/gestión, programa/inventario/invitaciones/cuenta. Mantener operaciones existentes y no presentar métricas ficticias. Empleados, canjes, historial, suscripción y recuperación siguen diferidos. Validar por pantalla con HTML oficial y documentar divergencias.
+
+## B.2 — Registro de negocio, tarjeta y revisión
+- `setup`: orden nombre/dirección/distrito/RUC, encabezado y acciones compactas; se mantiene el RPC de registro idempotente y recuperación. El botón Continuar registra la solicitud real; se explica antes de enviarla. La confirmación dirige a la tarjeta, incluso si recupera solicitud anterior. No se cambia el límite de longitud ni validaciones del backend.
+- `programSetup`: encabezado 2 de 2, campos y acción Crear tarjeta. Se conserva vista previa, controles +/- y reglas bloqueadas, mínimos opcionales, inventario real y opción de visita existente. El prototipo simula envío conjunto; la aplicación registra negocio y configura tarjeta mediante operaciones separadas. No se implementa edición retroactiva de datos del negocio desde Volver.
+- `dashboard` pendiente: tarjeta de revisión con estado real, título ¡Ya casi estás!, actualización real; rechazo/reenvío, suspensión y cierre preservados. Se evita duplicar el botón de actualización para PENDING. No se alteran condiciones de elegibilidad ni RPC. 
+- B.1 auditoría estática: Icon mail/check/gift y tokens fidelia existentes; pendiente compilación. B.2 pendiente CI y pruebas de registro/recuperación/estados. Sin migraciones, cambios de RPC ni despliegue.

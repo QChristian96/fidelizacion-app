@@ -249,10 +249,10 @@ function BusinessDashboard({ businessId }: { businessId: string }) {
           <p>{setup.business.ruc ? 'RUC: ' + setup.business.ruc : 'RUC no registrado'}</p>
           <Link className="inline-flex min-h-11 items-center font-semibold text-teal-800 underline" to="/cuenta">Mis negocios</Link>
         </details>
-        <button className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-teal-800 hover:bg-teal-50 disabled:opacity-50" type="button" disabled={operating} onClick={() => void refresh()}><Icon name="refresh" />Actualizar estado</button>
+        {setup.business.status !== 'PENDING' && <button className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-teal-800 hover:bg-teal-50 disabled:opacity-50" type="button" disabled={operating} onClick={() => void refresh()}><Icon name="refresh" />Actualizar estado</button>}
       </div>
 
-      {setup.business.status === 'PENDING' && <div className="flex items-start gap-2 rounded-xl border border-sky-100 bg-sky-50 p-3 text-sm text-sky-900"><Icon name="clock" className="size-5 shrink-0" /><p>Tu negocio está en revisión. Puedes preparar tu tarjeta; aún no puedes incorporar clientes.</p></div>}
+      {setup.business.status === 'PENDING' && <section className="grid gap-2 rounded-[20px] border border-fidelia-line bg-white p-4"><div><StatusBadge status="PENDING" /></div><h2 className="text-xl font-bold tracking-tight">¡Ya casi estás!</h2><p className="text-sm leading-relaxed text-fidelia-muted">Tu tarjeta se habilitará cuando FIDELIA apruebe el negocio. Mientras tanto puedes prepararla; aún no puedes incorporar clientes.</p><button className={secondaryButtonClassName+' w-full'} type="button" disabled={operating} onClick={() => void refresh()}>Actualizar estado</button></section>}
 
       {setup.business.status === 'REJECTED' ? (
         <ResubmitForm business={setup.business} onDone={loadSetup} />
@@ -426,9 +426,9 @@ function CardPreparation({ setup, onSaved, controls }: { setup: BusinessSetup; o
   )
 
   return (
-    <section className="space-y-3 rounded-2xl border border-emerald-100 bg-white p-4 sm:p-6">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="text-lg font-bold">{setup.reward ? 'Editar tarjeta' : 'Configura tu tarjeta'}</h2>
+    <section className="space-y-3 rounded-[20px] border border-fidelia-line bg-white p-4 sm:p-6">
+      <div className="flex items-start justify-between gap-2">
+        {setup.reward ? <h2 className="text-xl font-bold">Editar tarjeta</h2> : <div className="min-w-0"><p className="text-xs font-extrabold uppercase tracking-[.12em] text-fidelia-brand">Tu negocio · 2 de 2</p><h2 className="mt-2 text-2xl font-bold tracking-tight">Crea tu tarjeta</h2><p className="mt-1 text-sm text-fidelia-muted">Define el premio y cómo se consiguen los sellos.</p></div>}
         {setup.reward && <button type="button" className="inline-flex min-h-11 items-center gap-1 px-2 text-sm font-semibold text-slate-600" disabled={disabled} onClick={cancel}><Icon name="close" />Cancelar</button>}
       </div>
       <div className="space-y-2 rounded-xl bg-emerald-900 p-3 text-white">
@@ -443,7 +443,7 @@ function CardPreparation({ setup, onSaved, controls }: { setup: BusinessSetup; o
       <form className="space-y-3" onSubmit={save}>
         <fieldset disabled={disabled} className="min-w-0 space-y-3">
           <FormField label="¿Qué vas a regalar?"><input className={inputClassName} required minLength={2} maxLength={120} placeholder="Ej. Pizza personal gratis" value={reward} onChange={e => setReward(e.target.value)} /></FormField>
-          <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="min-w-0">
               <label htmlFor="card-goal" className="text-sm font-semibold text-slate-800">Sellos necesarios</label>
               <div className="mt-1.5 flex items-center gap-1">
@@ -457,7 +457,8 @@ function CardPreparation({ setup, onSaved, controls }: { setup: BusinessSetup; o
           <FormField label="Premios disponibles" hint={setup.reward ? 'Para agregar unidades, usa Reponer premios.' : 'Puedes comenzar con cero.'}><input className={inputClassName} type="number" inputMode="numeric" min={0} max={2147483647} step={1} required disabled={!!setup.reward} value={stock} onChange={e => setStock(e.target.value)} /></FormField>
           <label className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" className="size-5 shrink-0 accent-emerald-800" disabled={locked} checked={allowVisit} onChange={e => setAllowVisit(e.target.checked)} /> Permitir un sello por visita sin compra.</label>
         </fieldset>
-        <button className={primaryButtonClassName + ' w-full'} disabled={disabled} type="submit">{saving ? 'Guardando…' : 'Guardar tarjeta'}</button>
+        {!setup.reward && <p className="rounded-xl bg-fidelia-mint/50 p-3 text-xs leading-relaxed text-fidelia-muted">La tarjeta solo se habilita al aprobarse el negocio y cumplirse las condiciones de activación.</p>}
+        <button className={primaryButtonClassName + ' w-full'} disabled={disabled} type="submit">{saving ? 'Guardando…' : setup.reward ? 'Guardar tarjeta' : 'Crear tarjeta'}</button>
       </form>
     </section>
   )
