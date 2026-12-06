@@ -101,3 +101,17 @@ Los módulos pueden agruparse como indica el plan, pero la autorización concret
 
 ## Dependencias CD-01
 La primera recompensa real y su inventario se adelantan a EV-01.1, sin catálogo completo ni canjes hasta EV-03. EV-02 no debe usar saldos simulados. Ver [plan incremental EV-01.1](EV01_1_IMPLEMENTATION_PLAN.md). Wallet nativo, puntos, gestión múltiple de sucursales, liquidación avanzada y reportes avanzados quedan diferidos. Pruebas de ramas previas a integración requieren una estrategia explícita porque el pipeline actual no se dispara automáticamente en ramas temporales. No comenzar otra entrega por aprobar la documentación.
+
+## Hoja de ruta UX-09 (aprobada 2026-12-05)
+
+Se conserva el historial anterior. Orden de próximas entregas:
+
+1. UX-09A — Consolidación y base visual, sin migraciones.
+2. UX-09B — Adaptación del propietario, reutilizando backend.
+3. UX-09C — Adaptación del cliente: onboarding, billetera, tarjeta y QR.
+4. EV-02B — Caja, empleados con PIN seguro y afiliación asistida.
+5. EV-03 — Recompensas múltiples, canjes y entregas auditadas.
+6. EV-04 — Historial, indicadores, recuperación, PWA y pagos manuales.
+7. EV-05 — Validación integral y preparación de piloto.
+
+Mantener visitas sin consumo cuando proceda, aislamiento multiempresa e idempotencia. S/ 29 es referencial, no tarifa definitiva. No iniciar el siguiente bloque sin aceptación del anterior.

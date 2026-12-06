@@ -1,0 +1,18 @@
+# UX-09A — Base visual FIDELIA
+
+Estado: implementación parcial, sin aceptación ni integración.
+
+## Referencia
+Prototipo navegable aprobado por el responsable. Incorporación exacta pendiente en `docs/prototypes/FIDELIA_Prototipo_Navegable.html`; no reconstruir. Mantener UX-05 histórico.
+
+## Tokens
+Brand #07594b, dark #063c34, mint #d9f4e5, gold #ffd875, background #f5f7f3, ink #172b27, muted #53665f, line #dce5de, surface #ffffff. Tipografía de sistema existente; no añadir dependencias.
+
+## Primera entrega
+Tokens Tailwind, clases de controles compartidos, marca y colores del layout existente. Se preservan rutas y filtros de sesión. Componentes actuales Alert, PageHeader, StatusBadge, LoadingMessage, FormField e Icon se reutilizan.
+
+## Pendiente de implementación y validación
+BottomSheet accesible, ConfirmDialog, Button, Card, Toast, EmptyState, SuccessState, BottomNav, LoyaltyCard y ScannerView: inspeccionar equivalentes existentes y evitar duplicación. No incorporar rutas ficticias. Las adaptaciones por perfil corresponden a UX-09B/C y EV-02B. Validar teclado, foco, safe areas, movimiento reducido, pantallas 360x640, 390x844, 430x932 y escritorio, sin recortar contenido. Acciones principales >=48 px. Validar typecheck, lint, build y CI existente. No afirmar pruebas físicas sin evidencia.
+
+## Límites
+No modificar backend, RLS, RPC, migraciones, sesiones, dependencias ni workflows. Mantener visitas sin consumo, saldos reales, permisos, aislamiento y recuperación segura. No introducir precio comercial definitivo ni métricas simuladas.

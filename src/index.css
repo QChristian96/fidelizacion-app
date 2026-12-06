@@ -1,5 +1,23 @@
 @import "tailwindcss";
 
+@theme {
+  --color-fidelia-brand: #07594b;
+  --color-fidelia-dark: #063c34;
+  --color-fidelia-mint: #d9f4e5;
+  --color-fidelia-gold: #ffd875;
+  --color-fidelia-bg: #f5f7f3;
+  --color-fidelia-ink: #172b27;
+  --color-fidelia-muted: #53665f;
+  --color-fidelia-line: #dce5de;
+  --color-fidelia-surface: #ffffff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto !important; }
+  .fidelia-motion { animation: none !important; transition: none !important; }
+}
+
+
 @layer base {
   :root {
     font-family:

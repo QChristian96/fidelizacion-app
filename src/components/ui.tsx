@@ -81,10 +81,10 @@ export function FormField({
 }
 
 export const inputClassName =
-  'w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base text-slate-950 shadow-sm outline-none transition focus:border-teal-600 focus:ring-2 focus:ring-teal-200 disabled:bg-slate-100 disabled:text-slate-500'
+  'min-h-12 w-full rounded-xl border border-fidelia-line bg-white px-3 py-2.5 text-base text-slate-950 shadow-sm outline-none transition focus:border-teal-600 focus:ring-2 focus:ring-teal-200 disabled:bg-slate-100 disabled:text-slate-500'
 
 export const primaryButtonClassName =
-  'inline-flex min-h-11 items-center justify-center rounded-lg bg-teal-700 px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 disabled:cursor-not-allowed disabled:bg-slate-400'
+  'inline-flex min-h-12 items-center justify-center rounded-[14px] bg-fidelia-brand px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-fidelia-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 disabled:cursor-not-allowed disabled:bg-slate-400'
 
 export const secondaryButtonClassName =
-  'inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-bold text-slate-800 transition-colors hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 disabled:cursor-not-allowed disabled:text-slate-400'
+  'inline-flex min-h-12 items-center justify-center rounded-[14px] border border-fidelia-line bg-white px-5 py-2.5 text-sm font-bold text-fidelia-brand transition-colors hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 disabled:cursor-not-allowed disabled:text-slate-400'
