@@ -64,3 +64,8 @@ Detenerse al completar el alcance solicitado. Mantener respuestas concisas para 
 - GitHub es fuente oficial. ChatGPT como herramienta principal, OpenCode bajo demanda; no trabajar simultáneamente sobre los mismos archivos. Una rama temporal por entrega; sincronizar antes de trabajar localmente. No crear ramas/commits sin autorización del alcance correspondiente ni integrar a main sin aprobación expresa. La aprobación de una tarea documental no autoriza cambios funcionales.
 - Mantener tres experiencias comerciales sencillas y consola administrativa separada. No exponer pantallas o datos ficticios como operativos. Validar autonomía, accesibilidad y flujo móvil/escritorio.
 - No ejecutar cambios sobre otros repositorios/proyectos, en particular Dinero Libre. No cambiar workflows sin autorización; la validación automática premerge aún debe resolverse.
+
+## UX-09 — Referencia visual aprobada (2026-12-05)
+- Consultar `docs/prototypes/FIDELIA_Prototipo_Navegable.html` antes de adaptar vistas; el archivo aprobado está incorporado y su hash Git fue verificado contra el original adjunto. No sustituirlo por una reconstrucción ni retirar prototipos históricos.
+- Conservar los contratos reales, permisos y reglas de negocio; la simulación visual no autoriza cambios funcionales. Priorizar móvil, controles principales de 48 px, diálogos accesibles y componentes reutilizables. No trasladar controles de demostración ni datos ficticios al producto.
+- Consultar `docs/UX09A_DESIGN_FOUNDATION.md` para el alcance incremental y sus pendientes.

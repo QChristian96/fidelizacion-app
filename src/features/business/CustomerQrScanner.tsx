@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Alert, secondaryButtonClassName } from '../../components/ui'
+import { ScannerView } from '../../components/ScannerView'
 
 export function CustomerQrScanner({ onRead, onClose }: { onRead: (code: string) => void; onClose: () => void }) {
   const video = useRef<HTMLVideoElement>(null)
@@ -51,12 +51,5 @@ export function CustomerQrScanner({ onRead, onClose }: { onRead: (code: string) 
     void start()
     return () => { alive = false; stop() }
   }, [onRead])
-  return <div className="space-y-3">
-    {error ? <Alert tone="warning">{error}</Alert> : <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-slate-950">
-      <video ref={video} muted playsInline autoPlay className="h-full w-full object-cover" />
-      <div className="pointer-events-none absolute inset-[18%] rounded-2xl border-2 border-emerald-300 shadow-[0_0_0_100px_rgba(0,0,0,.25)]" />
-      <p className="absolute inset-x-0 bottom-2 text-center text-xs font-medium text-white">Encuadra el QR de la tarjeta</p>
-    </div>}
-    <button type="button" className={secondaryButtonClassName+' w-full'} onClick={onClose}>Usar código manual</button>
-  </div>
+  return <ScannerView error={error} onManual={onClose}><video ref={video} muted playsInline autoPlay className="h-full w-full object-cover" /></ScannerView>
 }

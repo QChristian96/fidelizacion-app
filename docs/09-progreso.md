@@ -332,3 +332,18 @@ Pendientes antes del piloto: pérdida de respuesta posterior a commit reproducid
 - EV-02A frontend: jsqr 1.4.0 exacta (9469a41, auditoría npm local 0 reportada), import dinámico, cámara trasera preferida, lectura local de frames y cierre de tracks, formato fideliza:customer:<64 hex>, código manual alternativo, atención directa del dueño y progreso real en detalle con actualización manual y al volver a la pestaña. Solicitud persistida por usuario/negocio antes del envío, reintento con clave original; no se afirma coordinación perfecta entre pestañas. Sin historial avanzado, canje, PIN ni afiliación asistida aún. Pruebas y compatibilidad física pendientes. No integrar ni aplicar remoto.
 
 - Revisión de integración EV-02A: registro EV-01 no crea membership_branches para OWNER; se utiliza sucursal activa principal del negocio bajo autorización OWNER (no aplica a empleados). Prueba 006 ampliada con flujo real de afiliación, identificación, importe mínimo, rechazo de visita, tres compras, replay, excedente, aislamiento, reconciliación y stock intacto. Pendiente ejecución CI; no afirmar resultados. Se conservan limitaciones de recuperación entre pestañas y compatibilidad física de cámara.
+
+## UX-09A — Inicio de consolidación (2026-12-05)
+- Base main d6bd335, run #25 exitoso verificado; auditoría previa reportó 334 comprobaciones y 8 migraciones. Nueva rama feature/ux09a-design-foundation autorizada.
+- Primera entrega parcial: tokens FIDELIA, estilos de controles compartidos, identidad del layout y metadatos, hoja de ruta y reglas documentales. Se conservan rutas, navegación según sesión y CSS de impresión.
+- Pendiente: incorporar HTML exacto aprobado, completar componentes reutilizables y pruebas. No se declara UX-09A cerrada ni se autoriza integración, despliegue o cambios de base de datos.
+
+- UX-09A segunda entrega parcial: BottomSheet nativo aplicado al QR de cliente, primitivas Button/Card/EmptyState/SuccessState. Se conserva lógica de saldo y QR. No se han ejecutado pruebas nuevas; workflow existente admite ejecución manual en rama, sin migraciones ni deploy. HTML exacto y componentes restantes pendientes.
+
+- UX-09A tercera entrega parcial: BottomNav, LoyaltyCard y ScannerView integrados; se mantienen rutas y lógica de cámara/RPC. Validación pendiente; no integración ni despliegue.
+
+- UX-09A cuarta entrega: ConfirmDialog/Toast disponibles, animación de BottomSheet con movimiento reducido. No se migran aún los diálogos críticos existentes. Pendiente HTML original exacto, revisión y CI/manual.
+
+- UX-09A: HTML original incorporado en 86a4df4; blob 236b687cb83ce388e9e0cd7ab6f7cc72ac35cc8e coincide con el archivo adjunto (59 642 bytes). Se mantienen prototipos históricos. Componentes previstos disponibles o reutilizados, adopción gradual de los no utilizados; no afirmar aceptación ni CI. Se actualizará el estado tras auditoría y validación de la rama.
+
+- Auditoría estática UX-09A: corregidos contraste de bordes de controles, sintaxis de variantes Tailwind v4, porcentaje redondeado prematuramente, separación de sellos para metas altas y fila de actualización compacta; ajuste de margen y altura CSS del diálogo. No se ejecutó compilación ni prueba de navegador. Pendiente workflow_dispatch en rama y aceptación manual.
