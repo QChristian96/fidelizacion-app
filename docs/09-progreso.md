@@ -353,3 +353,14 @@ Pendientes antes del piloto: pérdida de respuesta posterior a commit reproducid
 - Validación manual reportada por responsable: P01 5/5, P02 6/6 (localhost preliminar), P03 6/6, P04 10/10, P05 9/9, P06 9/9 y P07 16/16 (Cloudflare); total 61/61. P07 reconfirma acceso y navegación básicos, acumulación de un sello e inventario intacto según reporte. No constituye auditoría independiente, prueba física exhaustiva ni conformidad integral de accesibilidad.
 - Base visual aceptada para desarrollo. ConfirmDialog y Toast disponibles, sin adopción ni prueba manual específica en flujos críticos. No se declara equivalencia visual completa con el prototipo: UX-09B/C y siguientes deben comparar cada pantalla y flujo con HTML oficial. Mantener advertencias npm, bundle 610.24 kB en run #26, Node 20 de action y pendientes comerciales/seguridad anteriores. No autoriza piloto ni datos reales.
 - Próximo bloque UX-09B: adaptación de propietario; no habilitar funcionalidades diferidas ni indicadores ficticios. Alcance detallado sujeto a aprobación.
+
+## UX-09B — Inicio autorizado (2026-12-05 hora Perú)
+- Base de4d928, cierre documental UX-09A integrado PR #11. Rama feature/ux09b-owner-experience. B.1 adapta landing, login, registro y pantalla de correo enviado al HTML oficial; conserva lógica auth y acceso por invitación, precio demo no trasladado. Pendientes B.2–B.4, CI y validación visual/funcional; no integrar sin autorización.
+
+- UX-09B.2: registro, confirmación, formulario inicial de tarjeta y estado pendiente adaptados; se conservan operaciones independientes, idempotencia, restricciones y reenvío de rechazados. Pendientes B.3/B.4, CI y pruebas manuales. No integrar ni desplegar.
+
+- UX-09B.3: hero de atención y acceso manual, resumen real de recompensa, navegación contextual Inicio/Actividad/Gestión, historial diferido explícito, conservación de sesión y solicitudes. Pendiente B.4, CI y pruebas; no integrar ni desplegar.
+
+- UX-09B.4: menú Gestión, subvistas independientes programa/premios/invitaciones, cuenta adaptada y retorno a gestión. Conserva RPC, diálogos, operaciones pendientes y protección de invitados. Cuatro bloques implementados; auditoría, CI y pruebas pendientes. No integrar ni desplegar.
+
+- UX-09B auditoría estática pre-CI: comparación con HTML oficial y base de4d928; correcciones de cámara, cierre de diálogos al navegar, bloqueo de reintento, estado duplicado y aviso de solicitud. Pendiente workflow_dispatch y pruebas reales; sin merge ni despliegue de UX-09B.

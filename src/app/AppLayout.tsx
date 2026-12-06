@@ -1,4 +1,4 @@
-import { NavLink, Outlet } from 'react-router'
+import { Link, NavLink, Outlet, useLocation } from 'react-router'
 
 import { BottomNav } from '../components/BottomNav'
 import type { NavigationItem } from '../components/BottomNav'
@@ -18,7 +18,11 @@ const guestNavigation: typeof publicNavigation = [{ to: '/ingresar', label: 'Ing
 
 export function AppLayout() {
   const { session } = useSession()
-  const navigation = [...publicNavigation, ...(session ? (session.user.is_anonymous ? sessionNavigation.filter(item => item.to !== '/panel') : sessionNavigation) : guestNavigation)]
+  const location = useLocation()
+  const ownerMatch = session && !session.user.is_anonymous ? /^\/panel\/([^/]+)\/?$/.exec(location.pathname) : null
+  const ownerPath = ownerMatch ? location.pathname.replace(/\/$/, '') : null
+  const ownerNavigation: NavigationItem[] = ownerPath ? [{to:ownerPath,label:'Inicio',end:true,icon:'store'},{to:ownerPath+'?vista=actividad',label:'Actividad',end:true,icon:'chart'},{to:ownerPath+'?vista=gestion',label:'Gestión',end:true,icon:'settings'}] : []
+  const navigation = ownerPath ? ownerNavigation : [...publicNavigation, ...(session ? (session.user.is_anonymous ? sessionNavigation.filter(item => item.to !== '/panel') : sessionNavigation) : guestNavigation)]
 
   return (
     <div className="flex min-h-dvh flex-col bg-fidelia-bg text-fidelia-ink">
@@ -49,7 +53,7 @@ export function AppLayout() {
             <ul className="flex flex-wrap items-center gap-1 sm:gap-2">
               {navigation.map((item) => (
                 <li key={item.to}>
-                  <NavLink
+                  {ownerPath ? <Link to={item.to} aria-current={(['gestion','actividad'].includes(new URLSearchParams(location.search).get('vista') ?? '') ? new URLSearchParams(location.search).get('vista') : 'inicio') === (new URLSearchParams(item.to.split('?')[1] ?? '').get('vista') ?? 'inicio') ? 'page' : undefined} className={'inline-flex min-h-12 items-center rounded-lg px-3 py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 '+((['gestion','actividad'].includes(new URLSearchParams(location.search).get('vista') ?? '') ? new URLSearchParams(location.search).get('vista') : 'inicio') === (new URLSearchParams(item.to.split('?')[1] ?? '').get('vista') ?? 'inicio')?'bg-fidelia-mint text-fidelia-brand':'text-fidelia-muted')}>{item.label}</Link> : <NavLink
                     to={item.to}
                     end={item.end}
                     className={({ isActive }) =>
@@ -62,7 +66,7 @@ export function AppLayout() {
                     }
                   >
                     {item.label}
-                  </NavLink>
+                  </NavLink>}
                 </li>
               ))}
             </ul>

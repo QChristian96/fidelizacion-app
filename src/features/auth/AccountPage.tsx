@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 
+import { AccessHeading } from '../../components/AccessHeading'
 import { Icon } from '../../components/Icon'
 import { GuestSessionNotice } from '../../components/GuestSessionNotice'
 import { Alert, LoadingMessage, PageHeader, StatusBadge, primaryButtonClassName, secondaryButtonClassName } from '../../components/ui'
@@ -76,12 +77,12 @@ function AccountPageContent({ session, loading }: ReturnType<typeof useSession>)
 
   const isGuest = session.user.is_anonymous === true
 
-  return <section className="mx-auto max-w-3xl space-y-3 px-4 py-4 sm:px-8 sm:py-8">
-    <h1 className="text-xl font-bold tracking-tight sm:text-3xl">Mi cuenta</h1>
+  return <section className="mx-auto w-full max-w-lg space-y-3 px-[18px] py-5 sm:py-8">
+    <AccessHeading eyebrow="Mi perfil" title="Cuenta" description="Gestiona tu acceso a FIDELIA." />
     <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4">
       <span className="grid size-12 shrink-0 place-items-center rounded-full bg-teal-50 text-teal-800"><Icon name="user" className="size-7" /></span>
       <div className="min-w-0">
-        <h2 className="break-words font-bold">{isGuest ? 'Hola, cliente' : 'Tu cuenta'}</h2>
+        <h2 className="break-words font-bold">{isGuest ? 'Hola, cliente' : 'Tu cuenta registrada'}</h2>
         <p className="break-all text-sm text-slate-600">{isGuest ? 'Modo invitado' : session.user.email ?? 'Cuenta registrada'}</p>
       </div>
     </div>
@@ -118,6 +119,7 @@ function AccountPageContent({ session, loading }: ReturnType<typeof useSession>)
     {!isGuest && logoutError && <Alert tone="error">{logoutError}</Alert>}
     <button ref={logoutTrigger} type="button" disabled={loggingOut} onClick={requestLogout} className="flex min-h-12 w-full items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-left text-sm font-semibold text-red-800 hover:bg-red-50 disabled:opacity-50"><Icon name="logout" />{loggingOut ? 'Cerrando sesión…' : 'Cerrar sesión'}</button>
 
+    {!isGuest && context?.memberships.some(m => m.roles.includes('OWNER')) && <Link className={secondaryButtonClassName+' w-full'} to={context.memberships.filter(m=>m.roles.includes('OWNER')).length === 1 ? '/panel/'+context.memberships.find(m=>m.roles.includes('OWNER'))!.business_id+'?vista=gestion' : '/panel'}>Volver a gestión</Link>}
     <dialog ref={logoutDialog} aria-labelledby="logout-title" aria-describedby="logout-warning" onCancel={event => { if (loggingOut) event.preventDefault() }} onClose={() => logoutTrigger.current?.focus()} className="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-1.5rem)] max-w-md overflow-y-auto rounded-2xl border border-slate-200 bg-white p-4 shadow-xl backdrop:bg-slate-950/40">
       <div className="flex items-start gap-3">
         <span className="grid size-11 shrink-0 place-items-center rounded-full bg-amber-100 text-amber-900"><Icon name="alert" className="size-6" /></span>

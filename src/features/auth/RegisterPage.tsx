@@ -2,7 +2,9 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, Navigate } from 'react-router'
 
-import { Alert, FormField, PageHeader, inputClassName, primaryButtonClassName } from '../../components/ui'
+import { AccessHeading } from '../../components/AccessHeading'
+import { Icon } from '../../components/Icon'
+import { Alert, FormField, inputClassName, primaryButtonClassName, secondaryButtonClassName } from '../../components/ui'
 import { supabase } from '../../integrations/supabase/client'
 import { describeAuthError, useSession } from './session'
 
@@ -61,25 +63,22 @@ export function RegisterPage() {
   if (session?.user.is_anonymous) return <section className="mx-auto max-w-xl space-y-4 p-6"><Alert tone="warning">Ya tienes una tarjeta de invitado en este navegador. Para crear una cuenta de negocio sin perder esa sesión, usa otro perfil del navegador.</Alert><Link className={primaryButtonClassName} to="/cuenta">Mi cuenta</Link></section>
 
   return (
-    <section className="mx-auto max-w-xl px-5 py-14 sm:px-8">
-      <PageHeader
-        eyebrow="Registro"
-        title="Crea tu cuenta"
-        description="Empieza con tu correo y contraseña. Después de confirmar el correo podrás registrar tu negocio."
-      />
+    <section className="mx-auto max-w-md px-[18px] py-5 sm:py-8">
+      <AccessHeading eyebrow={sentTo ? "Paso 2 de 3" : "Paso 1 de 3"} title={sentTo ? "Confirma tu correo" : "Crea tu cuenta"} description={sentTo ? "Revisa tu bandeja de entrada para continuar." : "Tu negocio, tus recompensas."} />
 
       {sentTo ? (
-        <div className="mt-8 space-y-4">
+        <div className="mt-4 space-y-3">
+          <div className="grid h-[180px] place-items-center rounded-[24px] bg-fidelia-mint text-fidelia-brand"><Icon name="mail" className="size-[84px]" /></div>
           <Alert tone="success">
             Enviamos un correo de confirmación a <strong>{sentTo}</strong>. Confirma tu dirección y luego
             ingresa con tu contraseña.
           </Alert>
-          <Link className={primaryButtonClassName} to="/ingresar">
+          <Link className={primaryButtonClassName+' w-full'} to="/ingresar">
             Ir a ingresar
           </Link>
         </div>
       ) : (
-        <form className="mt-8 space-y-5" onSubmit={handleSubmit}>
+        <form className="mt-4 space-y-3" onSubmit={handleSubmit}>
           {error ? <Alert tone="error">{error}</Alert> : null}
 
           <FormField label="Correo electrónico">
@@ -117,16 +116,12 @@ export function RegisterPage() {
             />
           </FormField>
 
-          <button className={primaryButtonClassName} type="submit" disabled={submitting}>
+          <button className={primaryButtonClassName+' w-full'} type="submit" disabled={submitting}>
             {submitting ? 'Creando cuenta…' : 'Crear cuenta'}
           </button>
 
-          <p className="text-sm text-slate-600">
-            ¿Ya tienes cuenta?{' '}
-            <Link className="font-semibold text-teal-700 underline-offset-4 hover:underline" to="/ingresar">
-              Ingresa
-            </Link>
-          </p>
+          <Link className={secondaryButtonClassName+' w-full'} to="/ingresar">Ya tengo cuenta</Link>
+          <Link className="flex min-h-12 items-center justify-center font-bold text-fidelia-brand" to="/">Volver</Link>
         </form>
       )}
     </section>

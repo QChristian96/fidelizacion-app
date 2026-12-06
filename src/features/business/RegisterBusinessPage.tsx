@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router'
 
-import { Alert, FormField, LoadingMessage, PageHeader, inputClassName, primaryButtonClassName, secondaryButtonClassName } from '../../components/ui'
+import { AccessHeading } from '../../components/AccessHeading'
+import { Icon } from '../../components/Icon'
+import { Alert, FormField, LoadingMessage, inputClassName, primaryButtonClassName, secondaryButtonClassName } from '../../components/ui'
 import { isDefinitiveInputError, recoverBusinessRegistration, registerBusiness } from '../../integrations/supabase/rpc'
 import type { BusinessRegistrationResult } from '../../integrations/supabase/types'
 import { useSession } from '../auth/session'
@@ -81,7 +83,7 @@ function BusinessRegistration({ session, loading }: ReturnType<typeof useSession
 
   if (loading) {
     return (
-      <section className="mx-auto max-w-2xl px-5 py-14 sm:px-8">
+      <section className="mx-auto max-w-md px-[18px] py-5 sm:py-8">
         <LoadingMessage />
       </section>
     )
@@ -89,8 +91,8 @@ function BusinessRegistration({ session, loading }: ReturnType<typeof useSession
 
   if (!session) {
     return (
-      <section className="mx-auto max-w-xl px-5 py-14 sm:px-8">
-        <PageHeader eyebrow="Negocio" title="Inicia sesión para registrar tu negocio" />
+      <section className="mx-auto max-w-md space-y-3 px-[18px] py-5 sm:py-8">
+        <AccessHeading eyebrow="Negocio" title="Inicia sesión para registrar tu negocio" />
         <Link className={`${primaryButtonClassName} mt-6`} to="/ingresar">
           Ingresar
         </Link>
@@ -100,8 +102,8 @@ function BusinessRegistration({ session, loading }: ReturnType<typeof useSession
 
   if (session.user.is_anonymous) {
     return (
-      <section className="mx-auto max-w-xl px-5 py-14 sm:px-8">
-        <PageHeader eyebrow="Negocio" title="Se requiere una cuenta permanente" />
+      <section className="mx-auto max-w-md space-y-3 px-[18px] py-5 sm:py-8">
+        <AccessHeading eyebrow="Negocio" title="Se requiere una cuenta permanente" />
         <Alert tone="warning">
           Las cuentas invitadas solo pueden afiliarse a negocios. Para registrar un negocio necesitas una
           cuenta con correo confirmado.
@@ -112,8 +114,9 @@ function BusinessRegistration({ session, loading }: ReturnType<typeof useSession
 
   if (result) {
     return (
-      <section className="mx-auto max-w-2xl space-y-6 px-5 py-14 sm:px-8">
-        <PageHeader eyebrow="Solicitud enviada" title={result.idempotent_replay ? 'Encontramos tu solicitud anterior' : 'Tu negocio quedó pendiente de revisión'} />
+      <section className="mx-auto max-w-md space-y-3 px-[18px] py-5 sm:py-8">
+        <AccessHeading eyebrow="Tu negocio · 1 de 2" title={result.idempotent_replay ? 'Encontramos tu solicitud anterior' : '¡Negocio registrado!'} />
+        <div className="mx-auto grid size-20 place-items-center rounded-full bg-fidelia-mint text-fidelia-brand"><Icon name="check" className="size-11" /></div>
         <Alert tone="success">
           {result.idempotent_replay ? 'No se creó otro negocio. Revisa los datos y el estado de la solicitud recuperada en tu panel.' : 'Un administrador revisará tu solicitud. Puedes preparar tu tarjeta mientras esperas.'}
         </Alert>
@@ -124,9 +127,9 @@ function BusinessRegistration({ session, loading }: ReturnType<typeof useSession
             bloqueado automáticamente.
           </Alert>
         ) : null}
-        <div className="flex flex-wrap gap-3">
-          <Link className={primaryButtonClassName} to={`/panel/${result.business_id}`}>
-            Preparar mi tarjeta
+        <div className="grid gap-2">
+          <Link className={primaryButtonClassName+' w-full'} to={`/panel/${result.business_id}?vista=gestion&seccion=programa`}>
+            Continuar a mi tarjeta
           </Link>
           <Link className={secondaryButtonClassName} to="/cuenta">
             Ir a mi cuenta
@@ -137,17 +140,17 @@ function BusinessRegistration({ session, loading }: ReturnType<typeof useSession
   }
 
   return (
-    <section className="mx-auto max-w-2xl px-5 py-14 sm:px-8">
-      <PageHeader
-        eyebrow="Negocio"
+    <section className="mx-auto max-w-md px-[18px] py-5 sm:py-8">
+      <AccessHeading
+        eyebrow="Tu negocio · 1 de 2"
         title="Registra tu negocio"
-        description="Cuéntanos dónde atiendes. Revisaremos tu solicitud antes de habilitar la incorporación de clientes."
+        description="Lo esencial para identificar tu establecimiento."
       />
 
       {recovery === 'checking' && <LoadingMessage>Comprobando solicitudes anteriores…</LoadingMessage>}
       {recovery === 'failed' && <Alert tone="error">No pudimos comprobar tu solicitud anterior. Recarga la página antes de intentar registrar otro negocio.</Alert>}
       {recovery === 'pending' && <Alert tone="warning">Hay un intento anterior sin confirmar. Completa los datos y reintenta; si ya se registró, recuperaremos ese negocio en lugar de duplicarlo.</Alert>}
-      <form className="mt-8 space-y-5" onSubmit={handleSubmit}>
+      <form className="mt-4 space-y-3" onSubmit={handleSubmit}>
         {error ? <Alert tone="error">{error}</Alert> : null}
 
         <FormField label="Nombre del negocio">
@@ -159,18 +162,6 @@ function BusinessRegistration({ session, loading }: ReturnType<typeof useSession
             maxLength={120}
             value={name}
             onChange={(event) => setName(event.target.value)}
-          />
-        </FormField>
-
-        <FormField label="RUC (opcional)" hint="Once dígitos. Si ya está registrado, la solicitud será rechazada.">
-          <input
-            className={inputClassName}
-            type="text"
-            inputMode="numeric"
-            pattern="[0-9]{11}"
-            maxLength={11}
-            value={ruc}
-            onChange={(event) => setRuc(event.target.value.replace(/\D/g, ''))}
           />
         </FormField>
 
@@ -198,9 +189,23 @@ function BusinessRegistration({ session, loading }: ReturnType<typeof useSession
           />
         </FormField>
 
-        <button className={primaryButtonClassName} type="submit" disabled={submitting || recovery === 'checking' || recovery === 'failed'}>
-          {submitting ? 'Enviando solicitud…' : 'Enviar solicitud'}
+        <FormField label="RUC (opcional)" hint="Once dígitos. Si ya está registrado, la solicitud será rechazada.">
+          <input
+            className={inputClassName}
+            type="text"
+            inputMode="numeric"
+            pattern="[0-9]{11}"
+            maxLength={11}
+            value={ruc}
+            onChange={(event) => setRuc(event.target.value.replace(/\D/g, ''))}
+          />
+        </FormField>
+
+        <p className="rounded-xl bg-fidelia-mint/50 p-3 text-xs leading-relaxed text-fidelia-muted">Al continuar se registrará tu solicitud. Podrás preparar tu tarjeta mientras se revisa el negocio.</p>
+        <button className={primaryButtonClassName+' w-full'} type="submit" disabled={submitting || recovery === 'checking' || recovery === 'failed'}>
+          {submitting ? 'Registrando…' : 'Continuar'}
         </button>
+        <Link className={secondaryButtonClassName+' w-full'} to="/panel">Volver a mis negocios</Link>
       </form>
     </section>
   )
