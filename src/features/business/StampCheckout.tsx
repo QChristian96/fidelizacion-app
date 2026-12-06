@@ -21,6 +21,11 @@ export function StampCheckout({ businessId, userId, rewardName, goal, eligible, 
   const [pending, setPending] = useState<StampRequest | null>(initial.pending)
   const [open, setOpen] = useState(!!initial.pending)
   const [camera, setCamera] = useState(false)
+  const [wasVisible, setWasVisible] = useState(visible)
+  if (wasVisible !== visible) {
+    setWasVisible(visible)
+    if (!visible) setCamera(false)
+  }
   const [customer, setCustomer] = useState<Customer | null>(null)
   const [code, setCode] = useState('')
   const [amount, setAmount] = useState('')
@@ -43,7 +48,7 @@ export function StampCheckout({ businessId, userId, rewardName, goal, eligible, 
   const onRead = useCallback((value: string) => { void identify(value) }, [identify])
   function next() { setCustomer(null); setResult(null); setCode(''); setAmount(''); setVisit(false); setError(''); setCamera(true) }
   async function submit() {
-    if (mutex.current || initial.error) return
+    if (mutex.current || initial.error || disabled) return
     mutex.current = true; setBusy(true); setError('')
     let request: StampRequest | null = pending
     let fresh = false
@@ -74,7 +79,7 @@ export function StampCheckout({ businessId, userId, rewardName, goal, eligible, 
     {initial.error && <Alert tone="error">{initial.error}</Alert>}
     {open && <>
       {error && <Alert tone="warning">{error}</Alert>}
-      {pending ? <div className="space-y-3"><Alert tone="warning">Compra pendiente de confirmar. {pending.kind==='VISIT'?'Visita sin consumo':'S/ '+pending.amount?.toFixed(2)}. No registres otra compra por la misma atención.</Alert><button disabled={busy} className={primaryButtonClassName+' w-full'} onClick={()=>void submit()}>Reintentar misma compra</button></div>
+      {pending ? <div className="space-y-3"><Alert tone="warning">Compra pendiente de confirmar. {pending.kind==='VISIT'?'Visita sin consumo':'S/ '+pending.amount?.toFixed(2)}. No registres otra compra por la misma atención.</Alert><button disabled={busy || disabled} className={primaryButtonClassName+' w-full'} onClick={()=>void submit()}>Reintentar misma compra</button></div>
       : result ? <div className="space-y-3 text-center" role="status"><span className="mx-auto grid size-16 place-items-center rounded-full bg-emerald-100 text-emerald-700"><Icon name="check" className="size-9"/></span><p className="text-xl font-bold text-emerald-800">{result.idempotent_replay?'Compra confirmada':'¡Sello agregado!'}</p><p className="text-2xl font-bold">{result.balance} sellos</p><p className="text-xs text-slate-500">{result.idempotent_replay?'Saldo al confirmar esa compra.':'El cliente está más cerca de su premio.'}</p><button className={primaryButtonClassName+' w-full'} disabled={!eligible || disabled} onClick={next}>Atender siguiente cliente</button></div>
       : customer ? <div className="space-y-3"><div className="rounded-xl bg-emerald-50 p-4"><p className="flex items-center gap-1 text-sm font-semibold text-emerald-800"><Icon name="check"/>Cliente identificado</p><p className="mt-2 font-bold">{rewardName}</p><p className="text-2xl font-bold text-emerald-800">{customer.balance} de {goal} sellos</p><div className="mt-2 h-2 overflow-hidden rounded-full bg-emerald-200"><div className="h-full rounded-full bg-emerald-700" style={{width:Math.min(100,customer.balance/goal*100)+'%'}}/></div></div>
         {customer.allow_visit_without_purchase && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={visit} onChange={e=>setVisit(e.target.checked)} disabled={busy}/>Visita sin consumo</label>}

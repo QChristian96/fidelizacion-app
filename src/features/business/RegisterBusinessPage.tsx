@@ -201,11 +201,10 @@ function BusinessRegistration({ session, loading }: ReturnType<typeof useSession
           />
         </FormField>
 
-
+        <p className="rounded-xl bg-fidelia-mint/50 p-3 text-xs leading-relaxed text-fidelia-muted">Al continuar se registrará tu solicitud. Podrás preparar tu tarjeta mientras se revisa el negocio.</p>
         <button className={primaryButtonClassName+' w-full'} type="submit" disabled={submitting || recovery === 'checking' || recovery === 'failed'}>
           {submitting ? 'Registrando…' : 'Continuar'}
         </button>
-        <p className="rounded-xl bg-fidelia-mint/50 p-3 text-xs leading-relaxed text-fidelia-muted">Al continuar se registrará tu solicitud. Podrás preparar tu tarjeta mientras se revisa el negocio.</p>
         <Link className={secondaryButtonClassName+' w-full'} to="/panel">Volver a mis negocios</Link>
       </form>
     </section>

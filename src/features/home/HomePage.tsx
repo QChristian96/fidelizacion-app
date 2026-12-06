@@ -10,7 +10,7 @@ export function HomePage() {
   return (
     <section className="mx-auto flex w-full max-w-md flex-col gap-3 px-[18px] py-5 sm:py-8">
       <AccessHeading eyebrow="Fidelización sin complicaciones" title="Haz que tus clientes vuelvan." description="Convierte cada compra en una razón para regresar." />
-      <div className="relative isolate grid gap-3 overflow-hidden rounded-[24px] bg-gradient-to-br from-[#086653] to-fidelia-dark p-5 text-white">
+      <div className="relative isolate grid gap-3 overflow-hidden rounded-[24px] bg-linear-to-br from-[#086653] to-fidelia-dark p-5 text-white">
         <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-20 -z-10 size-44 rounded-full border border-white/15 shadow-[0_0_0_22px_#ffffff08,0_0_0_44px_#ffffff07]"/>
         <div className="flex items-center justify-between"><span className="text-xs font-semibold text-fidelia-mint">TU TARJETA DIGITAL</span><Icon name="gift" /></div>
         <h2 className="text-[27px] font-bold leading-tight tracking-tight">Compra. Suma. Vuelve.</h2>

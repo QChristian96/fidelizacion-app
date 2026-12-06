@@ -362,3 +362,5 @@ Pendientes antes del piloto: pérdida de respuesta posterior a commit reproducid
 - UX-09B.3: hero de atención y acceso manual, resumen real de recompensa, navegación contextual Inicio/Actividad/Gestión, historial diferido explícito, conservación de sesión y solicitudes. Pendiente B.4, CI y pruebas; no integrar ni desplegar.
 
 - UX-09B.4: menú Gestión, subvistas independientes programa/premios/invitaciones, cuenta adaptada y retorno a gestión. Conserva RPC, diálogos, operaciones pendientes y protección de invitados. Cuatro bloques implementados; auditoría, CI y pruebas pendientes. No integrar ni desplegar.
+
+- UX-09B auditoría estática pre-CI: comparación con HTML oficial y base de4d928; correcciones de cámara, cierre de diálogos al navegar, bloqueo de reintento, estado duplicado y aviso de solicitud. Pendiente workflow_dispatch y pruebas reales; sin merge ni despliegue de UX-09B.
