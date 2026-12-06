@@ -343,3 +343,5 @@ Pendientes antes del piloto: pérdida de respuesta posterior a commit reproducid
 - UX-09A tercera entrega parcial: BottomNav, LoyaltyCard y ScannerView integrados; se mantienen rutas y lógica de cámara/RPC. Validación pendiente; no integración ni despliegue.
 
 - UX-09A cuarta entrega: ConfirmDialog/Toast disponibles, animación de BottomSheet con movimiento reducido. No se migran aún los diálogos críticos existentes. Pendiente HTML original exacto, revisión y CI/manual.
+
+- UX-09A: HTML original incorporado en 86a4df4; blob 236b687cb83ce388e9e0cd7ab6f7cc72ac35cc8e coincide con el archivo adjunto (59 642 bytes). Se mantienen prototipos históricos. Componentes previstos disponibles o reutilizados, adopción gradual de los no utilizados; no afirmar aceptación ni CI. Se actualizará el estado tras auditoría y validación de la rama.

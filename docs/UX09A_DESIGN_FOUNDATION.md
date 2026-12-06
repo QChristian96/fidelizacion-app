@@ -1,9 +1,9 @@
 # UX-09A — Base visual FIDELIA
 
-Estado: implementación parcial, sin aceptación ni integración.
+Estado: base de componentes implementada, pendiente de auditoría, CI y aceptación manual; sin integración.
 
 ## Referencia
-Prototipo navegable aprobado por el responsable. Incorporación exacta pendiente en `docs/prototypes/FIDELIA_Prototipo_Navegable.html`; no reconstruir. Mantener UX-05 histórico.
+Prototipo navegable aprobado por el responsable. Incorporado sin modificaciones en `docs/prototypes/FIDELIA_Prototipo_Navegable.html`; hash Git original y remoto idéntico: `236b687cb83ce388e9e0cd7ab6f7cc72ac35cc8e` (59 642 bytes). No reconstruir. Mantener UX-05 histórico.
 
 ## Tokens
 Brand #07594b, dark #063c34, mint #d9f4e5, gold #ffd875, background #f5f7f3, ink #172b27, muted #53665f, line #dce5de, surface #ffffff. Tipografía de sistema existente; no añadir dependencias.
@@ -25,3 +25,6 @@ BottomNav extraído sin alterar rutas ni selección por sesión. LoyaltyCard rep
 
 ## Cuarta entrega parcial
 ConfirmDialog controlado y Toast accesible disponibles para adopción posterior. ConfirmDialog conserva foco inicial en cancelación y bloqueo de cierre durante busy; el llamador debe conservar mutex/idempotencia. Toast usa mensajes controlados con identificador, errores/advertencias persistentes y cierre automático informativo; pasar callback estable. Los diálogos críticos existentes de cuenta, inventario e invitación se conservan sin cambios para evitar regresiones de operación y de impresión. HTML original aún pendiente de copia byte a byte. Validación CI y manual pendiente.
+
+## Consolidación de la referencia
+Commit 86a4df4 incorpora el HTML original. Los pendientes de copia y de creación de componentes citados en las entregas parciales anteriores quedaron superados; no equivalen a validación. Toast y ConfirmDialog son componentes disponibles aún no utilizados por flujos críticos; LoyaltyCard presenta progreso y se compone con el contenedor de premio y negocio. ScannerView conserva comportamiento actual; pantalla dedicada y cancelación del flujo completo corresponden a EV-02B. Validar el conjunto en rama mediante workflow_dispatch; no desplegar desde la rama. Pendiente revisión de código, aceptación manual y CI.
