@@ -339,3 +339,5 @@ Pendientes antes del piloto: pérdida de respuesta posterior a commit reproducid
 - Pendiente: incorporar HTML exacto aprobado, completar componentes reutilizables y pruebas. No se declara UX-09A cerrada ni se autoriza integración, despliegue o cambios de base de datos.
 
 - UX-09A segunda entrega parcial: BottomSheet nativo aplicado al QR de cliente, primitivas Button/Card/EmptyState/SuccessState. Se conserva lógica de saldo y QR. No se han ejecutado pruebas nuevas; workflow existente admite ejecución manual en rama, sin migraciones ni deploy. HTML exacto y componentes restantes pendientes.
+
+- UX-09A tercera entrega parcial: BottomNav, LoyaltyCard y ScannerView integrados; se mantienen rutas y lógica de cámara/RPC. Validación pendiente; no integración ni despliegue.

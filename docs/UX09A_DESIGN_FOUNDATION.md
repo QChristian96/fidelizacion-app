@@ -19,3 +19,6 @@ No modificar backend, RLS, RPC, migraciones, sesiones, dependencias ni workflows
 
 ## Segunda entrega parcial
 BottomSheet nativo controlado con cierre por Escape/fondo, foco restaurado y contenido desplazable; primera integración real en QR de cliente, sin cambios de consulta ni generación. DesignPrimitives exporta Button, Card, EmptyState y SuccessState; adopción progresiva, no se afirma uso general. Pendiente validar foco, cierre, QR y responsive en navegador; los demás componentes se mantienen pendientes hasta implementación o identificación de equivalentes.
+
+## Tercera entrega parcial
+BottomNav extraído sin alterar rutas ni selección por sesión. LoyaltyCard representa progreso real y conserva excedentes; el contenedor existente conserva nombre y disponibilidad del premio. ScannerView separa presentación de cámara y mantiene el efecto de lectura original. Pendientes ConfirmDialog/Toast, HTML exacto y validaciones. No se cambia lógica de servidor.
