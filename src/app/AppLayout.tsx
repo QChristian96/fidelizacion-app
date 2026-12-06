@@ -53,13 +53,13 @@ export function AppLayout() {
             <ul className="flex flex-wrap items-center gap-1 sm:gap-2">
               {navigation.map((item) => (
                 <li key={item.to}>
-                  {ownerPath ? <Link to={item.to} aria-current={(new URLSearchParams(location.search).get('vista') ?? 'inicio') === (new URLSearchParams(item.to.split('?')[1] ?? '').get('vista') ?? 'inicio') ? 'page' : undefined} className={'inline-flex min-h-12 items-center rounded-lg px-3 py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 '+((new URLSearchParams(location.search).get('vista') ?? 'inicio') === (new URLSearchParams(item.to.split('?')[1] ?? '').get('vista') ?? 'inicio')?'bg-fidelia-mint text-fidelia-brand':'text-fidelia-muted')}>{item.label}</Link> : <NavLink
+                  {ownerPath ? <Link to={item.to} aria-current={(['gestion','actividad'].includes(new URLSearchParams(location.search).get('vista') ?? '') ? new URLSearchParams(location.search).get('vista') : 'inicio') === (new URLSearchParams(item.to.split('?')[1] ?? '').get('vista') ?? 'inicio') ? 'page' : undefined} className={'inline-flex min-h-12 items-center rounded-lg px-3 py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 '+((['gestion','actividad'].includes(new URLSearchParams(location.search).get('vista') ?? '') ? new URLSearchParams(location.search).get('vista') : 'inicio') === (new URLSearchParams(item.to.split('?')[1] ?? '').get('vista') ?? 'inicio')?'bg-fidelia-mint text-fidelia-brand':'text-fidelia-muted')}>{item.label}</Link> : <NavLink
                     to={item.to}
                     end={item.end}
                     className={({ isActive }) =>
                       [
                         'inline-flex min-h-12 items-center rounded-lg px-3 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 sm:px-4',
-                        (ownerPath ? isActive && (new URLSearchParams(location.search).get('vista') ?? 'inicio') === (new URLSearchParams(item.to.split('?')[1] ?? '').get('vista') ?? 'inicio') : isActive)
+                        isActive
                           ? 'bg-fidelia-mint text-fidelia-brand'
                           : 'text-slate-600 hover:bg-slate-100 hover:text-slate-950',
                       ].join(' ')
