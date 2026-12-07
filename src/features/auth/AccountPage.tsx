@@ -19,6 +19,7 @@ function AccountPageContent({ session, loading }: ReturnType<typeof useSession>)
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const returnBusiness = params.get('negocio')
+  const customerMode = params.get('modo') === 'cliente' || session?.user.is_anonymous === true
   const profileSection = params.get('seccion') === 'ayuda' ? 'ayuda' : null
   const [context, setContext] = useState<MyContext | null>(null)
   const [contextError, setContextError] = useState<string | null>(null)
@@ -77,15 +78,15 @@ function AccountPageContent({ session, loading }: ReturnType<typeof useSession>)
   const isGuest = session.user.is_anonymous === true
   const ownerMemberships = context?.memberships.filter(m => m.roles.includes('OWNER')) ?? []
   const returnMembership = ownerMemberships.find(m => m.business_id === returnBusiness) ?? (ownerMemberships.length === 1 ? ownerMemberships[0] : undefined)
-  const profileUrl = '/cuenta'+(returnMembership?'?negocio='+encodeURIComponent(returnMembership.business_id):'')
-  const helpUrl = profileUrl+(returnMembership?'&':'?')+'seccion=ayuda'
+  const profileUrl = '/cuenta'+(customerMode?'?modo=cliente':returnMembership?'?negocio='+encodeURIComponent(returnMembership.business_id):'')
+  const helpUrl = profileUrl+(profileUrl.includes('?')?'&':'?')+'seccion=ayuda'
 
   return <section className="mx-auto w-full max-w-lg space-y-3 px-[18px] py-5 sm:py-8">
-    <AccessHeading eyebrow="Cuenta personal" title={profileSection ? "Ayuda" : "Mi perfil"} />
+    <AccessHeading eyebrow="Cuenta personal" title={profileSection ? "Ayuda" : customerMode ? "Mi cuenta" : "Mi perfil"} />
     {profileSection ? <>
       <Link className={secondaryButtonClassName+' w-full'} to={profileUrl}>Volver a mi perfil</Link>
       <section className="space-y-3 rounded-2xl border border-fidelia-line bg-white p-4"><h2 className="font-bold">¿Cómo obtengo otra tarjeta?</h2><p className="text-sm text-fidelia-muted">Abre el enlace o escanea el QR que te entrega el negocio.</p><Link to="/unirse" className={secondaryButtonClassName+' w-full'}>Obtener otra tarjeta</Link></section>
-      {!isGuest && <section className="space-y-2 rounded-2xl border border-fidelia-line bg-white p-4"><h2 className="font-bold">¿Cómo atiendo a un cliente?</h2><p className="text-sm text-fidelia-muted">En Inicio de tu negocio, escanea su tarjeta o ingresa el código manual y registra una compra válida.</p></section>}
+      {!isGuest && !customerMode && <section className="space-y-2 rounded-2xl border border-fidelia-line bg-white p-4"><h2 className="font-bold">¿Cómo atiendo a un cliente?</h2><p className="text-sm text-fidelia-muted">En Inicio de tu negocio, escanea su tarjeta o ingresa el código manual y registra una compra válida.</p></section>}
       {isGuest && <GuestSessionNotice />}
     </> : <>
     <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4">
@@ -102,16 +103,17 @@ function AccountPageContent({ session, loading }: ReturnType<typeof useSession>)
     {!context && !contextError && <LoadingMessage>Cargando tu cuenta…</LoadingMessage>}
 
     <section className="divide-y divide-fidelia-line rounded-2xl border border-fidelia-line bg-white px-3">
-      {!isGuest && <Link to="/panel" className="flex min-h-12 items-center gap-3 py-2"><Icon name="store" className="size-5 shrink-0 text-fidelia-brand"/><span className="min-w-0 flex-1 text-sm font-semibold">Mis negocios</span>{context && <span className="text-xs text-fidelia-muted">{ownerMemberships.length}</span>}<Icon name="chevron" className="size-4 shrink-0"/></Link>}
+      {!isGuest && (!customerMode || ownerMemberships.length>0) && <Link to="/panel" className="flex min-h-12 items-center gap-3 py-2"><Icon name="store" className="size-5 shrink-0 text-fidelia-brand"/><span className="min-w-0 flex-1 text-sm font-semibold">Mis negocios</span>{context && <span className="text-xs text-fidelia-muted">{ownerMemberships.length}</span>}<Icon name="chevron" className="size-4 shrink-0"/></Link>}
       <Link to="/tarjetas" className="flex min-h-12 items-center gap-3 py-2"><Icon name="card" className="size-5 shrink-0 text-fidelia-brand"/><span className="min-w-0 flex-1 text-sm font-semibold">Mis tarjetas personales</span>{context && <span className="text-xs text-fidelia-muted">{context.enrollments.length}</span>}<Icon name="chevron" className="size-4 shrink-0"/></Link>
       <Link to={helpUrl} className="flex min-h-12 items-center gap-3 py-2"><Icon name="help" className="size-5 shrink-0 text-fidelia-brand"/><span className="flex-1 text-sm font-semibold">Ayuda</span><Icon name="chevron" className="size-4 shrink-0"/></Link>
-      {context?.is_platform_admin && <Link to="/admin" className="flex min-h-12 items-center gap-3 py-2"><Icon name="shield" className="size-5 shrink-0 text-fidelia-brand"/><span className="min-w-0 flex-1 text-sm font-semibold">Revisión de negocios</span><Icon name="chevron" className="size-4 shrink-0"/></Link>}
+      {!customerMode && context?.is_platform_admin && <Link to="/admin" className="flex min-h-12 items-center gap-3 py-2"><Icon name="shield" className="size-5 shrink-0 text-fidelia-brand"/><span className="min-w-0 flex-1 text-sm font-semibold">Revisión de negocios</span><Icon name="chevron" className="size-4 shrink-0"/></Link>}
     </section>
 
     {logoutError && <Alert tone="error">{logoutError}</Alert>}
     <button ref={logoutTrigger} type="button" disabled={loggingOut} onClick={requestLogout} className="flex min-h-12 w-full items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-left text-sm font-semibold text-red-800 hover:bg-red-50 disabled:opacity-50"><Icon name="logout" />{loggingOut ? 'Cerrando sesión…' : 'Cerrar sesión'}</button>
 
-    {!isGuest && ownerMemberships.length>0 && <Link className={secondaryButtonClassName+' w-full'} to={returnMembership?'/panel/'+returnMembership.business_id:'/panel'}>Volver a mi negocio</Link>}
+    {customerMode && <Link className={secondaryButtonClassName+' w-full'} to="/tarjetas">Volver a mis tarjetas</Link>}
+    {!customerMode && !isGuest && ownerMemberships.length>0 && <Link className={secondaryButtonClassName+' w-full'} to={returnMembership?'/panel/'+returnMembership.business_id:'/panel'}>Volver a mi negocio</Link>}
     </>}
     <dialog ref={logoutDialog} aria-labelledby="logout-title" aria-describedby="logout-warning" onCancel={event => { if (loggingOut) event.preventDefault() }} onClose={() => logoutTrigger.current?.focus()} className="fixed inset-x-0 top-auto bottom-0 mx-auto my-0 max-h-[calc(100dvh_-_1rem)] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-[25px] border-0 bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-xl backdrop:bg-fidelia-dark/60">
       <div className="flex items-start gap-3">
