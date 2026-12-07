@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { useNavigate, useParams, useSearchParams } from 'react-router'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 
-import { Alert, FormField, LoadingMessage, PageHeader, inputClassName, primaryButtonClassName } from '../../components/ui'
+import { AccessHeading } from '../../components/AccessHeading'
+import { Icon } from '../../components/Icon'
+import { Alert, FormField, LoadingMessage, inputClassName, primaryButtonClassName, secondaryButtonClassName } from '../../components/ui'
 import { supabase } from '../../integrations/supabase/client'
 import { joinBusinessByManualCode, joinBusinessByQrToken } from '../../integrations/supabase/rpc'
 import type { JoinResult } from '../../integrations/supabase/types'
@@ -122,95 +124,59 @@ function JoinFlow() {
     setError('El enlace no es válido. Pide al negocio su enlace o código QR de incorporación.')
   }
 
+  const back = <Link to="/tarjetas" className={secondaryButtonClassName+' w-full'}>Volver a mis tarjetas</Link>
+  const shell = 'mx-auto w-full max-w-lg space-y-4 px-4 py-5 sm:py-8'
+
   if (!businessId) {
-    return (
-      <section className="mx-auto max-w-xl px-5 py-14 sm:px-8">
-        <PageHeader
-          eyebrow="Afiliación"
-          title="Obtén tu tarjeta digital"
-          description="Escanea el QR con la cámara de tu teléfono o abre el enlace que te compartió el negocio. Si ya tienes el enlace, puedes pegarlo aquí."
-        />
-        {error ? <div className="mt-6"><Alert tone="error">{error}</Alert></div> : null}
-        <form className="mt-6 space-y-4" onSubmit={handleOpenPastedLink}>
-          <FormField label="Enlace del negocio" hint="Pega el enlace completo que recibiste.">
-            <input
-              className={inputClassName}
-              type="text"
-              placeholder="https://…/unirse/…"
-              value={pastedLink}
-              onChange={(event) => setPastedLink(event.target.value)}
-            />
-          </FormField>
-          <button className={primaryButtonClassName} type="submit">
-            Continuar
-          </button>
-        </form>
-        <p className="mt-6 text-sm leading-6 text-slate-600">
-          ¿Te dieron un código de seis dígitos? Primero abre o pega el enlace del negocio. Después podrás ingresar el código para obtener tu tarjeta.
-        </p>
-      </section>
-    )
+    return <section className={shell}>
+      <AccessHeading eyebrow="Afiliación" title="Obtén tu tarjeta" description="Escanea el QR del negocio o abre el enlace que te compartieron." />
+      <div className="space-y-2 rounded-2xl border border-fidelia-line bg-white p-4 text-center">
+        <Icon name="qr" className="mx-auto size-12 text-fidelia-brand"/>
+        <h2 className="font-bold">Tu próxima recompensa te espera</h2>
+        <p className="text-sm text-fidelia-muted">Usa la cámara de tu celular para leer el QR. No necesitas registrarte ni descargar una app.</p>
+      </div>
+      {error && <Alert tone="error">{error}</Alert>}
+      <form className="space-y-3 rounded-2xl border border-fidelia-line bg-white p-3" onSubmit={handleOpenPastedLink}>
+        <FormField label="Enlace del negocio" hint="Pega el enlace completo que recibiste.">
+          <input className={inputClassName} type="text" placeholder="https://…/unirse/…" value={pastedLink} onChange={event => setPastedLink(event.target.value)} required />
+        </FormField>
+        <button className={primaryButtonClassName+' w-full'} type="submit">Continuar</button>
+      </form>
+      <p className="text-sm text-fidelia-muted">¿Tienes un código de seis dígitos? Abre primero el enlace del negocio y luego ingresa el código.</p>
+      {back}
+    </section>
   }
 
   if (loading || !sessionReady) {
-    return (
-      <section className="mx-auto max-w-xl px-5 py-14 sm:px-8">
-        <LoadingMessage>Preparando tu sesión de invitado…</LoadingMessage>
-      </section>
-    )
+    return <section className={shell}>
+      <AccessHeading eyebrow="Afiliación" title="Preparando tu tarjeta" />
+      <LoadingMessage>Preparando tu acceso…</LoadingMessage>
+    </section>
   }
 
   if (!session) {
-    return (
-      <section className="mx-auto max-w-xl px-5 py-14 sm:px-8">
-        <PageHeader eyebrow="Afiliación" title="No pudimos iniciar tu sesión" />
-        <div className="mt-6">
-          <Alert tone="error">{error ?? 'El acceso de invitados no está disponible en este momento.'}</Alert>
-        </div>
-        <button className={`${primaryButtonClassName} mt-6`} type="button" onClick={() => window.location.reload()}>
-          Reintentar
-        </button>
-      </section>
-    )
+    return <section className={shell}>
+      <AccessHeading eyebrow="Afiliación" title="No pudimos iniciar tu sesión" />
+      <Alert tone="error">{error ?? 'El acceso de invitados no está disponible en este momento.'}</Alert>
+      <button className={primaryButtonClassName+' w-full'} type="button" onClick={() => window.location.reload()}>Reintentar</button>
+      {back}
+    </section>
   }
 
-
-  return (
-    <section className="mx-auto max-w-xl px-5 py-14 sm:px-8">
-      <PageHeader
-        eyebrow="Afiliación"
-        title="Ingresa tu código"
-        description="Escribe el código manual de seis dígitos que te mostró el negocio."
-      />
-
-      {error ? <div className="mt-6"><Alert tone="error">{error}</Alert></div> : null}
-
-      {qrToken && joining ? (
-        <div className="mt-6">
-          <Alert tone="info">
-            Estamos validando el enlace de incorporación. Si no se completa, puedes usar el código manual.
-          </Alert>
-        </div>
-      ) : null}
-
-      <form className="mt-6 space-y-5" onSubmit={handleManualSubmit}>
-        <FormField label="Código de seis dígitos">
-          <input
-            className={`${inputClassName} text-center font-mono text-3xl tracking-[0.4em]`}
-            type="text"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            maxLength={6}
-            required
-            value={manualCode}
-            onChange={(event) => setManualCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
-          />
-        </FormField>
-
-        <button className={primaryButtonClassName} type="submit" disabled={joining || manualCode.length !== 6}>
-          {joining ? 'Validando…' : 'Obtener mi tarjeta'}
-        </button>
-      </form>
-    </section>
-  )
+  return <section className={shell}>
+    <AccessHeading eyebrow="Afiliación" title={qrToken && joining ? 'Preparando tu tarjeta' : 'Ingresa tu código'} description={qrToken && joining ? 'Estamos validando la invitación del negocio.' : 'Escribe los seis dígitos del código de invitación que te entregó el negocio.'} />
+    {error && <Alert tone="error">{error}</Alert>}
+    {qrToken && joining ? <div className="space-y-3 rounded-2xl border border-fidelia-line bg-white p-5 text-center">
+      <Icon name="qr" className="mx-auto size-12 text-fidelia-brand"/>
+      <LoadingMessage>Validando invitación…</LoadingMessage>
+      <p className="text-sm text-fidelia-muted">Si no se completa, podrás usar el código manual.</p>
+    </div> : <form className="space-y-3 rounded-2xl border border-fidelia-line bg-white p-4" onSubmit={handleManualSubmit}>
+      <FormField label="Código de invitación">
+        <input className={inputClassName+' text-center font-mono text-3xl tracking-[0.3em]'} type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} required disabled={joining} value={manualCode} onChange={event => setManualCode(event.target.value.replace(/\D/g, '').slice(0, 6))}/>
+      </FormField>
+      <button className={primaryButtonClassName+' w-full'} type="submit" disabled={joining || manualCode.length !== 6}>{joining ? 'Validando…' : 'Obtener mi tarjeta gratis'}</button>
+    </form>}
+    <p className="text-sm text-fidelia-muted">No necesitas proporcionar datos personales para obtener tu tarjeta.</p>
+    {!joining && back}
+  </section>
 }

@@ -16,6 +16,11 @@ const sessionNavigation: typeof publicNavigation = [
   { to: '/cuenta', label: 'Cuenta', end: false, icon: 'user' },
 ]
 
+const customerNavigation: NavigationItem[] = [
+  { to: '/tarjetas', label: 'Tarjetas', end: false, icon: 'card' },
+  { to: '/actividad', label: 'Actividad', end: true, icon: 'clock' },
+]
+
 const guestNavigation: typeof publicNavigation = [{ to: '/ingresar', label: 'Ingresar', end: false, icon: 'user' }]
 
 export function AppLayout() {
@@ -24,7 +29,8 @@ export function AppLayout() {
   const ownerMatch = session && !session.user.is_anonymous ? /^\/panel\/([^/]+)\/?$/.exec(location.pathname) : null
   const ownerPath = ownerMatch ? location.pathname.replace(/\/$/, '') : null
   const ownerNavigation: NavigationItem[] = ownerPath ? [{to:ownerPath,label:'Inicio',end:true,icon:'home'},{to:ownerPath+'?vista=tarjeta',label:'Tarjeta',end:true,icon:'card'},{to:ownerPath+'?vista=actividad',label:'Actividad',end:true,icon:'chart'},{to:ownerPath+'?vista=negocio',label:'Negocio',end:true,icon:'store'}] : []
-  const navigation = ownerPath ? ownerNavigation : [...publicNavigation, ...(session ? (session.user.is_anonymous ? sessionNavigation.filter(item => item.to !== '/panel') : sessionNavigation) : guestNavigation)]
+  const customerArea = Boolean(session && (session.user.is_anonymous || /^\/(tarjetas|actividad|unirse)(\/|$)/.test(location.pathname) || (location.pathname === '/cuenta' && new URLSearchParams(location.search).get('modo') === 'cliente')))
+  const navigation = ownerPath ? ownerNavigation : customerArea ? customerNavigation : [...publicNavigation, ...(session ? (session.user.is_anonymous ? sessionNavigation.filter(item => item.to !== '/panel') : sessionNavigation) : guestNavigation)]
 
   return (
     <div className="flex min-h-dvh flex-col bg-fidelia-bg text-fidelia-ink">
@@ -38,9 +44,9 @@ export function AppLayout() {
       <header className="border-b border-fidelia-line bg-white">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-2.5 sm:px-8 md:py-4">
           <NavLink
-            to="/"
+            to={customerArea ? "/tarjetas" : "/"}
             className="flex items-center gap-3 rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal-700"
-            aria-label="FIDELIA, ir al inicio"
+            aria-label={customerArea ? "FIDELIA, ir a mis tarjetas" : "FIDELIA, ir al inicio"}
           >
             <span
               aria-hidden="true"
@@ -73,7 +79,7 @@ export function AppLayout() {
               ))}
             </ul>
           </nav>
-          {ownerPath && <Link to={"/cuenta?negocio="+encodeURIComponent(ownerMatch?.[1] ?? "")} aria-label="Mi perfil" className="grid size-11 shrink-0 place-items-center rounded-xl bg-fidelia-mint text-fidelia-brand"><Icon name="user" /></Link>}
+          {(ownerPath || customerArea) && <Link to={ownerPath ? "/cuenta?negocio="+encodeURIComponent(ownerMatch?.[1] ?? "") : "/cuenta?modo=cliente"} aria-label="Mi perfil" className="grid size-11 shrink-0 place-items-center rounded-xl bg-fidelia-mint text-fidelia-brand"><Icon name="user" /></Link>}
         </div>
       </header>
 
@@ -83,7 +89,7 @@ export function AppLayout() {
 
       {session && <BottomNav items={navigation.filter(item => item.to !== '/')} />}
 
-      <footer className={'border-t border-fidelia-line bg-white' + (session ? (ownerPath ? ' hidden' : ' hidden md:block') : '')}>
+      <footer className={'border-t border-fidelia-line bg-white' + (session ? (ownerPath || customerArea ? ' hidden' : ' hidden md:block') : '')}>
         <div className="mx-auto max-w-6xl px-5 py-6 text-sm text-slate-600 sm:px-8">
           FIDELIA · Tarjetas digitales para tu negocio
         </div>
