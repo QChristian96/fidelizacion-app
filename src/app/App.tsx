@@ -12,11 +12,13 @@ import { CustomerActivityPage } from '../features/join/CustomerActivityPage'
 import { CustomerCardsPage } from '../features/join/CustomerCardsPage'
 import { JoinPage } from '../features/join/JoinPage'
 import { NotFoundPage } from '../features/not-found/NotFoundPage'
+import { EmployeeAccessPage } from '../features/employee/EmployeeAccessPage'
 import { AppLayout } from './AppLayout'
 
 export function App() {
   return (
     <Routes>
+      <Route path="empleado" element={<EmployeeAccessPage />} />
       <Route element={<AppLayout />}>
         <Route index element={<HomePage />} />
         <Route path="proyecto" element={<AboutPage />} />

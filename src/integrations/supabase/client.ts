@@ -50,3 +50,10 @@ const supabasePublishableKey = requirePublishableKey(
 )
 
 export const supabase = createClient(supabaseUrl, supabasePublishableKey)
+
+// Separate storage namespace; lazily created only in the employee experience.
+let employeeClient: ReturnType<typeof createClient> | undefined
+export function getEmployeeClient() {
+  employeeClient ??= createClient(supabaseUrl,supabasePublishableKey,{auth:{storageKey:'fidelia-employee-auth-v1',detectSessionInUrl:false,persistSession:true,autoRefreshToken:true}})
+  return employeeClient
+}

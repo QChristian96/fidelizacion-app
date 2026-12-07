@@ -33,6 +33,7 @@ type RpcName =
   | 'list_employees'
   | 'create_employee'
   | 'disable_employee'
+  | 'issue_employee_invitation'
 
 export class RpcError extends Error {
   constructor(message: string, readonly code: string) { super(message); this.name = 'RpcError' }
@@ -196,3 +197,5 @@ export type EmployeeSummary = { id: string; name: string; status: 'PENDING' | 'A
 export function listEmployees(businessId: string) { return callRpc<EmployeeSummary[]>('list_employees', { target_business_id: businessId }) }
 export function createEmployee(businessId: string, name: string, requestKey: string) { return callRpc<{id:string;status:EmployeeSummary['status'];idempotent_replay:boolean}>('create_employee', {target_business_id:businessId,employee_name:name,request_key:requestKey}) }
 export function disableEmployee(businessId: string, employeeId: string) { return callRpc<{id:string;status:'DISABLED'}>('disable_employee',{target_business_id:businessId,target_employee_id:employeeId}) }
+
+export function issueEmployeeInvitation(businessId:string,employeeId:string,token:string) { return callRpc<{employee_id:string;expires_at:string;idempotent_replay:boolean}>('issue_employee_invitation',{target_business_id:businessId,target_employee_id:employeeId,activation_token:token}) }
