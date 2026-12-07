@@ -364,3 +364,12 @@ Pendientes antes del piloto: pérdida de respuesta posterior a commit reproducid
 - UX-09B.4: menú Gestión, subvistas independientes programa/premios/invitaciones, cuenta adaptada y retorno a gestión. Conserva RPC, diálogos, operaciones pendientes y protección de invitados. Cuatro bloques implementados; auditoría, CI y pruebas pendientes. No integrar ni desplegar.
 
 - UX-09B auditoría estática pre-CI: comparación con HTML oficial y base de4d928; correcciones de cámara, cierre de diálogos al navegar, bloqueo de reintento, estado duplicado y aviso de solicitud. Pendiente workflow_dispatch y pruebas reales; sin merge ni despliegue de UX-09B.
+
+## UX09C.9 — Simplificación autorizada
+- Base main 344c817, run #36 exitoso; P01–P08 reportados 143/143, observaciones de usabilidad de invitación y afiliación. QR personal universal descartado expresamente. C.9.1 apertura directa desde Inicio, compatibilidad de URL histórica, cámara de atención desactivada al abrir diálogo, operaciones existentes intactas. C.9.2–C.9.4 y P09–P11 pendientes. No integrar sin autorización.
+
+- C.9.2: ventana inferior compacta de invitación, QR y tres acciones principales, código manual con iconos, enlaces y administración agrupados, alternativa de copia manual ante error. Sin cambios de contrato ni operaciones críticas; CI pendiente.
+
+- C.9.3: escáner interno de invitación reutiliza lector existente con validación de origen, ruta y token; alternativa manual contextual, sin nuevos RPC ni dependencias. QR personal por negocio intacto. CI y pruebas físicas pendientes.
+
+- C.9.4 auditoría previa a CI: cierre de opciones del diálogo y manejo de excepciones/visibilidad del lector. PR y CI pendientes; sin merge.

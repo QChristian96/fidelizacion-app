@@ -12,7 +12,7 @@ export function CustomerCardsPage() {
   const { session, loading } = useSession()
   const { businessId } = useParams()
   if (loading) return <section className="p-4"><LoadingMessage /></section>
-  if (!session) return <section className="mx-auto max-w-xl space-y-4 p-4 sm:p-8"><PageHeader eyebrow="Mis tarjetas" title="Encuentra tu tarjeta" /><p className="text-sm text-slate-600">Abre el enlace que te dio el negocio. Si perdiste una sesión de invitado, aún no podemos recuperarla.</p><div className="flex flex-wrap gap-2"><Link className={primaryButtonClassName} to="/unirse">Obtener tarjeta</Link><Link className={secondaryButtonClassName} to="/ingresar">Iniciar sesión</Link></div></section>
+  if (!session) return <section className="mx-auto max-w-xl space-y-4 p-4 sm:p-8"><PageHeader eyebrow="Mis tarjetas" title="Encuentra tu tarjeta" /><p className="text-sm text-slate-600">Abre el enlace que te dio el negocio. Si perdiste una sesión de invitado, aún no podemos recuperarla.</p><div className="flex flex-wrap gap-2"><Link className={primaryButtonClassName} to="/unirse?camara=1">Escanear QR</Link><Link className={secondaryButtonClassName} to="/ingresar">Iniciar sesión</Link></div></section>
   return <Cards key={session.user.id + ':' + (businessId ?? '')} userId={session.user.id} guest={!!session.user.is_anonymous} businessId={businessId} />
 }
 
