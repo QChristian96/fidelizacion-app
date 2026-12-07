@@ -3,6 +3,7 @@ import { AccessHeading } from '../../components/AccessHeading'
 import { StampCheckout } from './StampCheckout'
 import { Icon } from '../../components/Icon'
 import type { IconName } from '../../components/Icon'
+import { ownerViewFromSearch } from '../../app/ownerNavigation'
 import { createPortal } from 'react-dom'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
@@ -164,11 +165,12 @@ function BusinessPicker({ context, error }: { context: MyContext | null; error: 
 function BusinessDashboard({ businessId }: { businessId: string }) {
   const { session } = useSession()
   const [searchParams] = useSearchParams()
-  const view = searchParams.get('vista') === 'gestion' ? 'gestion' : searchParams.get('vista') === 'actividad' ? 'actividad' : 'inicio'
+  const view = ownerViewFromSearch(searchParams.toString())
   const requestedSection = searchParams.get('seccion')
-  const section = view === 'gestion' && ['programa', 'premios', 'invitaciones'].includes(requestedSection ?? '') ? requestedSection : null
+  const section = view === 'tarjeta' ? requestedSection === 'premios' ? 'premios' : 'programa' : view === 'inicio' && requestedSection === 'invitaciones' ? 'invitaciones' : null
   const panelUrl = '/panel/' + businessId
-  const manageUrl = panelUrl + '?vista=gestion'
+  const cardUrl = panelUrl + '?vista=tarjeta'
+  const inviteUrl = panelUrl + '?vista=inicio&seccion=invitaciones'
   const [setup, setSetup] = useState<BusinessSetup | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -248,8 +250,8 @@ function BusinessDashboard({ businessId }: { businessId: string }) {
         <div className="min-w-0"><p className="break-words font-bold">{setup.business.name}</p><p className="text-xs text-fidelia-muted">{setup.business.district}</p></div>
         <StatusBadge status={setup.business.status} />
       </div>
-      <AccessHeading eyebrow="Mi negocio" title={view === 'gestion' ? section === 'programa' ? 'Mi programa' : section === 'premios' ? 'Premios' : section === 'invitaciones' ? 'Invitar clientes' : 'Gestión' : view === 'actividad' ? 'Actividad' : 'Tu negocio, hoy.'} description={view === 'gestion' ? section === 'programa' ? 'Reglas de tu tarjeta de fidelidad.' : section === 'premios' ? 'Controla la disponibilidad de tus recompensas.' : section === 'invitaciones' ? 'Comparte tu tarjeta digital.' : 'Organiza tu programa y tu equipo.' : view === 'actividad' ? 'Registro de operaciones.' : undefined} />
-      <div className={view === 'inicio' ? 'space-y-3' : 'hidden'} inert={view !== 'inicio'}>
+      <AccessHeading title={section === 'invitaciones' ? 'Invitar clientes' : view === 'tarjeta' ? 'Mi tarjeta' : view === 'actividad' ? 'Actividad' : view === 'negocio' ? 'Mi negocio' : 'Inicio'} />
+      <div className={view === 'inicio' && !section ? 'space-y-3' : 'hidden'} inert={view !== 'inicio' || !!section}>
       {setup.business.status === 'PENDING' && <section className="grid gap-2 rounded-[20px] border border-fidelia-line bg-white p-4"><h2 className="text-xl font-bold tracking-tight">¡Ya casi estás!</h2><p className="text-sm leading-relaxed text-fidelia-muted">Tu tarjeta se habilitará cuando FIDELIA apruebe el negocio. Mientras tanto puedes prepararla; aún no puedes incorporar clientes.</p><button className={secondaryButtonClassName+' w-full'} type="button" disabled={operating} onClick={() => void refresh()}>Actualizar estado</button></section>}
 
       {setup.business.status === 'REJECTED' ? (
@@ -266,42 +268,33 @@ function BusinessDashboard({ businessId }: { businessId: string }) {
 
       </div>
       {/* Keep checkout mounted for pending operations; leaving Inicio releases the camera. */}
-      <div className={view === 'inicio' ? '' : 'hidden'} inert={view !== 'inicio'}>
-      {session && <StampCheckout businessId={businessId} userId={session.user.id} rewardName={setup.reward?.name ?? 'Premio'} goal={setup.reward?.cost ?? 1} eligible={setup.business.status === 'ACTIVE' && setup.program?.status === 'ACTIVE' && !!setup.reward?.is_active && setup.branches.some(b=>b.is_active)} disabled={operating} visible={view === 'inicio'} />}
+      <div className={view === 'inicio' && !section ? '' : 'hidden'} inert={view !== 'inicio' || !!section}>
+      {session && <StampCheckout businessId={businessId} userId={session.user.id} rewardName={setup.reward?.name ?? 'Premio'} goal={setup.reward?.cost ?? 1} eligible={setup.business.status === 'ACTIVE' && setup.program?.status === 'ACTIVE' && !!setup.reward?.is_active && setup.branches.some(b=>b.is_active)} disabled={operating} visible={view === 'inicio' && !section} />}
       </div>
-      {view === 'inicio' && <>
-        {setup.reward && <section className="grid gap-3 rounded-[20px] border border-fidelia-line bg-white p-4"><div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="text-xs font-extrabold uppercase tracking-wider text-fidelia-brand">Recompensa</p><h2 className="break-words text-xl font-bold">{setup.reward.name}</h2></div><Icon name="gift" className="size-8 shrink-0 text-fidelia-brand"/></div><dl className="grid grid-cols-3 gap-2">{[{label:'Sellos',value:setup.reward.cost},{label:'Mínimo',value:setup.program?.minimum_purchase_amount == null?'Sin mínimo':'S/ '+setup.program.minimum_purchase_amount},{label:'Stock',value:setup.reward.available_quantity}].map(item=><div key={item.label} className="min-w-0"><dt className="text-xs text-fidelia-muted">{item.label}</dt><dd className="break-words font-bold">{item.value}</dd></div>)}</dl></section>}
-        {canPrepare && !setup.reward && <Link className={primaryButtonClassName+' w-full'} to={manageUrl+'&seccion=programa'}>Crea tu tarjeta</Link>}
-        {ready && <Link className={secondaryButtonClassName+' w-full gap-2'} to={manageUrl+'&seccion=invitaciones'}><Icon name="qr"/>Invitar clientes</Link>}
-        {setup.business.status !== 'PENDING' && <button className={secondaryButtonClassName+' w-full gap-2'} type="button" disabled={operating} onClick={()=>void refresh()}><Icon name="refresh"/>Actualizar estado</button>}
+      {view === 'inicio' && !section && <>
+        {canPrepare && !setup.reward && <Link className={primaryButtonClassName+' w-full'} to={cardUrl}>Crea tu tarjeta</Link>}
+        {ready && setup.reward?.available_quantity === 0 && <Link className={secondaryButtonClassName+' w-full gap-2'} to={cardUrl+'&seccion=premios'}><Icon name="alert"/>Reponer premio agotado</Link>}
+        {ready && <Link className={secondaryButtonClassName+' w-full gap-2'} to={inviteUrl}><Icon name="qr"/>Invitar clientes</Link>}
+        {setup.business.status !== 'PENDING' && setup.business.status !== 'ACTIVE' && <button className={secondaryButtonClassName+' w-full gap-2'} type="button" disabled={operating} onClick={()=>void refresh()}><Icon name="refresh"/>Actualizar estado</button>}
       </>}
       {view === 'actividad' && <><section className="grid gap-2 rounded-[20px] border border-fidelia-line bg-white p-5 text-center"><Icon name="clock" className="mx-auto size-8 text-fidelia-brand"/><h2 className="font-bold">Historial en preparación</h2><p className="text-sm text-fidelia-muted">El registro de operaciones y los indicadores estarán disponibles en una próxima etapa.</p></section><Link className={primaryButtonClassName+' w-full'} to={panelUrl}>Volver a atención</Link></>}
-      <div className={view === 'gestion' && !section ? 'space-y-2' : 'hidden'} inert={view !== 'gestion' || !!section}>
-        <ManagementLink to={manageUrl+'&seccion=programa'} icon="gift" label="Mi programa" />
-        <ManagementLink to={manageUrl+'&seccion=premios'} icon="package" label="Premios e inventario" />
-        <DeferredManagementItem icon="user" label="Empleados" />
-        <DeferredManagementItem icon="card" label="Suscripción" />
-        <ManagementLink to="/cuenta" icon="settings" label="Mi cuenta" />
-        <ManagementLink to={manageUrl+'&seccion=invitaciones'} icon="qr" label="Invitar clientes" />
-        <DeferredManagementItem icon="gift" label="Canjear recompensa" />
-        <details className="rounded-[14px] border border-fidelia-line bg-white p-3 text-sm"><summary className="cursor-pointer font-bold text-fidelia-brand">Datos del negocio</summary><p className="mt-2 break-words">{setup.business.address}</p><p>{setup.business.ruc ? 'RUC: '+setup.business.ruc : 'RUC no registrado'}</p><Link className="inline-flex min-h-11 items-center font-semibold text-fidelia-brand underline" to="/cuenta">Mis negocios</Link></details>
-        <ManagementLink to="/tarjetas" icon="card" label="Mis tarjetas como cliente" />
-      </div>
+      {view === 'negocio' && <div className="space-y-3">
+        <section className="grid gap-2 rounded-[20px] border border-fidelia-line bg-white p-4"><h2 className="font-bold">Datos del negocio</h2><p className="break-words text-sm">{setup.business.address}</p><p className="text-sm text-fidelia-muted">{setup.business.ruc ? 'RUC: '+setup.business.ruc : 'RUC no registrado'}</p></section>
+        <section className="grid gap-2 rounded-[20px] border border-fidelia-line bg-white p-4"><h2 className="font-bold">Mis locales</h2>{setup.branches.filter(branch=>branch.is_active).map(branch=><p key={branch.id} className="break-words text-sm">{branch.name}</p>)}</section>
+        <ManagementLink to="/panel" icon="store" label="Mis negocios" />
+      </div>}
+      {view === 'tarjeta' && <nav aria-label="Secciones de tarjeta" className="grid grid-cols-2 gap-2 rounded-xl bg-white p-1 border border-fidelia-line">{[{id:'programa',label:'Mi tarjeta',to:cardUrl},{id:'premios',label:'Premios',to:cardUrl+'&seccion=premios'}].map(item=><Link key={item.id} to={item.to} aria-current={section===item.id?'page':undefined} className={'flex min-h-11 items-center justify-center rounded-lg text-sm font-bold '+(section===item.id?'bg-fidelia-brand text-white':'text-fidelia-brand')}>{item.label}</Link>)}</nav>}
       <div className={section === 'programa' ? 'space-y-3' : 'hidden'} inert={section !== 'programa'}>
         {canPrepare ? <CardPreparation key={JSON.stringify([setup.program, setup.reward])} setup={setup} onSaved={loadSetup} controls={controls} /> : <Alert tone="warning">Este negocio no permite editar el programa en su estado actual.</Alert>}
         {setup.reward && <section className="grid gap-2 rounded-[20px] border border-fidelia-line bg-white p-4"><h2 className="text-lg font-bold">Reglas del programa</h2><p className="text-sm">Un sello por compra válida.</p><p className="text-sm text-fidelia-muted">{setup.program?.rules_locked ? 'Meta y condiciones protegidas por afiliaciones anteriores.' : 'Puedes ajustar las reglas antes de afiliar clientes.'}</p></section>}
-        <Link className={primaryButtonClassName+' w-full'} to={manageUrl+'&seccion=premios'}>Gestionar premios</Link>
-        <Link className={secondaryButtonClassName+' w-full'} to={manageUrl}>Volver a gestión</Link>
       </div>
       <div className={section === 'premios' ? 'space-y-3' : 'hidden'} inert={section !== 'premios'}>
         {setup.reward ? <section className="grid gap-3 rounded-[20px] border border-fidelia-line bg-white p-4"><h2 className="break-words text-xl font-bold">{setup.reward.name}</h2><dl className="grid grid-cols-2 gap-2">{[{label:'Sellos requeridos',value:setup.reward.cost},{label:'Disponibles',value:setup.reward.available_quantity}].map(item=><div key={item.label} className="rounded-[15px] border border-fidelia-line p-3"><dt className="text-xs text-fidelia-muted">{item.label}</dt><dd className="break-words text-2xl font-bold">{item.value}</dd></div>)}</dl><p className="text-sm text-fidelia-muted">{setup.reward.available_quantity > 0 ? 'Stock registrado. Los canjes se habilitarán en una próxima etapa.' : 'Sin existencias. Repón el inventario cuando corresponda.'}</p></section> : <Alert tone="info">Primero configura tu tarjeta para registrar un premio.</Alert>}
         <InventorySection visible={section === 'premios'} businessId={businessId} canReplenish={['PENDING', 'ACTIVE'].includes(setup.business.status) && setup.reward?.is_active === true} onSaved={loadSetup} controls={controls} />
-        <Link className={secondaryButtonClassName+' w-full'} to={manageUrl+'&seccion=programa'}>Volver a programa</Link>
-        <Link className={secondaryButtonClassName+' w-full'} to={manageUrl}>Volver a gestión</Link>
       </div>
       <div className={section === 'invitaciones' ? 'space-y-3' : 'hidden'} inert={section !== 'invitaciones'}>
+        <Link className={secondaryButtonClassName+' w-full'} to={panelUrl}>Volver a inicio</Link>
         {ready ? <JoinCodeSection visible={section === 'invitaciones'} businessId={businessId} businessName={setup.business.name} joinCode={setup.join_code} hasActiveCode={setup.has_active_join_code} onSaved={loadSetup} controls={controls} /> : <Alert tone="info">Podrás invitar clientes cuando tu negocio y tarjeta estén activos.</Alert>}
-        <Link className={secondaryButtonClassName+' w-full'} to={manageUrl}>Volver a gestión</Link>
       </div>
     </section>
   )
@@ -309,9 +302,6 @@ function BusinessDashboard({ businessId }: { businessId: string }) {
 
 function ManagementLink({ to, icon, label }: { to: string; icon: IconName; label: string }) {
   return <Link to={to} className="flex min-h-14 items-center gap-3 rounded-[14px] border border-fidelia-line bg-white px-4 py-3 font-bold text-fidelia-brand hover:bg-fidelia-mint/40 focus-visible:outline-2 focus-visible:outline-offset-2"><Icon name={icon}/><span className="flex-1">{label}</span><Icon name="chevron" className="size-4"/></Link>
-}
-function DeferredManagementItem({ icon, label }: { icon: IconName; label: string }) {
-  return <div className="flex min-h-14 items-center gap-3 rounded-[14px] border border-fidelia-line bg-white px-4 py-3 text-fidelia-muted"><Icon name={icon}/><span className="flex-1 text-sm font-medium">{label}</span><span className="text-xs">Próximamente</span></div>
 }
 
 function ResubmitForm({

@@ -128,7 +128,7 @@ function BusinessRegistration({ session, loading }: ReturnType<typeof useSession
           </Alert>
         ) : null}
         <div className="grid gap-2">
-          <Link className={primaryButtonClassName+' w-full'} to={`/panel/${result.business_id}?vista=gestion&seccion=programa`}>
+          <Link className={primaryButtonClassName+' w-full'} to={`/panel/${result.business_id}?vista=tarjeta`}>
             Continuar a mi tarjeta
           </Link>
           <Link className={secondaryButtonClassName} to="/cuenta">
