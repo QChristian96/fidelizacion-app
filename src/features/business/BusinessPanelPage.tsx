@@ -766,6 +766,8 @@ function JoinCodeSection({ businessId, businessName, joinCode, hasActiveCode, on
       setConfirmation(null)
       setCopyFallback(null)
       setMessage(null)
+      const options = dialog.current?.querySelector('details')
+      if (options) options.open = false
       onOpenChange(false)
     }} className="fidelia-motion fixed inset-x-0 top-auto bottom-0 mx-auto my-0 max-h-[calc(100dvh_-_1rem)] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-[25px] border-0 bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-fidelia-ink shadow-xl backdrop:bg-fidelia-dark/60 sm:p-5">
       <div className="mx-auto mb-2 h-1 w-9 rounded-full bg-fidelia-line" aria-hidden="true" />

@@ -371,3 +371,5 @@ Pendientes antes del piloto: pérdida de respuesta posterior a commit reproducid
 - C.9.2: ventana inferior compacta de invitación, QR y tres acciones principales, código manual con iconos, enlaces y administración agrupados, alternativa de copia manual ante error. Sin cambios de contrato ni operaciones críticas; CI pendiente.
 
 - C.9.3: escáner interno de invitación reutiliza lector existente con validación de origen, ruta y token; alternativa manual contextual, sin nuevos RPC ni dependencias. QR personal por negocio intacto. CI y pruebas físicas pendientes.
+
+- C.9.4 auditoría previa a CI: cierre de opciones del diálogo y manejo de excepciones/visibilidad del lector. PR y CI pendientes; sin merge.

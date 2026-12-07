@@ -19,6 +19,7 @@ export function CustomerQrScanner({ onRead, onClose, parse = parseCustomerCode, 
       try {
         const { default: decode } = await import('jsqr')
         if (!alive) return
+        if (invitation && document.visibilityState === 'hidden') { onVisibility(); return }
         if (!navigator.mediaDevices?.getUserMedia) throw new Error('Cámara no disponible')
         stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false })
         if (!alive || !video.current) { stop(); return }
@@ -32,21 +33,27 @@ export function CustomerQrScanner({ onRead, onClose, parse = parseCustomerCode, 
         let last = 0
         const scan = (time: number) => {
           if (!alive) return
-          if (time - last >= 140 && element.readyState >= 2 && element.videoWidth) {
-            last = time
-            const scale = Math.min(1, 800 / element.videoWidth)
-            canvas.width = Math.round(element.videoWidth * scale)
-            canvas.height = Math.round(element.videoHeight * scale)
-            ctx.drawImage(element, 0, 0, canvas.width, canvas.height)
-            const data = ctx.getImageData(0, 0, canvas.width, canvas.height)
-            const result = decode(data.data, data.width, data.height, { inversionAttempts: 'dontInvert' })
-            if (result) {
-              const code = parse(result.data)
-              if (code) { stop(); onRead(code); return }
-              if (invitation) setInvalid(true)
+          try {
+            if (time - last >= 140 && element.readyState >= 2 && element.videoWidth) {
+              last = time
+              const scale = Math.min(1, 800 / element.videoWidth)
+              canvas.width = Math.round(element.videoWidth * scale)
+              canvas.height = Math.round(element.videoHeight * scale)
+              ctx.drawImage(element, 0, 0, canvas.width, canvas.height)
+              const data = ctx.getImageData(0, 0, canvas.width, canvas.height)
+              const result = decode(data.data, data.width, data.height, { inversionAttempts: 'dontInvert' })
+              if (result) {
+                const code = parse(result.data)
+                if (code) { stop(); onRead(code); return }
+                if (invitation) setInvalid(true)
+              }
             }
+            frame = requestAnimationFrame(scan)
+          } catch {
+            alive = false
+            stop()
+            setError('No pudimos continuar la lectura. Vuelve a abrir la cámara o utiliza la alternativa manual.')
           }
-          frame = requestAnimationFrame(scan)
         }
         frame = requestAnimationFrame(scan)
       } catch {
