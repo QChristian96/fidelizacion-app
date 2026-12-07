@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import { TeamPanel } from './TeamPanel'
 import { Icon } from '../../components/Icon'
 import type { IconName } from '../../components/Icon'
 import { secondaryButtonClassName, StatusBadge } from '../../components/ui'
@@ -27,7 +28,7 @@ export function OwnerActivity({ panelUrl, requestedSection }: { panelUrl: string
 
 const businessSections: { id: string; label: string; icon: IconName; description: string }[] = [
   { id: 'datos', label: 'Mis datos', icon: 'store', description: 'Información registrada' },
-  { id: 'equipo', label: 'Mi equipo', icon: 'user', description: 'Próximamente' },
+  { id: 'equipo', label: 'Mi equipo', icon: 'user', description: 'Gestionar empleados' },
   { id: 'locales', label: 'Mis locales', icon: 'home', description: 'Consultar locales' },
   { id: 'plan', label: 'Mi plan', icon: 'card', description: 'Próximamente' },
 ]
@@ -56,7 +57,7 @@ export function OwnerBusiness({ setup, panelUrl, requestedSection, operating, on
         {branches.length===0?<p className="text-sm text-fidelia-muted">No hay locales registrados.</p>:<div className="max-h-48 space-y-2 overflow-y-auto overscroll-contain">{branches.map(branch=><div key={branch.id} className="flex items-center justify-between gap-2 rounded-xl border border-fidelia-line p-3"><span className="min-w-0 break-words text-sm font-semibold">{branch.name}</span><span className="shrink-0 text-xs text-fidelia-muted">{branch.is_active?'Activo':'Inactivo'}</span></div>)}</div>}
         <p className="text-xs text-fidelia-muted">Por ahora puedes consultar los locales registrados. La gestión de locales estará disponible más adelante.</p>
       </>}
-      {selected.id==='equipo' && <><p className="text-sm text-fidelia-muted">Podrás crear accesos individuales mediante PIN y asignar permisos a tus empleados cuando se habilite esta función.</p><p className="text-xs font-semibold text-fidelia-muted">Aún no disponible · No necesitas empleados si atiendes solo.</p></>}
+      {selected.id==='equipo' && <TeamPanel key={setup.business.id} businessId={setup.business.id} eligible={setup.business.status==='ACTIVE'}/>}
       {selected.id==='plan' && <><p className="text-sm text-fidelia-muted">La gestión de planes y suscripciones aún no está disponible. No se ha definido una tarifa comercial definitiva.</p><p className="text-xs font-semibold text-fidelia-muted">No se realizan cobros desde esta pantalla.</p></>}
     </section>
   </div>
