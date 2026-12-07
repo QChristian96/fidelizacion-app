@@ -46,17 +46,19 @@ export function CustomerWallet({ cards, guest }: { cards: EnrollmentSummary[]; g
 function WalletRow({ card, onShowCode, revision }: { card: EnrollmentSummary; onShowCode: () => void; revision: number }) {
   const [balance, setBalance] = useState<number | null>(null)
   const [error, setError] = useState(false)
+  const [loadedRevision, setLoadedRevision] = useState(-1)
   useEffect(() => {
     let active = true
     getMyStampCard(card.business_id).then(value => {
       if (value.enrollment_id !== card.enrollment_id || !Number.isSafeInteger(value.balance) || value.balance < 0) throw new Error('Tarjeta no válida')
-      if (active) { setBalance(value.balance); setError(false) }
-    }).catch(() => { if (active) { setError(true); setBalance(null) } })
+      if (active) { setBalance(value.balance); setError(false); setLoadedRevision(revision) }
+    }).catch(() => { if (active) { setError(true); setBalance(null); setLoadedRevision(revision) } })
     return () => { active = false }
   }, [card.business_id, card.enrollment_id, revision])
-  const summary = error ? 'Saldo no disponible' : balance === null ? 'Consultando sellos…' : balance+' '+(balance===1?'sello':'sellos')
+  const refreshing = loadedRevision !== revision
+  const summary = refreshing ? 'Consultando sellos…' : error ? 'Saldo no disponible' : balance === null ? 'Consultando sellos…' : balance+' '+(balance===1?'sello':'sellos')
   const reward = card.reward
-  const hint = !reward ? 'Premio aún no disponible' : !reward.available ? 'Premio agotado por ahora' : balance === null ? reward.name : balance >= reward.cost ? 'Meta alcanzada · Canjes aún no disponibles' : 'Te faltan '+(reward.cost-balance)+' sellos para '+reward.name
+  const hint = !reward ? 'Premio aún no disponible' : !reward.available ? 'Premio agotado por ahora' : refreshing || balance === null ? reward.name : balance >= reward.cost ? 'Meta alcanzada · Canjes aún no disponibles' : (reward.cost-balance === 1 ? 'Te falta 1 sello para ' : 'Te faltan '+(reward.cost-balance)+' sellos para ')+reward.name
   return <article className="flex min-w-0 items-center gap-2 rounded-2xl border border-fidelia-line bg-white p-2.5">
     <Link to={'/tarjetas/'+card.business_id} className="flex min-h-14 min-w-0 flex-1 items-center gap-2 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700">
       <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-fidelia-mint text-fidelia-brand"><Icon name="store"/></span>

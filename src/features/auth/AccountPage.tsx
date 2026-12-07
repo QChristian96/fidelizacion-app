@@ -20,7 +20,7 @@ function AccountPageContent({ session, loading }: ReturnType<typeof useSession>)
   const [params] = useSearchParams()
   const returnBusiness = params.get('negocio')
   const customerMode = params.get('modo') === 'cliente' || session?.user.is_anonymous === true
-  const profileSection = params.get('seccion') === 'ayuda' ? 'ayuda' : null
+  const profileSection = params.get('seccion') === 'ayuda' ? 'ayuda' : customerMode && params.get('seccion') === 'proteccion' ? 'proteccion' : null
   const [context, setContext] = useState<MyContext | null>(null)
   const [contextError, setContextError] = useState<string | null>(null)
   const [logoutError, setLogoutError] = useState<string | null>(null)
@@ -37,13 +37,14 @@ function AccountPageContent({ session, loading }: ReturnType<typeof useSession>)
       .then(value => {
         if (!active) return
         if (value.user_id !== session.user.id) {
+          setContext(null)
           setContextError('No pudimos cargar tu cuenta. Vuelve a intentarlo.')
           return
         }
         setContext(value)
         setContextError(null)
       })
-      .catch(() => { if (active) setContextError('No pudimos cargar tu cuenta.') })
+      .catch(() => { if (active) { setContext(null); setContextError('No pudimos cargar tu cuenta.') } })
     return () => { active = false }
   }, [session])
 
@@ -80,12 +81,18 @@ function AccountPageContent({ session, loading }: ReturnType<typeof useSession>)
   const returnMembership = ownerMemberships.find(m => m.business_id === returnBusiness) ?? (ownerMemberships.length === 1 ? ownerMemberships[0] : undefined)
   const profileUrl = '/cuenta'+(customerMode?'?modo=cliente':returnMembership?'?negocio='+encodeURIComponent(returnMembership.business_id):'')
   const helpUrl = profileUrl+(profileUrl.includes('?')?'&':'?')+'seccion=ayuda'
+  const protectionUrl = '/cuenta?modo=cliente&seccion=proteccion'
 
   return <section className="mx-auto w-full max-w-lg space-y-3 px-[18px] py-5 sm:py-8">
-    <AccessHeading eyebrow="Cuenta personal" title={profileSection ? "Ayuda" : customerMode ? "Mi cuenta" : "Mi perfil"} />
-    {profileSection ? <>
+    <AccessHeading eyebrow="Cuenta personal" title={profileSection === "proteccion" ? "Protege tus tarjetas" : profileSection ? "Ayuda" : customerMode ? "Mi cuenta" : "Mi perfil"} />
+    {profileSection === 'proteccion' ? <>
+      <section className="space-y-3 rounded-2xl border border-fidelia-line bg-white p-4"><Icon name="shield" className="size-8 text-fidelia-brand"/><h2 className="font-bold">{isGuest ? 'La vinculación de cuentas aún no está disponible' : 'Tu acceso registrado'}</h2><p className="text-sm text-fidelia-muted">{isGuest ? 'Por ahora conserva esta sesión y los datos del navegador. Crear otra cuenta no transfiere automáticamente tus tarjetas actuales.' : 'Puedes volver a ingresar con tu cuenta. La recuperación de contraseña estará disponible en una próxima etapa.'}</p></section>
+      {isGuest && <GuestSessionNotice />}
+      <Link className={secondaryButtonClassName+' w-full'} to={profileUrl}>Volver a mi cuenta</Link>
+    </> : profileSection ? <>
       <Link className={secondaryButtonClassName+' w-full'} to={profileUrl}>Volver a mi perfil</Link>
       <section className="space-y-3 rounded-2xl border border-fidelia-line bg-white p-4"><h2 className="font-bold">¿Cómo obtengo otra tarjeta?</h2><p className="text-sm text-fidelia-muted">Abre el enlace o escanea el QR que te entrega el negocio.</p><Link to="/unirse" className={secondaryButtonClassName+' w-full'}>Obtener otra tarjeta</Link></section>
+      {customerMode && <section className="space-y-2 rounded-2xl border border-fidelia-line bg-white p-4"><h2 className="font-bold">¿Cómo recibo sellos?</h2><p className="text-sm text-fidelia-muted">En Mis tarjetas, pulsa Mi código del negocio y muéstralo en caja. Si no pueden leer el QR, muestra los seis dígitos del código personal. Consulta tu saldo después de una compra válida.</p><h2 className="font-bold">¿Cómo recibo mi premio?</h2><p className="text-sm text-fidelia-muted">Consulta la meta y disponibilidad en tu tarjeta. El canje aún no está habilitado.</p></section>}
       {!isGuest && !customerMode && <section className="space-y-2 rounded-2xl border border-fidelia-line bg-white p-4"><h2 className="font-bold">¿Cómo atiendo a un cliente?</h2><p className="text-sm text-fidelia-muted">En Inicio de tu negocio, escanea su tarjeta o ingresa el código manual y registra una compra válida.</p></section>}
       {isGuest && <GuestSessionNotice />}
     </> : <>
@@ -104,7 +111,9 @@ function AccountPageContent({ session, loading }: ReturnType<typeof useSession>)
 
     <section className="divide-y divide-fidelia-line rounded-2xl border border-fidelia-line bg-white px-3">
       {!isGuest && (!customerMode || ownerMemberships.length>0) && <Link to="/panel" className="flex min-h-12 items-center gap-3 py-2"><Icon name="store" className="size-5 shrink-0 text-fidelia-brand"/><span className="min-w-0 flex-1 text-sm font-semibold">Mis negocios</span>{context && <span className="text-xs text-fidelia-muted">{ownerMemberships.length}</span>}<Icon name="chevron" className="size-4 shrink-0"/></Link>}
-      <Link to="/tarjetas" className="flex min-h-12 items-center gap-3 py-2"><Icon name="card" className="size-5 shrink-0 text-fidelia-brand"/><span className="min-w-0 flex-1 text-sm font-semibold">Mis tarjetas personales</span>{context && <span className="text-xs text-fidelia-muted">{context.enrollments.length}</span>}<Icon name="chevron" className="size-4 shrink-0"/></Link>
+      {!customerMode && <Link to="/tarjetas" className="flex min-h-12 items-center gap-3 py-2"><Icon name="card" className="size-5 shrink-0 text-fidelia-brand"/><span className="min-w-0 flex-1 text-sm font-semibold">Mis tarjetas personales</span>{context && <span className="text-xs text-fidelia-muted">{context.enrollments.length}</span>}<Icon name="chevron" className="size-4 shrink-0"/></Link>}
+      {customerMode && isGuest && <Link to={protectionUrl} className="flex min-h-12 items-center gap-3 py-2"><Icon name="lock" className="size-5 shrink-0 text-fidelia-brand"/><span className="min-w-0 flex-1 text-sm font-semibold">Cómo conservar mis tarjetas</span><Icon name="chevron" className="size-4 shrink-0"/></Link>}
+      {customerMode && context?.is_platform_admin && <Link to="/admin" className="flex min-h-12 items-center gap-3 py-2"><Icon name="shield" className="size-5 shrink-0 text-fidelia-brand"/><span className="flex-1 text-sm font-semibold">Volver a revisión de negocios</span><Icon name="chevron" className="size-4 shrink-0"/></Link>}
       <Link to={helpUrl} className="flex min-h-12 items-center gap-3 py-2"><Icon name="help" className="size-5 shrink-0 text-fidelia-brand"/><span className="flex-1 text-sm font-semibold">Ayuda</span><Icon name="chevron" className="size-4 shrink-0"/></Link>
       {!customerMode && context?.is_platform_admin && <Link to="/admin" className="flex min-h-12 items-center gap-3 py-2"><Icon name="shield" className="size-5 shrink-0 text-fidelia-brand"/><span className="min-w-0 flex-1 text-sm font-semibold">Revisión de negocios</span><Icon name="chevron" className="size-4 shrink-0"/></Link>}
     </section>

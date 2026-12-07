@@ -18,6 +18,7 @@ export function CustomerCardsPage() {
 
 function Cards({ userId, guest, businessId }: { userId: string; guest: boolean; businessId?: string }) {
   const [context, setContext] = useState<MyContext | null>(null)
+  const [revision, setRevision] = useState(0)
   const [error, setError] = useState<string | null>(null)
   useEffect(() => {
     let active = true
@@ -25,10 +26,11 @@ function Cards({ userId, guest, businessId }: { userId: string; guest: boolean; 
       if (!active) return
       if (data.user_id !== userId) { setError('No pudimos cargar tus tarjetas.'); return }
       setContext(data)
+      setError(null)
     }).catch(() => { if (active) setError('No pudimos cargar tus tarjetas.') })
     return () => { active = false }
-  }, [userId])
-  if (error) return <section className="space-y-3 p-4"><Alert tone="error">{error}</Alert><button type="button" className={primaryButtonClassName} onClick={() => window.location.reload()}>Reintentar</button></section>
+  }, [userId, revision])
+  if (error) return <section className="space-y-3 p-4"><Alert tone="error">{error}</Alert><button type="button" className={primaryButtonClassName} onClick={() => { setError(null); setContext(null); setRevision(n => n+1) }}>Reintentar</button></section>
   if (!context) return <section className="p-4"><LoadingMessage>Cargando tus tarjetas…</LoadingMessage></section>
   if (!businessId) return <CustomerWallet cards={context.enrollments} guest={guest} />
   const card = context.enrollments.find(e => e.business_id === businessId)
