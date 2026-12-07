@@ -373,3 +373,7 @@ Pendientes antes del piloto: pérdida de respuesta posterior a commit reproducid
 - C.9.3: escáner interno de invitación reutiliza lector existente con validación de origen, ruta y token; alternativa manual contextual, sin nuevos RPC ni dependencias. QR personal por negocio intacto. CI y pruebas físicas pendientes.
 
 - C.9.4 auditoría previa a CI: cierre de opciones del diálogo y manejo de excepciones/visibilidad del lector. PR y CI pendientes; sin merge.
+
+## Cierre funcional UX09C — 2026-12-07 (hora Perú)
+- PR #16/#17 integrados con autorización; main funcional 07a87af1fc221248e9e68714d7103edcd39715e3, runs #35–38 exitosos. Run #38: 275 pgTAP + 46 concurrencia, 8/8 migraciones, 0 pendientes, Cloudflare https://9273a9e3.fidelizacion-dev.pages.dev.
+- 260/260 comprobaciones manuales reportadas y 20/20 criterios P11 aceptados: 280/280 en 12 grupos. Ver [UX09C_VALIDATION.md](UX09C_VALIDATION.md) para evidencia, diferencias, limitaciones y propuestas comerciales no aprobadas. Se acepta alcance incremental, no piloto ni V4 completo. Siguiente EV02B requiere autorización independiente y diseño técnico previo. Cierre documental sujeto a merge explícito.
