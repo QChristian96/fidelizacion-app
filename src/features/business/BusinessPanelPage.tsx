@@ -646,7 +646,9 @@ function JoinCodeSection({ businessId, businessName, joinCode, hasActiveCode, on
     }
   }, [visible, legacyOpen, onOpenChange])
   const confirmationHeading = useRef<HTMLHeadingElement>(null)
-  const manageAccess = useRef<HTMLButtonElement>(null)
+  const manageAccess = useRef<HTMLElement>(null)
+  const closeButton = useRef<HTMLButtonElement>(null)
+  const [copyFallback, setCopyFallback] = useState<{ value: string; url: string | null; code: string | null } | null>(null)
   const hadConfirmation = useRef(false)
   const [confirmation, setConfirmation] = useState<InvitationAction | null>(null)
   const [issued, setIssued] = useState<JoinCodeResult | null>(null)
@@ -678,7 +680,7 @@ function JoinCodeSection({ businessId, businessName, joinCode, hasActiveCode, on
       confirmationHeading.current?.focus()
     } else if (hadConfirmation.current) {
       hadConfirmation.current = false
-      if (dialog.current?.open) manageAccess.current?.focus()
+      if (dialog.current?.open) (manageAccess.current ?? closeButton.current)?.focus()
     }
   }, [confirmation])
 
@@ -690,6 +692,7 @@ function JoinCodeSection({ businessId, businessName, joinCode, hasActiveCode, on
     setConfirmation(null)
     setError(null)
     setMessage(null)
+    setCopyFallback(null)
     setIssued(null)
     try {
       if (action === 'revoke') {
@@ -720,9 +723,11 @@ function JoinCodeSection({ businessId, businessName, joinCode, hasActiveCode, on
   async function copy(value: string, feedback = 'Copiado.') {
     try {
       await navigator.clipboard.writeText(value)
+      setCopyFallback(null)
       setMessage(feedback)
     } catch {
-      setMessage('No se pudo copiar. Puedes seleccionar el código o abrir Ver enlaces.')
+      setCopyFallback({ value, url, code: manualCode })
+      setMessage('No se pudo copiar automáticamente. Selecciona y copia el texto de abajo.')
     }
   }
 
@@ -759,11 +764,14 @@ function JoinCodeSection({ businessId, businessName, joinCode, hasActiveCode, on
     }} onClose={() => {
       if (dialog.current?.open) return
       setConfirmation(null)
+      setCopyFallback(null)
+      setMessage(null)
       onOpenChange(false)
-    }} className="fixed inset-0 m-auto max-h-[92dvh] w-[calc(100%-1.5rem)] max-w-2xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-4 shadow-xl backdrop:bg-slate-950/40 sm:p-5">
-      <div className="mb-3 flex items-center justify-between gap-2">
+    }} className="fidelia-motion fixed inset-x-0 top-auto bottom-0 mx-auto my-0 max-h-[calc(100dvh_-_1rem)] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-[25px] border-0 bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-fidelia-ink shadow-xl backdrop:bg-fidelia-dark/60 sm:p-5">
+      <div className="mx-auto mb-2 h-1 w-9 rounded-full bg-fidelia-line" aria-hidden="true" />
+      <div className="mb-2 flex items-center justify-between gap-2">
         <h2 id="invite-title" className="flex items-center gap-2 text-lg font-bold"><Icon name="qr" className="size-6 text-emerald-800" />Invitar clientes</h2>
-        <button type="button" aria-label="Cerrar invitaciones" disabled={working} className="grid size-11 shrink-0 place-items-center rounded-lg text-slate-600 hover:bg-slate-100 disabled:opacity-50" onClick={() => dialog.current?.close()}><Icon name="close" /></button>
+        <button ref={closeButton} type="button" aria-label="Cerrar invitaciones" disabled={working} className="grid size-12 shrink-0 place-items-center rounded-xl border border-fidelia-line text-fidelia-brand focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50" onClick={() => dialog.current?.close()}><Icon name="close" /></button>
       </div>
       {confirmation ? <div className="space-y-3">
         <div className="flex items-start gap-3 rounded-xl bg-amber-50 p-3 text-amber-950">
@@ -781,59 +789,48 @@ function JoinCodeSection({ businessId, businessName, joinCode, hasActiveCode, on
       </div> : <div className="space-y-3">
         {error && <Alert tone="error">{error}</Alert>}
         {message && <p role="status" className="rounded-lg bg-slate-100 px-3 py-2 text-sm text-slate-700">{message}</p>}
+        {copyFallback && copyFallback.url === url && copyFallback.code === manualCode && !working && <label className="block space-y-1 text-xs font-semibold text-fidelia-muted">Texto para copiar manualmente<textarea readOnly rows={3} className={inputClassName+' w-full resize-y text-xs'} value={copyFallback.value} onFocus={event => event.currentTarget.select()} /></label>}
         {working ? <div className="py-6 text-center"><LoadingMessage>Actualizando acceso…</LoadingMessage></div> : url ? <>
-          <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:items-start">
-            <div className="min-w-0 space-y-2">
-              <div className="rounded-xl border border-slate-200 bg-white p-2 text-center">
-                {image ? <img className="mx-auto size-48 max-w-full object-contain" src={image} alt={'QR para obtener una tarjeta de ' + businessName} width={192} height={192} /> : qr?.url === url ? <Alert tone="warning">No pudimos dibujar el QR. Comparte el enlace.</Alert> : <div className="py-10"><LoadingMessage>Preparando QR…</LoadingMessage></div>}
-                <p className="text-xs font-semibold text-slate-600">Escanea y obtén tu tarjeta</p>
-              </div>
-              <div className="grid grid-cols-4 gap-1.5">
-                <InvitationActionButton icon="printer" label="Imprimir" disabled={!image || disabled} onClick={printQr} />
-                {image && !disabled ? <a className={invitationActionClass} href={image} download="qr-fidelizacion.png"><Icon name="download" className="size-6" /><span>Descargar</span></a> : <InvitationActionButton icon="download" label="Descargar" disabled onClick={() => undefined} />}
-                <InvitationActionButton icon="share" label="Compartir" disabled={disabled} onClick={() => void share(url)} />
-                <InvitationActionButton icon="copy" label="Copiar" disabled={disabled} onClick={() => void copy(url, 'Enlace copiado.')} />
-              </div>
-            </div>
-            <div className="min-w-0 space-y-3">
-              <section className="rounded-xl border border-emerald-100 bg-emerald-50 p-3">
-                <h3 className="flex items-center gap-2 text-sm font-bold text-emerald-950"><Icon name="link" />Código manual</h3>
-                <p className="mt-1 text-xs text-emerald-900">Si el cliente no puede escanear, comparte el enlace del negocio y este código.</p>
-                {manualCode ? <>
-                  <div className="mt-2 flex items-center justify-between gap-2 rounded-lg bg-white px-3 py-1.5">
-                    <p className="select-all font-mono text-2xl font-bold tracking-wider text-emerald-950">{manualCode}</p>
-                    <button type="button" aria-label="Copiar código manual" title="Copiar código" className="grid size-11 shrink-0 place-items-center rounded-lg text-emerald-800 hover:bg-emerald-50 disabled:opacity-40" disabled={disabled} onClick={() => void copy(manualCode, 'Código copiado.')}><Icon name="copy" /></button>
-                  </div>
-                  <button type="button" className="mt-2 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-emerald-200 bg-white px-2 text-sm font-bold text-emerald-900 hover:bg-emerald-100 disabled:opacity-40" disabled={disabled} onClick={() => void share(manualUrl, manualCode)}><Icon name="share" />Compartir código</button>
-                </> : <p className="mt-2 text-xs text-slate-700">Este código anterior no es recuperable. Si lo guardaste, aún funciona. Reemplaza el acceso solo si necesitas uno nuevo.</p>}
-              </section>
-              <details className="rounded-xl border border-slate-200 px-3 py-1.5 text-sm">
-                <summary className="cursor-pointer py-2 font-semibold text-slate-700">Ver enlaces</summary>
-                <div className="space-y-2 pb-2">
-                  <p className="text-xs font-semibold text-slate-700">Acceso directo</p>
-                  <p className="select-all break-all text-xs text-slate-600">{url}</p>
-                  <button type="button" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-emerald-800" disabled={disabled} onClick={() => void copy(url, 'Enlace copiado.')}><Icon name="copy" />Copiar enlace</button>
-                  <p className="text-xs font-semibold text-slate-700">Para ingresar código manual</p>
-                  <p className="select-all break-all text-xs text-slate-600">{manualUrl}</p>
-                  <button type="button" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-emerald-800" disabled={disabled} onClick={() => void copy(manualUrl, 'Enlace manual copiado.')}><Icon name="copy" />Copiar enlace manual</button>
-                </div>
-              </details>
-            </div>
+          <div className="space-y-2 text-center">
+            <h3 className="break-words font-bold">{businessName}</h3>
+            <p className="text-sm text-fidelia-muted">Pide a tu cliente que escanee este QR para obtener su tarjeta.</p>
+            {image ? <img className="mx-auto size-44 max-w-full object-contain" src={image} alt={'QR para obtener una tarjeta de ' + businessName} width={176} height={176} /> : qr?.url === url ? <Alert tone="warning">No pudimos dibujar el QR. Comparte el enlace.</Alert> : <div className="py-10"><LoadingMessage>Preparando QR…</LoadingMessage></div>}
           </div>
-          <p className="text-center text-xs text-slate-500">Tu acceso permanece vigente hasta que lo reemplaces o revoques.</p>
+          <div className="grid grid-cols-3 gap-2">
+            <InvitationActionButton icon="printer" label="Imprimir" disabled={!image || disabled} onClick={printQr} />
+            {image && !disabled ? <a className={invitationActionClass} href={image} download="qr-fidelizacion.png"><Icon name="download" className="size-6" /><span>Descargar</span></a> : <InvitationActionButton icon="download" label="Descargar" disabled onClick={() => undefined} />}
+            <InvitationActionButton icon="share" label="Compartir" disabled={disabled} onClick={() => void share(url)} />
+          </div>
+          <section className="rounded-xl border border-emerald-100 bg-emerald-50 p-3">
+            <h3 className="text-xs font-bold text-emerald-950">Código manual</h3>
+            <p className="mt-1 text-xs text-emerald-900">Si no puede escanear, comparte el enlace y el código.</p>
+            {manualCode ? <div className="mt-2 flex flex-wrap items-center justify-between gap-1 rounded-lg bg-white px-2 py-1">
+              <p className="select-all font-mono text-xl font-bold tracking-wide text-emerald-950">{manualCode.slice(0,3)} {manualCode.slice(3)}</p>
+              <div className="flex shrink-0 gap-1">
+                <button type="button" aria-label="Copiar código manual" title="Copiar código" className="grid size-12 place-items-center rounded-lg text-emerald-800 hover:bg-emerald-50 focus-visible:outline-2 disabled:opacity-40" disabled={disabled} onClick={() => void copy(manualCode, 'Código copiado.')}><Icon name="copy" /></button>
+                <button type="button" aria-label="Compartir código manual y enlace" title="Compartir código y enlace" className="grid size-12 place-items-center rounded-lg text-emerald-800 hover:bg-emerald-50 focus-visible:outline-2 disabled:opacity-40" disabled={disabled} onClick={() => void share(manualUrl, manualCode)}><Icon name="share" /></button>
+              </div>
+            </div> : <p className="mt-2 text-xs text-slate-700">Este código anterior no es recuperable. Si lo guardaste, aún funciona. Reemplaza el acceso solo si necesitas uno nuevo.</p>}
+          </section>
         </> : <div className="space-y-2 rounded-xl bg-slate-50 p-4 text-center">
           <span className="mx-auto grid size-14 place-items-center rounded-full bg-emerald-100 text-emerald-800"><Icon name="qr" className="size-8" /></span>
           <h3 className="font-bold">{mayHaveAccess ? 'No hay un QR recuperable' : 'Genera tu acceso'}</h3>
           <p className="text-sm text-slate-600">{mayHaveAccess ? 'Si tienes un acceso anterior, continúa vigente hasta que lo reemplaces o revoques.' : 'Crea el QR y el código manual para que tus clientes obtengan su tarjeta.'}</p>
-          <button ref={!mayHaveAccess ? manageAccess : undefined} type="button" className={primaryButtonClassName + ' w-full'} disabled={disabled} onClick={requestReplacement}>{mayHaveAccess ? 'Generar nuevo acceso' : 'Generar acceso'}</button>
+          <button type="button" className={primaryButtonClassName + ' w-full'} disabled={disabled} onClick={requestReplacement}>{mayHaveAccess ? 'Generar nuevo acceso' : 'Generar acceso'}</button>
         </div>}
-        {!working && mayHaveAccess && <details className="rounded-xl border border-slate-200 px-3 py-1.5">
-          <summary className="cursor-pointer py-2 text-sm font-semibold text-slate-700">Gestionar acceso</summary>
-          <div className="grid grid-cols-1 gap-2 pb-2 min-[360px]:grid-cols-2">
-            {url && <button ref={manageAccess} type="button" className={secondaryButtonClassName + ' gap-1.5 px-2'} disabled={disabled} onClick={requestReplacement}><Icon name="refresh" />Reemplazar</button>}
-            <button ref={!url ? manageAccess : undefined} type="button" className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-red-200 bg-white px-2 py-2 text-sm font-semibold text-red-800 hover:bg-red-50 disabled:opacity-50" disabled={disabled} onClick={() => setConfirmation('revoke')}><Icon name="trash" />Revocar</button>
+        {!working && mayHaveAccess && <details className="rounded-xl border border-fidelia-line px-3">
+          <summary ref={manageAccess} className="min-h-12 cursor-pointer py-3 text-sm font-semibold text-fidelia-muted focus-visible:outline-2 focus-visible:outline-offset-2">Más opciones</summary>
+          <div className="space-y-2 pb-3">
+            {url && <>
+              <button type="button" className={secondaryButtonClassName+' w-full gap-2'} disabled={disabled} onClick={() => void copy(url, 'Enlace copiado.')}><Icon name="link"/>Copiar enlace de invitación</button>
+              <button type="button" className={secondaryButtonClassName+' w-full gap-2'} disabled={disabled} onClick={() => void copy(manualUrl, 'Enlace manual copiado.')}><Icon name="copy"/>Copiar enlace manual</button>
+            </>}
+            <p className="text-xs text-fidelia-muted">Tu acceso permanece vigente hasta que lo reemplaces o revoques.</p>
+            {url && <button type="button" className={secondaryButtonClassName+' w-full gap-2'} disabled={disabled} onClick={requestReplacement}><Icon name="refresh"/>Reemplazar invitación</button>}
+            <button type="button" className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg border border-red-200 bg-white px-2 py-2 text-sm font-semibold text-red-800 hover:bg-red-50 focus-visible:outline-2 disabled:opacity-50" disabled={disabled} onClick={() => setConfirmation('revoke')}><Icon name="trash"/>Revocar invitación</button>
           </div>
         </details>}
+        <button type="button" className={primaryButtonClassName+' w-full'} disabled={working} onClick={() => dialog.current?.close()}>Listo</button>
       </div>}
     </dialog>
     {image && url && !confirmation && !working && createPortal(

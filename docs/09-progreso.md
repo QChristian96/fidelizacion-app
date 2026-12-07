@@ -367,3 +367,5 @@ Pendientes antes del piloto: pérdida de respuesta posterior a commit reproducid
 
 ## UX09C.9 — Simplificación autorizada
 - Base main 344c817, run #36 exitoso; P01–P08 reportados 143/143, observaciones de usabilidad de invitación y afiliación. QR personal universal descartado expresamente. C.9.1 apertura directa desde Inicio, compatibilidad de URL histórica, cámara de atención desactivada al abrir diálogo, operaciones existentes intactas. C.9.2–C.9.4 y P09–P11 pendientes. No integrar sin autorización.
+
+- C.9.2: ventana inferior compacta de invitación, QR y tres acciones principales, código manual con iconos, enlaces y administración agrupados, alternativa de copia manual ante error. Sin cambios de contrato ni operaciones críticas; CI pendiente.
