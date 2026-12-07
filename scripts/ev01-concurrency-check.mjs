@@ -483,6 +483,35 @@ check('H-04 persistencia coincide con orden de serialización', !raceEnrollment.
 const afterRevoke = await revokeGuest.rpc('join_business', { qr_token: raceCode.data.qr_token })
 check('H-04 QR revocado no admite reintentos', !afterRevoke.error && afterRevoke.data?.ok === false, afterRevoke.error?.message)
 
+// EV02B: real Auth baseline, isolated local stack only (guard above).
+// This is not an employee activation test; no employee privileges exist yet.
+const staffProbe = createClient(url, publishableKey, clientOptions)
+const staffSignIn = await staffProbe.auth.signInAnonymously()
+const staffSession = staffSignIn.data?.session
+if (staffSignIn.error || !staffSession) throw new Error('EV02B: no se obtuvo sesión anónima de prueba.')
+const readSessionClaims = (session) => JSON.parse(Buffer.from(session.access_token.split('.')[1], 'base64url').toString('utf8'))
+const staffClaims = readSessionClaims(staffSession)
+const customerSession = (await guest.auth.getSession()).data.session
+check('EV02B identidad técnica independiente del cliente', !!customerSession && customerSession.user.id !== staffSession.user.id)
+check('EV02B identidad técnica independiente del propietario', staffSession.user.id !== ownerId)
+check('EV02B JWT anónimo autenticado', staffClaims.role === 'authenticated' && staffClaims.is_anonymous === true && staffClaims.sub === staffSession.user.id)
+check('EV02B JWT contiene session_id UUID', /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(staffClaims.session_id ?? ''))
+const probeContext = await staffProbe.rpc('get_my_context')
+check('EV02B identidad nueva no recibe membresías ni tarjetas', !probeContext.error && probeContext.data?.is_anonymous === true && probeContext.data?.user_id === staffSession.user.id && Array.isArray(probeContext.data?.memberships) && probeContext.data.memberships.length === 0 && Array.isArray(probeContext.data?.enrollments) && probeContext.data.enrollments.length === 0)
+const probeIdentify = await staffProbe.rpc('identify_stamp_customer', { target_business_id: businessId, customer_code: '000000' })
+check('EV02B identidad sin autorización no identifica clientes', probeIdentify.error?.code === '42501')
+const probeAward = await staffProbe.rpc('award_stamp', {target_business_id: businessId,target_enrollment_id: crypto.randomUUID(),operation_kind: 'PURCHASE',consumption_amount: 15,request_key: crypto.randomUUID()})
+check('EV02B identidad sin autorización no registra sellos', probeAward.error?.code === '42501')
+const probeSetup = await staffProbe.rpc('get_business_setup', {target_business_id: businessId})
+check('EV02B identidad sin autorización no consulta administración', probeSetup.error?.code === '42501')
+const refreshed = await staffProbe.auth.refreshSession()
+const refreshedSession = refreshed.data?.session
+check('EV02B refresh conserva identidad y session_id', !refreshed.error && !!refreshedSession && refreshedSession.user.id === staffSession.user.id && readSessionClaims(refreshedSession).session_id === staffClaims.session_id)
+const signedOut = await staffProbe.auth.signOut({scope:'local'})
+check('EV02B salida local elimina sesión de la prueba', !signedOut.error && !(await staffProbe.auth.getSession()).data.session)
+check('EV02B salida no reemplaza sesión del cliente', !!customerSession && (await guest.auth.getSession()).data.session?.user.id === customerSession.user.id)
+check('EV02B salida no reemplaza sesión del dueño', (await owner.auth.getSession()).data.session?.user.id === ownerId)
+
 const failed = results.filter((result) => !result.ok)
 console.log(`Pruebas de concurrencia EV-01: ${results.length - failed.length}/${results.length} correctas.`)
 console.log(`Datos de prueba creados: negocio ${businessId}; propietario ${ownerId}.`)

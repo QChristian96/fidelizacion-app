@@ -1,0 +1,21 @@
+# EV02B — Alcance simplificado aprobado (2026-12-07)
+Base main 82551443af37d57d55a0c5b0cfde347f13847e1f. Sustituye la planificación de ocho bloques, sin eliminar requisitos históricos. Aprobación del responsable: priorizar utilidad comercial, gestión mínima, PIN elegido por empleado, invitación individual, local principal por defecto, acceso revocable. No se autoriza merge automático.
+
+## Entregas
+1. EV02B.1: base técnica y Mi equipo (primero validar identidad).
+2. EV02B.2: activación, PIN y restablecimiento.
+3. EV02B.3: atención QR/manual, acumulación y compartir invitación vigente; afiliación en sesión propia del cliente.
+4. EV02B.4: seguridad, concurrencia, regresión, CI y aceptación.
+Sin gestión avanzada de dispositivos/sesiones, permisos granulares, asistencia, caja compartida ni múltiples locales por empleado. EV03 canjes y EV04 indicadores/recuperación siguen separados.
+
+## Diseño candidato mínimo (no implementado)
+- Identidad técnica anónima dedicada, Supabase Auth, cliente separado con storageKey independiente de propietario/cliente. Prohibir vincular una identidad con afiliaciones, roles previos o identidad operativa histórica; no confiar en metadata editable. Revisar todas las RPC de afiliación y contexto para impedir que identidades operativas se conviertan en clientes o administradores. No eliminar cuentas ni historiales.
+- Dos tablas privadas propuestas: employees (identidad comercial estable, tenant, local, estado y datos mínimos de acceso), employee_invitations (hash de token aleatorio, expiración, consumo/revocación). Reutilizar membresías, roles, sucursales y auditoría. No cambiar user_id de una membresía histórica para reasignar un actor: crear vínculo nuevo y conservar membresía anterior desactivada y relación histórica estable con empleado; definir cardinalidad y FK antes de migrar.
+- Una invitación vigente por empleado, un uso y vencimiento; activación atómica, recuperación segura ante respuesta perdida, token no persistido en claro. PIN de seis dígitos elegido por empleado, hash adaptativo, límite de intentos persistente, nunca único factor. Reapertura con sesión Auth autorizada, desbloqueo operativo verificado en servidor; expiración y bloqueo automáticos sin opciones administrativas. Valores concretos de límites aún sujetos a validación; no exigir plan de pago.
+- Vincular uid y session_id verificados al acceso operativo; comprobar sesión válida, estado, tenant y sucursal en cada RPC de empleado. No usar identificador de navegador como prueba de hardware ni confiar en JWT viejo tras revocación. Coordinar bloqueos de revocación/compra. Reactivación/restablecimiento no reviven tokens antiguos. No ampliar has_business_role genéricamente sin auditar RLS/RPC.
+- Mantener motor único y contrato OWNER, actor y sucursal correctos, idempotencia con payload y actor (y contexto de sucursal), solicitudes inciertas no se transfieren entre operadores. Compartir QR vigente mediante contrato de lectura restringida, sin generar/revocar. No simular actividad ni canjes.
+- Documentación histórica de PIN emitido por dueño queda sustituida por PIN elegido por empleado (V4 y aprobación posterior); alcance multisucursal vuelve a principal por defecto, sin gestión granular. Revisar qué significa principal en esquema actual (no existe flag explícito); no elegir silenciosamente otra sede al desactivarse.
+
+## Primera comprobación: infraestructura Auth
+Se agregan 12 comprobaciones al runner local existente, sin modificar workflow ni migraciones: identidad anónima nueva separada, JWT/session_id, contexto vacío, rechazo de identificar/sellar/gestionar, refresh, cierre local y conservación de sesiones ajenas. Se usa guard local existente, sin claves remotas, sin imprimir JWT/PIN. Ejecución CI manual en rama pendiente. No demuestra aún separación de storageKey en navegador, verificación server-side de session_id, activación de un uso, PIN, revocación con JWT previo, recuperación histórica ni permiso de empleado; esos son criterios de pruebas posteriores antes de habilitar atención. La lectura de claims en script es diagnóstico, no validación criptográfica de autorización.
+Referencias: https://supabase.com/docs/guides/auth/sessions ; https://supabase.com/docs/guides/auth/auth-anonymous ; docs/UX09B5_V4_BASELINE.md ; docs/UX09C_VALIDATION.md.
