@@ -1,6 +1,7 @@
 import QRCode from 'qrcode'
 import { AccessHeading } from '../../components/AccessHeading'
 import { StampCheckout } from './StampCheckout'
+import { OwnerActivity, OwnerBusiness } from './OwnerOverview'
 import { Icon } from '../../components/Icon'
 import type { IconName } from '../../components/Icon'
 import { ownerViewFromSearch } from '../../app/ownerNavigation'
@@ -277,13 +278,8 @@ function BusinessDashboard({ businessId }: { businessId: string }) {
         {ready && <Link className={secondaryButtonClassName+' w-full gap-2'} to={inviteUrl}><Icon name="qr"/>Invitar clientes</Link>}
         {setup.business.status !== 'PENDING' && setup.business.status !== 'ACTIVE' && <button className={secondaryButtonClassName+' w-full gap-2'} type="button" disabled={operating} onClick={()=>void refresh()}><Icon name="refresh"/>Actualizar estado</button>}
       </>}
-      {view === 'actividad' && <><section className="grid gap-2 rounded-[20px] border border-fidelia-line bg-white p-5 text-center"><Icon name="clock" className="mx-auto size-8 text-fidelia-brand"/><h2 className="font-bold">Historial en preparación</h2><p className="text-sm text-fidelia-muted">El registro de operaciones y los indicadores estarán disponibles en una próxima etapa.</p></section><Link className={primaryButtonClassName+' w-full'} to={panelUrl}>Volver a atención</Link></>}
-      {view === 'negocio' && <div className="space-y-3">
-        <section className="grid gap-2 rounded-[20px] border border-fidelia-line bg-white p-4"><h2 className="font-bold">Datos del negocio</h2><p className="break-words text-sm">{setup.business.address}</p><p className="text-sm text-fidelia-muted">{setup.business.ruc ? 'RUC: '+setup.business.ruc : 'RUC no registrado'}</p></section>
-        <section className="grid gap-2 rounded-[20px] border border-fidelia-line bg-white p-4"><h2 className="font-bold">Mis locales</h2>{setup.branches.filter(branch=>branch.is_active).map(branch=><p key={branch.id} className="break-words text-sm">{branch.name}</p>)}</section>
-        <ManagementLink to="/panel" icon="store" label="Mis negocios" />
-        <button className={secondaryButtonClassName+' w-full gap-2'} type="button" disabled={operating} onClick={()=>void refresh()}><Icon name="refresh"/>Actualizar estado</button>
-      </div>}
+      {view === 'actividad' && <OwnerActivity panelUrl={panelUrl} requestedSection={requestedSection} />}
+      {view === 'negocio' && <OwnerBusiness setup={setup} panelUrl={panelUrl} requestedSection={requestedSection} operating={operating} onRefresh={refresh} />}
       {view === 'tarjeta' && <nav aria-label="Secciones de tarjeta" className="grid grid-cols-2 gap-2 rounded-xl bg-white p-1 border border-fidelia-line">{[{id:'programa',label:'Mi tarjeta',to:cardUrl},{id:'premios',label:'Premios',to:cardUrl+'&seccion=premios'}].map(item=><Link key={item.id} to={item.to} aria-current={section===item.id?'page':undefined} className={'flex min-h-11 items-center justify-center rounded-lg text-sm font-bold '+(section===item.id?'bg-fidelia-brand text-white':'text-fidelia-brand')}>{item.label}</Link>)}</nav>}
       <div className={section === 'programa' ? 'space-y-3' : 'hidden'} inert={section !== 'programa'}>
         {canPrepare ? <CardPreparation key={JSON.stringify([setup.program, setup.reward])} setup={setup} onSaved={loadSetup} controls={controls} /> : <Alert tone="warning">Este negocio no permite editar el programa en su estado actual.</Alert>}
@@ -305,10 +301,6 @@ function BusinessDashboard({ businessId }: { businessId: string }) {
       </div>
     </section>
   )
-}
-
-function ManagementLink({ to, icon, label }: { to: string; icon: IconName; label: string }) {
-  return <Link to={to} className="flex min-h-14 items-center gap-3 rounded-[14px] border border-fidelia-line bg-white px-4 py-3 font-bold text-fidelia-brand hover:bg-fidelia-mint/40 focus-visible:outline-2 focus-visible:outline-offset-2"><Icon name={icon}/><span className="flex-1">{label}</span><Icon name="chevron" className="size-4"/></Link>
 }
 
 function ResubmitForm({
