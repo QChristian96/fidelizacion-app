@@ -30,3 +30,6 @@ Billetera y acceso sin sesión ofrecen escanear QR de negocio; ruta /unirse?cama
 
 ## C.9.4 — Auditoría previa a CI
 Comparación con main 344c817: operaciones de afiliación (incluidos auth y RPC), mutación de invitación (excepto limpieza de fallback visual), y StampCheckout conservadas. Revisión adicional: cerrar Más opciones al cerrar diálogo; no solicitar cámara de invitación en pestaña oculta y detener captura ante excepción del ciclo de lectura. Pendiente ejecución CI y navegador. Sin cambios de backend. QR personal por negocio y afiliación manual contextual se conservan. P01–P08 143/143 reportados sobre versión previa; se requiere regresión de flujos afectados tras despliegue autorizado.
+
+## Aceptación final (2026-12-07)
+Las notas de CI y pruebas pendientes de C.1–C.9.4 son históricas: PR #16 y #17 integrados; runs #35–38 exitosos, versión funcional main 07a87af. P01–P10 incluyendo P08A: 260/260 reportadas; P11: 20/20 criterios aceptados. Ver [validación y cierre](UX09C_VALIDATION.md). C.9.3 reemplaza la ausencia de escáner interno descrita en C.6. Se mantienen las diferencias aceptadas y pruebas multiempresa específicas pendientes. No se autoriza piloto ni implementación de EV02B.
