@@ -1,7 +1,5 @@
 import { useEffect, useState } from 'react'
-import QRCode from 'qrcode'
-import { BottomSheet } from '../../components/BottomSheet'
-import { secondaryButtonClassName } from '../../components/ui'
+import { CustomerCodeSheet } from './CustomerCodeSheet'
 import { Icon } from '../../components/Icon'
 import { getMyStampCard } from '../../integrations/supabase/rpc'
 import type { StampCard } from '../../integrations/supabase/rpc'
@@ -10,20 +8,15 @@ import type { EnrollmentSummary } from '../../integrations/supabase/types'
 export function StampCardProgress({ card }: { card: EnrollmentSummary }) {
   const { business_id: businessId, enrollment_id: enrollmentId, reward } = card
   const [data, setData] = useState<StampCard | null>(null)
-  const [qr, setQr] = useState('')
   const [show, setShow] = useState(false)
   const [error, setError] = useState('')
-  const [qrError, setQrError] = useState(false)
   const [revision, setRevision] = useState(0)
   useEffect(() => {
     let active = true
     getMyStampCard(businessId).then(value => {
       if (value.enrollment_id !== enrollmentId || !Number.isSafeInteger(value.balance) || value.balance < 0) throw new Error('Tarjeta no válida')
-      if (active) { setData(value); setError(''); setQr(''); setQrError(false) }
-      return QRCode.toDataURL('fideliza:customer:'+value.qr_token, {width:320, margin:4, errorCorrectionLevel:'M'}).then(image => {
-        if (active) setQr(image)
-      }).catch(() => { if (active) setQrError(true) })
-    }).catch(() => { if (active) { setData(null); setQr(''); setError('No pudimos actualizar tus sellos.'); setShow(false) } })
+      if (active) { setData(value); setError('') }
+    }).catch(() => { if (active) { setData(null); setError('No pudimos actualizar tus sellos.'); setShow(false) } })
     return () => { active = false }
   }, [businessId, enrollmentId, revision])
   useEffect(() => {
@@ -54,6 +47,7 @@ export function StampCardProgress({ card }: { card: EnrollmentSummary }) {
         <p className="text-xs text-fidelia-muted">Los canjes aún no están disponibles.</p>
       </article> : <p className="rounded-xl border border-fidelia-line bg-white p-3 text-sm text-fidelia-muted">No hay recompensas disponibles por ahora.</p>}
     </section>
-    {data && <BottomSheet open={show} title="Tu código personal" onClose={() => setShow(false)}><div className="space-y-3 text-center"><p className="break-words font-bold">{card.business_name}</p><p className="text-sm text-fidelia-muted">Muéstralo en caja para recibir tus sellos.</p>{qr ? <img src={qr} alt="QR de identificación de tu tarjeta" className="mx-auto aspect-square w-full max-w-[200px] shrink-0"/> : <p role="status" className="text-sm text-fidelia-muted">{qrError?'No pudimos generar el QR. Usa el código manual.':'Preparando QR…'}</p>}<p className="text-xs text-fidelia-muted">Código manual</p><p className="text-2xl font-bold tracking-[.2em]">{data.manual_code}</p><button type="button" className={secondaryButtonClassName+' w-full'} onClick={() => setShow(false)}>Listo</button></div></BottomSheet>}
+    {show && <CustomerCodeSheet key={enrollmentId} card={card} onClose={() => setShow(false)}/>}
+
   </>
 }
