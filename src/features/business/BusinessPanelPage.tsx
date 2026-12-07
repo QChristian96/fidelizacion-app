@@ -290,8 +290,14 @@ function BusinessDashboard({ businessId }: { businessId: string }) {
         {setup.reward && <section className="grid gap-2 rounded-[20px] border border-fidelia-line bg-white p-4"><h2 className="text-lg font-bold">Reglas del programa</h2><p className="text-sm">Un sello por compra válida.</p><p className="text-sm text-fidelia-muted">{setup.program?.rules_locked ? 'Meta y condiciones protegidas por afiliaciones anteriores.' : 'Puedes ajustar las reglas antes de afiliar clientes.'}</p></section>}
       </div>
       <div className={section === 'premios' ? 'space-y-3' : 'hidden'} inert={section !== 'premios'}>
-        {setup.reward ? <section className="grid gap-3 rounded-[20px] border border-fidelia-line bg-white p-4"><h2 className="break-words text-xl font-bold">{setup.reward.name}</h2><dl className="grid grid-cols-2 gap-2">{[{label:'Sellos requeridos',value:setup.reward.cost},{label:'Disponibles',value:setup.reward.available_quantity}].map(item=><div key={item.label} className="rounded-[15px] border border-fidelia-line p-3"><dt className="text-xs text-fidelia-muted">{item.label}</dt><dd className="break-words text-2xl font-bold">{item.value}</dd></div>)}</dl><p className="text-sm text-fidelia-muted">{setup.reward.available_quantity > 0 ? 'Stock registrado. Los canjes se habilitarán en una próxima etapa.' : 'Sin existencias. Repón el inventario cuando corresponda.'}</p></section> : <Alert tone="info">Primero configura tu tarjeta para registrar un premio.</Alert>}
-        <InventorySection visible={section === 'premios'} businessId={businessId} canReplenish={['PENDING', 'ACTIVE'].includes(setup.business.status) && setup.reward?.is_active === true} onSaved={loadSetup} controls={controls} />
+        <section className="grid gap-3 rounded-[20px] border border-fidelia-line bg-white p-4">
+          {setup.reward ? <>
+            <div className="flex items-center gap-3"><span className="grid size-12 shrink-0 place-items-center rounded-xl bg-fidelia-mint text-fidelia-brand"><Icon name="gift" className="size-6"/></span><div className="min-w-0 flex-1"><h2 className="break-words font-bold">{setup.reward.name}</h2><p className="text-sm text-fidelia-muted">{setup.reward.cost} sellos · {setup.reward.is_active?'Visible':'No disponible'}</p></div></div>
+            <div className="flex items-center justify-between gap-2 border-t border-fidelia-line pt-3"><div className="min-w-0"><p className="text-xs text-fidelia-muted">Disponibles</p><p className="break-words text-2xl font-bold">{setup.reward.available_quantity}</p></div>{setup.reward.available_quantity===0 && <span className="rounded-lg bg-amber-50 px-2 py-1 text-xs font-semibold text-amber-900">Agotado</span>}</div>
+          </> : <p className="text-sm text-fidelia-muted">Primero configura tu tarjeta para registrar un premio.</p>}
+          <InventorySection visible={section === 'premios'} businessId={businessId} canReplenish={['PENDING', 'ACTIVE'].includes(setup.business.status) && setup.reward?.is_active === true} onSaved={loadSetup} controls={controls} />
+        </section>
+        <p className="text-xs text-fidelia-muted">Por ahora puedes administrar el inventario de tu primer premio. Los premios adicionales y canjes se habilitarán en una próxima entrega.</p>
       </div>
       <div className={section === 'invitaciones' ? 'space-y-3' : 'hidden'} inert={section !== 'invitaciones'}>
         <Link className={secondaryButtonClassName+' w-full'} to={panelUrl}>Volver a inicio</Link>
@@ -520,6 +526,8 @@ function readReplenishment(storageKey: string): PendingReplenishment | null {
 
 function InventorySection({ businessId, canReplenish, onSaved, controls, visible }: { visible: boolean; businessId: string; canReplenish: boolean; onSaved: () => Promise<void>; controls: PanelControls }) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const trigger = useRef<HTMLButtonElement>(null)
+  const [customQuantity, setCustomQuantity] = useState(false)
   useEffect(() => { if (!visible && dialog.current?.open) dialog.current.close() }, [visible])
   const { session } = useSession()
   const storageKey = 'fideliza.replenish.' + session?.user.id + '.' + businessId
@@ -535,6 +543,7 @@ function InventorySection({ businessId, canReplenish, onSaved, controls, visible
   const busy = useRef(false)
 
   function open() {
+    setCustomQuantity(false)
     try {
       const stored = readReplenishment(storageKey)
       setPending(stored)
@@ -607,16 +616,17 @@ function InventorySection({ businessId, canReplenish, onSaved, controls, visible
 
   if (!canReplenish && !pending && !initial.error) return null
   return <section className="min-w-0">
-    <button className="flex min-h-28 w-full flex-col items-center justify-center gap-1 rounded-2xl border border-emerald-200 bg-white p-3 text-center text-emerald-800 hover:bg-emerald-50 disabled:opacity-50" type="button" disabled={controls.operating} onClick={open}><Icon name="package" className="size-7" /><span className="text-sm font-bold">{pending ? 'Reposición pendiente' : 'Reponer premios'}</span></button>
+    <button ref={trigger} className={primaryButtonClassName+' w-full gap-2'} type="button" disabled={controls.operating} onClick={open}><Icon name="plus" /><span className="text-sm font-bold">{pending ? 'Reposición pendiente' : 'Reponer premios'}</span></button>
     {message && <p role="status" className="mt-1 text-xs text-emerald-800">{message}</p>}
-    <dialog ref={dialog} aria-labelledby="inventory-title" onCancel={event => { if (saving) event.preventDefault() }} className="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-sm overflow-y-auto rounded-2xl border border-slate-200 bg-white p-4 shadow-xl backdrop:bg-slate-950/40">
-      <div className="flex items-center justify-between gap-2"><h2 id="inventory-title" className="text-lg font-bold">{pending ? 'Reposición pendiente' : 'Reponer premios'}</h2><button type="button" aria-label="Cerrar reposición" disabled={saving} className="grid size-11 place-items-center rounded-lg text-slate-600" onClick={() => dialog.current?.close()}><Icon name="close" /></button></div>
+    <dialog ref={dialog} aria-labelledby="inventory-title" onCancel={event => { if (saving) event.preventDefault() }} onClose={() => { if (visible) trigger.current?.focus() }} className="fixed inset-x-0 top-auto bottom-0 mx-auto my-0 max-h-[calc(100dvh_-_1rem)] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-[25px] border-0 bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-xl backdrop:bg-fidelia-dark/60">
+      <div className="mx-auto mb-3 h-1 w-9 rounded-full bg-fidelia-line" aria-hidden="true"/><div className="flex items-center justify-between gap-2"><h2 id="inventory-title" className="text-lg font-bold">{pending ? 'Reposición pendiente' : 'Reponer premios'}</h2><button type="button" aria-label="Cerrar reposición" disabled={saving} className="grid size-11 place-items-center rounded-lg text-slate-600" onClick={() => dialog.current?.close()}><Icon name="close" /></button></div>
       <form onSubmit={event => { event.preventDefault(); void execute('submit') }} className="space-y-3">
         {error && <Alert tone="error">{error}</Alert>}
         {pending && <Alert tone="warning">Hay una solicitud de {pending.quantity} unidades sin confirmar. Consulta su resultado o reintenta la misma solicitud, sin duplicar el incremento.</Alert>}
-        <FormField label="¿Cuántos premios vas a agregar?"><input className={inputClassName} type="number" inputMode="numeric" min={1} max={2147483647} step={1} required value={quantity} disabled={saving || controls.operating || !!pending || !canReplenish} onChange={e => setQuantity(e.target.value)} /></FormField>
+        {!pending && canReplenish && <fieldset disabled={saving || controls.operating} className="min-w-0 space-y-2"><legend className="text-sm font-semibold">¿Cuántos premios vas a agregar?</legend><div className="grid grid-cols-4 gap-2">{[5,10,20,50].map(n=><button key={n} type="button" aria-pressed={!customQuantity && quantity===String(n)} className={'min-h-12 rounded-xl border font-bold '+(!customQuantity && quantity===String(n)?'border-fidelia-brand bg-fidelia-brand text-white':'border-fidelia-line text-fidelia-brand')} onClick={()=>{setQuantity(String(n));setCustomQuantity(false)}}>+{n}</button>)}</div><button type="button" aria-expanded={customQuantity} className="min-h-11 text-sm font-semibold text-fidelia-brand underline" onClick={()=>{setCustomQuantity(!customQuantity);setQuantity('')}}>Otra cantidad</button>{customQuantity && <FormField label="Cantidad personalizada"><input className={inputClassName} type="number" inputMode="numeric" min={1} max={2147483647} step={1} required value={quantity} onChange={e=>setQuantity(e.target.value)} /></FormField>}</fieldset>}
+        {pending && <p className="rounded-xl bg-fidelia-mint p-3 text-sm font-semibold">Cantidad pendiente: {pending.quantity}</p>}
         {pending && <button className={secondaryButtonClassName + ' w-full'} type="button" disabled={saving || controls.operating} onClick={() => void execute('recover')}>Consultar resultado</button>}
-        {canReplenish && <button className={primaryButtonClassName + ' w-full'} type="submit" disabled={saving || controls.operating}>{saving ? 'Confirmando…' : pending ? 'Reintentar misma reposición' : 'Agregar premios'}</button>}
+        {canReplenish && <button className={primaryButtonClassName + ' w-full'} type="submit" disabled={saving || controls.operating || (!pending && (!Number.isInteger(Number(quantity)) || Number(quantity)<=0 || Number(quantity)>2147483647))}>{saving ? 'Confirmando…' : pending ? 'Reintentar misma reposición' : 'Agregar premios'}</button>}
       </form>
     </dialog>
   </section>
