@@ -4,7 +4,7 @@ El propietario del proyecto aprobó el flujo y funcionamiento de la maqueta V4. 
 ## Artefacto
 Archivo esperado: docs/prototypes/FIDELIA_Prototipo_V4.html
 Tamaño original: 146174 bytes. SHA-256: 738ef917d5f70dff40940d7b6a95279e4acd8a48203b0ce40efc80315f06f58a.
-El HTML está aprobado, pero pendiente de incorporación byte a byte al repositorio. No integrar esta rama hasta comprobarlo. Preservar prototipo anterior como histórico.
+El HTML aprobado se incorporó byte a byte al repositorio. Blob Git verificado: `82e3d7bc3d056e66d22667a46ca133da13a5edf9`. Se conserva el prototipo anterior como histórico. Integración en main sujeta a autorización expresa.
 
 ## Experiencia aprobada
 - Propietario: Inicio (atender e invitar), Tarjeta (configuración por etapas, vista previa, selección directa de meta y premios), Actividad (resumen, clientes, movimientos), Negocio (datos, equipo, locales y plan); perfil separado.
