@@ -388,6 +388,8 @@ type PanelControls = { operating: boolean; beginOperation: () => boolean; endOpe
 
 function CardPreparation({ setup, onSaved, controls }: { setup: BusinessSetup; onSaved: () => Promise<void>; controls: PanelControls }) {
   const [editing, setEditing] = useState(!setup.reward)
+  const [step, setStep] = useState(0)
+  const [customGoal, setCustomGoal] = useState(![5, 8, 10, 12].includes(setup.reward?.cost ?? 10))
   const [reward, setReward] = useState(setup.reward?.name ?? '')
   const [goal, setGoal] = useState(String(setup.reward?.cost ?? 10))
   const [stock, setStock] = useState(String(setup.reward?.available_quantity ?? 0))
@@ -411,6 +413,8 @@ function CardPreparation({ setup, onSaved, controls }: { setup: BusinessSetup; o
     setAllowVisit(setup.program?.allow_visit_without_purchase ?? false)
     setError(null)
     setEditing(false)
+    setStep(0)
+    setCustomGoal(![5, 8, 10, 12].includes(setup.reward?.cost ?? 10))
   }
 
   async function save(event: FormEvent<HTMLFormElement>) {
@@ -436,7 +440,7 @@ function CardPreparation({ setup, onSaved, controls }: { setup: BusinessSetup; o
     <section className="space-y-3 rounded-2xl bg-linear-to-br from-[#086653] to-fidelia-dark p-5 text-white">
       <div className="flex items-center justify-between gap-2">
         <p className="flex items-center gap-2 text-sm font-semibold text-emerald-100"><Icon name="card" />Programa de sellos</p>
-        <button type="button" className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg px-2 text-sm font-semibold hover:bg-emerald-800 focus-visible:outline-2 disabled:opacity-50" disabled={disabled} onClick={() => setEditing(true)}><Icon name="edit" />Editar tarjeta</button>
+        <button type="button" className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg px-2 text-sm font-semibold hover:bg-emerald-800 focus-visible:outline-2 disabled:opacity-50" disabled={disabled} onClick={() => { setStep(0); setError(null); setEditing(true) }}><Icon name="edit" />Editar tarjeta</button>
       </div>
       <h2 className="break-words text-xl font-bold sm:text-2xl">{setup.reward.name}</h2>
       <dl className="grid grid-cols-3 gap-2 rounded-xl bg-emerald-950/40 p-3">
@@ -449,40 +453,57 @@ function CardPreparation({ setup, onSaved, controls }: { setup: BusinessSetup; o
     </section>
   )
 
+  function advance(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setError(null)
+    if (step === 0) {
+      if (reward.trim().length < 2 || reward.trim().length > 120) { setError('Escribe un nombre de premio de 2 a 120 caracteres.'); return }
+      if (!Number.isInteger(goalNumber) || goalNumber < 1 || goalNumber > 2147483647) { setError('Ingresa una cantidad válida de sellos.'); return }
+      setStep(1)
+    } else if (step === 1) {
+      if (minimum !== '' && (!Number.isFinite(Number(minimum)) || Number(minimum) < 0)) { setError('Revisa la compra mínima.'); return }
+      if (!stock.trim() || !Number.isInteger(Number(stock)) || Number(stock) < 0 || Number(stock) > 2147483647) { setError('Ingresa una cantidad entera mayor o igual a cero.'); return }
+      setStep(2)
+    } else void save(event)
+  }
+
   return (
-    <section className="space-y-3 rounded-[20px] border border-fidelia-line bg-white p-4 sm:p-6">
+    <section className="space-y-3 rounded-[20px] border border-fidelia-line bg-white p-3 sm:p-5">
       <div className="flex items-start justify-between gap-2">
-        {setup.reward ? <h2 className="text-xl font-bold">Editar tarjeta</h2> : <div className="min-w-0"><p className="text-xs font-extrabold uppercase tracking-[.12em] text-fidelia-brand">Tu negocio · 2 de 2</p><h2 className="mt-2 text-2xl font-bold tracking-tight">Crea tu tarjeta</h2><p className="mt-1 text-sm text-fidelia-muted">Define el premio y cómo se consiguen los sellos.</p></div>}
+        <div className="min-w-0"><p className="text-xs font-extrabold uppercase tracking-wide text-fidelia-brand">Paso {step + 1} de 3</p><h2 className="text-xl font-bold">{['Elige tu premio', 'Define las condiciones', 'Revisa tu tarjeta'][step]}</h2></div>
         {setup.reward && <button type="button" className="inline-flex min-h-11 items-center gap-1 px-2 text-sm font-semibold text-slate-600" disabled={disabled} onClick={cancel}><Icon name="close" />Cancelar</button>}
       </div>
-      <div className="space-y-2 rounded-xl bg-emerald-900 p-3 text-white">
-        <p className="text-xs font-semibold uppercase tracking-wide text-emerald-100">Vista previa</p>
+      <div className="h-1.5 overflow-hidden rounded-full bg-fidelia-mint" role="progressbar" aria-label="Progreso de configuración" aria-valuemin={0} aria-valuemax={3} aria-valuenow={step+1}><div className="h-full rounded-full bg-fidelia-brand" style={{width: ((step+1)/3*100)+'%'}} /></div>
+      <div className="space-y-1.5 rounded-xl bg-fidelia-dark p-3 text-white">
+        <p className="text-xs font-semibold text-emerald-100">Vista previa · {setup.business.name}</p>
         <p className="break-words text-lg font-bold">{reward.trim() || 'Tu premio'}</p>
         <p className="text-sm text-emerald-100">{previewCount ? 'Completa ' + goalNumber + ' sellos y gana' : 'Define tu meta de sellos'}</p>
-        <div className="flex flex-wrap items-center gap-1.5" aria-hidden="true">{Array.from({ length: previewCount }, (_, i) => <span key={i} className="grid size-7 place-items-center rounded-full border border-emerald-400 text-emerald-100">{i === goalNumber - 1 ? <Icon name="gift" className="size-4" /> : <span className="size-2 rounded-full border border-emerald-300" />}</span>)}{goalNumber > 10 && previewCount > 0 && <span className="text-xs">+{goalNumber - 10}</span>}</div>
-        <p className="text-xs text-emerald-100">Ejemplo visual, sin saldo real.</p>
+        {goalNumber <= 10 && previewCount > 0 ? <div className="flex flex-wrap items-center gap-1" aria-hidden="true">{Array.from({ length: previewCount }, (_, i) => <span key={i} className="grid size-6 place-items-center rounded-full border border-emerald-400">{i === goalNumber - 1 ? <Icon name="gift" className="size-4" /> : <span className="size-2 rounded-full border border-emerald-300" />}</span>)}</div> : previewCount > 0 && <div className="flex items-center gap-2 text-xs"><div className="h-2 flex-1 rounded-full bg-white/25" />0 de {goalNumber}</div>}
+        {step > 0 && <p className="break-words text-xs text-emerald-100">1 sello por compra{minimum !== '' && Number(minimum)>0 ? ' desde S/ '+minimum : ' válida'}{allowVisit ? ' o visita sin compra' : ''}</p>}
       </div>
-      {locked && <Alert><span className="flex items-start gap-2"><Icon name="lock" className="size-5 shrink-0" />{goalLocked ? 'Los sellos y las condiciones de compra están protegidos por afiliaciones anteriores. Puedes editar el premio y reponer stock.' : 'Las condiciones de compra están protegidas. Puedes configurar tu primer premio.'}</span></Alert>}
+      {locked && <Alert><span className="flex items-start gap-2"><Icon name="lock" className="size-5 shrink-0" />Las condiciones ofrecidas a tus clientes están protegidas.</span></Alert>}
       {error && <Alert tone="error">{error}</Alert>}
-      <form className="space-y-3" onSubmit={save}>
+      <form className="space-y-3" onSubmit={advance}>
         <fieldset disabled={disabled} className="min-w-0 space-y-3">
-          <FormField label="¿Qué vas a regalar?"><input className={inputClassName} required minLength={2} maxLength={120} placeholder="Ej. Pizza personal gratis" value={reward} onChange={e => setReward(e.target.value)} /></FormField>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div className="min-w-0">
-              <label htmlFor="card-goal" className="text-sm font-semibold text-slate-800">Sellos necesarios</label>
-              <div className="mt-1.5 flex items-center gap-1">
-                <button type="button" aria-label="Restar un sello" disabled={goalLocked || goalNumber <= 1} className="grid size-11 shrink-0 place-items-center rounded-lg border border-slate-300 text-teal-800 disabled:opacity-40" onClick={() => setGoal(String(Math.max(1, (Number.isInteger(goalNumber) ? goalNumber : 1) - 1)))}><Icon name="minus" /></button>
-                <input id="card-goal" className={inputClassName + ' min-w-0 px-1 text-center'} type="number" inputMode="numeric" min={1} max={2147483647} step={1} required disabled={goalLocked} value={goal} onChange={e => setGoal(e.target.value)} />
-                <button type="button" aria-label="Agregar un sello" disabled={goalLocked || goalNumber >= 2147483647} className="grid size-11 shrink-0 place-items-center rounded-lg border border-slate-300 text-teal-800 disabled:opacity-40" onClick={() => setGoal(String(Math.min(2147483647, Math.max(1, (Number.isInteger(goalNumber) ? goalNumber : 0) + 1))))}><Icon name="plus" /></button>
-              </div>
-            </div>
-            <FormField label="Compra mínima (S/)"><input className={inputClassName} type="number" inputMode="decimal" min={0} step="0.01" placeholder="Sin mínimo" disabled={locked} value={minimum} onChange={e => setMinimum(e.target.value)} /></FormField>
-          </div>
-          <FormField label="Premios disponibles" hint={setup.reward ? 'Para agregar unidades, usa Reponer premios.' : 'Puedes comenzar con cero.'}><input className={inputClassName} type="number" inputMode="numeric" min={0} max={2147483647} step={1} required disabled={!!setup.reward} value={stock} onChange={e => setStock(e.target.value)} /></FormField>
-          <label className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" className="size-5 shrink-0 accent-emerald-800" disabled={locked} checked={allowVisit} onChange={e => setAllowVisit(e.target.checked)} /> Permitir un sello por visita sin compra.</label>
+          {step === 0 && <>
+            <FormField label="¿Qué vas a regalar?"><input className={inputClassName} required minLength={2} maxLength={120} placeholder="Ej. Pizza personal gratis" value={reward} onChange={e => setReward(e.target.value)} /></FormField>
+            <fieldset disabled={goalLocked} className="min-w-0 space-y-2"><legend className="text-sm font-semibold">Sellos para ganar</legend>
+              <div className="grid grid-cols-4 gap-1.5">{[5,8,10,12].map(n=><button key={n} type="button" aria-pressed={!customGoal && goalNumber===n} className={'min-h-11 rounded-lg border px-1 text-sm font-bold '+(!customGoal && goalNumber===n?'border-fidelia-brand bg-fidelia-brand text-white':'border-fidelia-line text-fidelia-brand')} onClick={()=>{setGoal(String(n));setCustomGoal(false)}}>{n}</button>)}</div>
+              {!goalLocked && <button type="button" className="min-h-11 text-sm font-semibold text-fidelia-brand underline" aria-expanded={customGoal} onClick={()=>setCustomGoal(!customGoal)}>{customGoal?'Ocultar cantidad personalizada':'Otra cantidad'}</button>}
+              {(customGoal || goalLocked) && <FormField label="Cantidad de sellos"><input className={inputClassName} type="number" inputMode="numeric" min={1} max={2147483647} step={1} required disabled={goalLocked} value={goal} onChange={e=>setGoal(e.target.value)} /></FormField>}
+            </fieldset>
+          </>}
+          {step === 1 && <>
+            <FormField label="Compra mínima (S/)"><input className={inputClassName} type="number" inputMode="decimal" min={0} step="0.01" placeholder="Sin mínimo" disabled={locked} value={minimum} onChange={e=>setMinimum(e.target.value)} /></FormField>
+            <label className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" className="size-5 shrink-0 accent-emerald-800" disabled={locked} checked={allowVisit} onChange={e=>setAllowVisit(e.target.checked)} /> Permitir un sello por visita sin compra.</label>
+            <FormField label="Premios disponibles" hint={setup.reward?'Para agregar unidades, usa Reponer premios.':'Puedes comenzar con cero.'}><input className={inputClassName} type="number" inputMode="numeric" min={0} max={2147483647} step={1} required disabled={!!setup.reward} value={stock} onChange={e=>setStock(e.target.value)} /></FormField>
+          </>}
+          {step === 2 && <div className="space-y-2 rounded-xl border border-fidelia-line p-3 text-sm"><p className="font-bold">Todo listo para guardar</p><p>{stock} premios disponibles</p><p>{minimum === '' || Number(minimum)===0 ? 'Sin compra mínima' : 'Compra mínima: S/ '+minimum}</p><p>{allowVisit?'También por visita sin compra':'Por compra válida'}</p>{!setup.reward && <p className="text-xs text-fidelia-muted">La tarjeta se habilita cuando el negocio esté aprobado y cumpla las condiciones de activación.</p>}</div>}
         </fieldset>
-        {!setup.reward && <p className="rounded-xl bg-fidelia-mint/50 p-3 text-xs leading-relaxed text-fidelia-muted">La tarjeta solo se habilita al aprobarse el negocio y cumplirse las condiciones de activación.</p>}
-        <button className={primaryButtonClassName + ' w-full'} disabled={disabled} type="submit">{saving ? 'Guardando…' : setup.reward ? 'Guardar tarjeta' : 'Crear tarjeta'}</button>
+        <div className={step>0?'grid grid-cols-2 gap-2':'grid gap-2'}>
+          {step>0 && <button type="button" className={secondaryButtonClassName} disabled={disabled} onClick={()=>{setStep(step-1);setError(null)}}>Atrás</button>}
+          <button className={primaryButtonClassName+' w-full'} disabled={disabled} type="submit">{saving?'Guardando…':step<2?'Continuar':setup.reward?'Guardar tarjeta':'Crear mi tarjeta'}</button>
+        </div>
       </form>
     </section>
   )
