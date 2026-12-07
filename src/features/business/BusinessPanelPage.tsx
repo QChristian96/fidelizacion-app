@@ -168,10 +168,11 @@ function BusinessDashboard({ businessId }: { businessId: string }) {
   const [searchParams] = useSearchParams()
   const view = ownerViewFromSearch(searchParams.toString())
   const requestedSection = searchParams.get('seccion')
-  const section = view === 'tarjeta' ? requestedSection === 'premios' ? 'premios' : 'programa' : view === 'inicio' && requestedSection === 'invitaciones' ? 'invitaciones' : null
+  const section = view === 'tarjeta' ? requestedSection === 'premios' ? 'premios' : 'programa' : null
+  const legacyInvitation = view === 'inicio' && requestedSection === 'invitaciones'
+  const [invitationOpen, setInvitationOpen] = useState(false)
   const panelUrl = '/panel/' + businessId
   const cardUrl = panelUrl + '?vista=tarjeta'
-  const inviteUrl = panelUrl + '?vista=inicio&seccion=invitaciones'
   const [setup, setSetup] = useState<BusinessSetup | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -251,7 +252,7 @@ function BusinessDashboard({ businessId }: { businessId: string }) {
         <div className="min-w-0"><p className="break-words font-bold">{setup.business.name}</p><p className="text-xs text-fidelia-muted">{setup.business.district}</p></div>
         <StatusBadge status={setup.business.status} />
       </div>
-      <AccessHeading eyebrow="FIDELIA" title={section === 'invitaciones' ? 'Invitar clientes' : view === 'tarjeta' ? 'Mi tarjeta' : view === 'actividad' ? 'Actividad' : view === 'negocio' ? 'Mi negocio' : 'Inicio'} />
+      <AccessHeading eyebrow="FIDELIA" title={view === 'tarjeta' ? 'Mi tarjeta' : view === 'actividad' ? 'Actividad' : view === 'negocio' ? 'Mi negocio' : 'Inicio'} />
       <div className={view === 'inicio' && !section ? 'space-y-3' : 'hidden'} inert={view !== 'inicio' || !!section}>
       {setup.business.status === 'PENDING' && <section className="grid gap-2 rounded-[20px] border border-fidelia-line bg-white p-4"><h2 className="text-xl font-bold tracking-tight">¡Ya casi estás!</h2><p className="text-sm leading-relaxed text-fidelia-muted">Tu tarjeta se habilitará cuando FIDELIA apruebe el negocio. Mientras tanto puedes prepararla; aún no puedes incorporar clientes.</p><button className={secondaryButtonClassName+' w-full'} type="button" disabled={operating} onClick={() => void refresh()}>Actualizar estado</button></section>}
 
@@ -270,14 +271,16 @@ function BusinessDashboard({ businessId }: { businessId: string }) {
       </div>
       {/* Keep checkout mounted for pending operations; leaving Inicio releases the camera. */}
       <div className={view === 'inicio' && !section ? '' : 'hidden'} inert={view !== 'inicio' || !!section}>
-      {session && <StampCheckout businessId={businessId} userId={session.user.id} rewardName={setup.reward?.name ?? 'Premio'} goal={setup.reward?.cost ?? 1} eligible={setup.business.status === 'ACTIVE' && setup.program?.status === 'ACTIVE' && !!setup.reward?.is_active && setup.branches.some(b=>b.is_active)} disabled={operating} visible={view === 'inicio' && !section} />}
+      {session && <StampCheckout businessId={businessId} userId={session.user.id} rewardName={setup.reward?.name ?? 'Premio'} goal={setup.reward?.cost ?? 1} eligible={setup.business.status === 'ACTIVE' && setup.program?.status === 'ACTIVE' && !!setup.reward?.is_active && setup.branches.some(b=>b.is_active)} disabled={operating} visible={view === 'inicio' && !section && !invitationOpen} />}
       </div>
       {view === 'inicio' && !section && <>
         {canPrepare && !ready && <Link className={primaryButtonClassName+' w-full'} to={cardUrl}>{setup.reward ? 'Ver mi tarjeta' : 'Crea tu tarjeta'}</Link>}
         {ready && setup.reward?.available_quantity === 0 && <Link className={secondaryButtonClassName+' w-full gap-2'} to={cardUrl+'&seccion=premios'}><Icon name="alert"/>Reponer premio agotado</Link>}
-        {ready && <Link className={secondaryButtonClassName+' w-full gap-2'} to={inviteUrl}><Icon name="qr"/>Invitar clientes</Link>}
         {setup.business.status !== 'PENDING' && setup.business.status !== 'ACTIVE' && <button className={secondaryButtonClassName+' w-full gap-2'} type="button" disabled={operating} onClick={()=>void refresh()}><Icon name="refresh"/>Actualizar estado</button>}
       </>}
+      <div className={view === 'inicio' && ready ? '' : 'hidden'} inert={view !== 'inicio' || !ready}>
+        <JoinCodeSection visible={view === 'inicio' && ready} legacyOpen={legacyInvitation} onOpenChange={setInvitationOpen} businessId={businessId} businessName={setup.business.name} joinCode={ready ? setup.join_code : null} hasActiveCode={ready ? setup.has_active_join_code : false} onSaved={loadSetup} controls={controls} />
+      </div>
       {view === 'actividad' && <OwnerActivity panelUrl={panelUrl} requestedSection={requestedSection} />}
       {view === 'negocio' && <OwnerBusiness setup={setup} panelUrl={panelUrl} requestedSection={requestedSection} operating={operating} onRefresh={refresh} />}
       {view === 'tarjeta' && <nav aria-label="Secciones de tarjeta" className="grid grid-cols-2 gap-2 rounded-xl bg-white p-1 border border-fidelia-line">{[{id:'programa',label:'Mi tarjeta',to:cardUrl},{id:'premios',label:'Premios',to:cardUrl+'&seccion=premios'}].map(item=><Link key={item.id} to={item.to} aria-current={section===item.id?'page':undefined} className={'flex min-h-11 items-center justify-center rounded-lg text-sm font-bold '+(section===item.id?'bg-fidelia-brand text-white':'text-fidelia-brand')}>{item.label}</Link>)}</nav>}
@@ -295,10 +298,7 @@ function BusinessDashboard({ businessId }: { businessId: string }) {
         </section>
         <p className="text-xs text-fidelia-muted">Por ahora puedes administrar el inventario de tu primer premio. Los premios adicionales y canjes se habilitarán en una próxima entrega.</p>
       </div>
-      <div className={section === 'invitaciones' ? 'space-y-3' : 'hidden'} inert={section !== 'invitaciones'}>
-        <Link className={secondaryButtonClassName+' w-full'} to={panelUrl}>Volver a inicio</Link>
-        {ready ? <JoinCodeSection visible={section === 'invitaciones'} businessId={businessId} businessName={setup.business.name} joinCode={setup.join_code} hasActiveCode={setup.has_active_join_code} onSaved={loadSetup} controls={controls} /> : <Alert tone="info">Podrás invitar clientes cuando tu negocio y tarjeta estén activos.</Alert>}
-      </div>
+
     </section>
   )
 }
@@ -632,9 +632,19 @@ function InvitationActionButton({ icon, label, onClick, disabled = false }: { ic
   return <button type="button" className={invitationActionClass} disabled={disabled} onClick={onClick}><Icon name={icon} className="size-6" /><span>{label}</span></button>
 }
 
-function JoinCodeSection({ businessId, businessName, joinCode, hasActiveCode, onSaved, controls, visible }: { visible: boolean; businessId: string; businessName: string; joinCode: BusinessSetup['join_code']; hasActiveCode?: boolean; onSaved: () => Promise<void>; controls: PanelControls }) {
+function JoinCodeSection({ businessId, businessName, joinCode, hasActiveCode, onSaved, controls, visible, legacyOpen, onOpenChange }: { visible: boolean; legacyOpen: boolean; onOpenChange: (open: boolean) => void; businessId: string; businessName: string; joinCode: BusinessSetup['join_code']; hasActiveCode?: boolean; onSaved: () => Promise<void>; controls: PanelControls }) {
   const dialog = useRef<HTMLDialogElement>(null)
-  useEffect(() => { if (!visible && dialog.current?.open) dialog.current.close() }, [visible])
+  useEffect(() => {
+    const element = dialog.current
+    if (!element) return
+    if (!visible) {
+      if (element.open) element.close()
+      onOpenChange(false)
+    } else if (legacyOpen && !element.open) {
+      element.showModal()
+      onOpenChange(true)
+    }
+  }, [visible, legacyOpen, onOpenChange])
   const confirmationHeading = useRef<HTMLHeadingElement>(null)
   const manageAccess = useRef<HTMLButtonElement>(null)
   const hadConfirmation = useRef(false)
@@ -736,11 +746,21 @@ function JoinCodeSection({ businessId, businessName, joinCode, hasActiveCode, on
   }
 
   return <section className="min-w-0">
-    <button type="button" className="flex min-h-28 w-full flex-col items-center justify-center gap-1 rounded-2xl border border-emerald-200 bg-white p-3 text-center text-emerald-800 hover:bg-emerald-50 disabled:opacity-50" disabled={controls.operating} onClick={() => { setConfirmation(null); dialog.current?.showModal() }}><Icon name="qr" className="size-7" /><span className="text-sm font-bold">Invitar clientes</span></button>
+    <button type="button" className={secondaryButtonClassName+' w-full gap-2'} disabled={controls.operating || !visible} onClick={() => {
+      const element = dialog.current
+      if (!element || element.open) return
+      setConfirmation(null)
+      element.showModal()
+      onOpenChange(true)
+    }}><Icon name="qr"/>Invitar clientes</button>
     <dialog ref={dialog} data-invitation-dialog aria-labelledby="invite-title" onCancel={event => {
       if (working) event.preventDefault()
       else if (confirmation) { event.preventDefault(); setConfirmation(null) }
-    }} onClose={() => setConfirmation(null)} className="fixed inset-0 m-auto max-h-[92dvh] w-[calc(100%-1.5rem)] max-w-2xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-4 shadow-xl backdrop:bg-slate-950/40 sm:p-5">
+    }} onClose={() => {
+      if (dialog.current?.open) return
+      setConfirmation(null)
+      onOpenChange(false)
+    }} className="fixed inset-0 m-auto max-h-[92dvh] w-[calc(100%-1.5rem)] max-w-2xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-4 shadow-xl backdrop:bg-slate-950/40 sm:p-5">
       <div className="mb-3 flex items-center justify-between gap-2">
         <h2 id="invite-title" className="flex items-center gap-2 text-lg font-bold"><Icon name="qr" className="size-6 text-emerald-800" />Invitar clientes</h2>
         <button type="button" aria-label="Cerrar invitaciones" disabled={working} className="grid size-11 shrink-0 place-items-center rounded-lg text-slate-600 hover:bg-slate-100 disabled:opacity-50" onClick={() => dialog.current?.close()}><Icon name="close" /></button>
