@@ -26,3 +26,13 @@ El HTML aprobado se incorporó byte a byte al repositorio. Blob Git verificado: 
 ## Criterios de aceptación
 Comparación con V4 en 320x640, 360x640, 390x844 y escritorio; sin desbordamiento horizontal, acciones principales visibles, foco y retorno correctos, diálogos sin expansión de página. Medir rendimiento en condiciones documentadas y dispositivo económico; no afirmar resultados reales a partir del HTML. Movimientos en pantallas bajas tiene desplazamiento pendiente de optimización según pruebas previas de maqueta. 
 CI de rama y revisión de diferencias; pruebas manuales en Cloudflare tras integración expresamente autorizada. No merge automático, no migraciones ni despliegue en esta consolidación. P05 visual de UX09B se sustituye por nueva validación; P06–P12 pendientes se incorporan a regresión. La aprobación V4 no equivale a aprobación de backend ni de piloto.
+
+## B.5.4 — Actividad y Negocio
+- Actividad: navegación por URL entre Resumen, Clientes y Movimientos; estados explícitos de indisponibilidad, sin métricas ni registros simulados. Contratos reales diferidos a EV-04.
+- Negocio: cuadrícula 2x2 y vistas independientes. Mis datos y Mis locales consultan el BusinessSetup existente, incluyendo estado real; edición, equipo y plan se difieren. No se presenta un plan activo ni un precio sin datos del servidor. Los accesos pendientes explican la indisponibilidad, no ejecutan operaciones. La lista de locales tiene desplazamiento interno acotado cuando es extensa.
+- No se cambian migraciones, RLS, RPC ni dependencias. Validación de compilación y navegador pendiente.
+
+## B.5.5 — Perfil y ajustes responsive
+- Perfil personal compacto con accesos a negocios, tarjetas y ayuda independiente. Conserva advertencia de invitado, acceso administrativo condicionado, contexto de usuario y autenticación real. Confirmación de cierre de sesión para todos; retorno al negocio validado contra membresías OWNER del contexto, no URL arbitraria. Recuperación/cambio de contraseña diferidos a EV-04.
+- Reduce espacios del panel y navegación, conserva áreas táctiles, permite ancho inferior a 320px sin forzar mínimo global, mantiene zoom y scroll accesible. Sin afirmación de equivalencia visual hasta prueba en navegador.
+- CI de rama pendiente; no merge sin autorización expresa.

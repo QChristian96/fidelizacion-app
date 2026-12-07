@@ -1,8 +1,10 @@
 import QRCode from 'qrcode'
 import { AccessHeading } from '../../components/AccessHeading'
 import { StampCheckout } from './StampCheckout'
+import { OwnerActivity, OwnerBusiness } from './OwnerOverview'
 import { Icon } from '../../components/Icon'
 import type { IconName } from '../../components/Icon'
+import { ownerViewFromSearch } from '../../app/ownerNavigation'
 import { createPortal } from 'react-dom'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
@@ -164,11 +166,12 @@ function BusinessPicker({ context, error }: { context: MyContext | null; error: 
 function BusinessDashboard({ businessId }: { businessId: string }) {
   const { session } = useSession()
   const [searchParams] = useSearchParams()
-  const view = searchParams.get('vista') === 'gestion' ? 'gestion' : searchParams.get('vista') === 'actividad' ? 'actividad' : 'inicio'
+  const view = ownerViewFromSearch(searchParams.toString())
   const requestedSection = searchParams.get('seccion')
-  const section = view === 'gestion' && ['programa', 'premios', 'invitaciones'].includes(requestedSection ?? '') ? requestedSection : null
+  const section = view === 'tarjeta' ? requestedSection === 'premios' ? 'premios' : 'programa' : view === 'inicio' && requestedSection === 'invitaciones' ? 'invitaciones' : null
   const panelUrl = '/panel/' + businessId
-  const manageUrl = panelUrl + '?vista=gestion'
+  const cardUrl = panelUrl + '?vista=tarjeta'
+  const inviteUrl = panelUrl + '?vista=inicio&seccion=invitaciones'
   const [setup, setSetup] = useState<BusinessSetup | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -243,13 +246,13 @@ function BusinessDashboard({ businessId }: { businessId: string }) {
   const canPrepare = ['PENDING', 'ACTIVE'].includes(setup.business.status)
   const ready = setup.business.status === 'ACTIVE' && setup.program?.status === 'ACTIVE' && !!setup.reward?.is_active && setup.branches.some(b => b.is_active)
   return (
-    <section className="mx-auto w-full max-w-lg space-y-3 px-[18px] py-5 sm:py-8">
+    <section className="mx-auto w-full max-w-lg space-y-3 px-4 py-3 sm:py-6">
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0"><p className="break-words font-bold">{setup.business.name}</p><p className="text-xs text-fidelia-muted">{setup.business.district}</p></div>
         <StatusBadge status={setup.business.status} />
       </div>
-      <AccessHeading eyebrow="Mi negocio" title={view === 'gestion' ? section === 'programa' ? 'Mi programa' : section === 'premios' ? 'Premios' : section === 'invitaciones' ? 'Invitar clientes' : 'Gestión' : view === 'actividad' ? 'Actividad' : 'Tu negocio, hoy.'} description={view === 'gestion' ? section === 'programa' ? 'Reglas de tu tarjeta de fidelidad.' : section === 'premios' ? 'Controla la disponibilidad de tus recompensas.' : section === 'invitaciones' ? 'Comparte tu tarjeta digital.' : 'Organiza tu programa y tu equipo.' : view === 'actividad' ? 'Registro de operaciones.' : undefined} />
-      <div className={view === 'inicio' ? 'space-y-3' : 'hidden'} inert={view !== 'inicio'}>
+      <AccessHeading eyebrow="FIDELIA" title={section === 'invitaciones' ? 'Invitar clientes' : view === 'tarjeta' ? 'Mi tarjeta' : view === 'actividad' ? 'Actividad' : view === 'negocio' ? 'Mi negocio' : 'Inicio'} />
+      <div className={view === 'inicio' && !section ? 'space-y-3' : 'hidden'} inert={view !== 'inicio' || !!section}>
       {setup.business.status === 'PENDING' && <section className="grid gap-2 rounded-[20px] border border-fidelia-line bg-white p-4"><h2 className="text-xl font-bold tracking-tight">¡Ya casi estás!</h2><p className="text-sm leading-relaxed text-fidelia-muted">Tu tarjeta se habilitará cuando FIDELIA apruebe el negocio. Mientras tanto puedes prepararla; aún no puedes incorporar clientes.</p><button className={secondaryButtonClassName+' w-full'} type="button" disabled={operating} onClick={() => void refresh()}>Actualizar estado</button></section>}
 
       {setup.business.status === 'REJECTED' ? (
@@ -266,52 +269,38 @@ function BusinessDashboard({ businessId }: { businessId: string }) {
 
       </div>
       {/* Keep checkout mounted for pending operations; leaving Inicio releases the camera. */}
-      <div className={view === 'inicio' ? '' : 'hidden'} inert={view !== 'inicio'}>
-      {session && <StampCheckout businessId={businessId} userId={session.user.id} rewardName={setup.reward?.name ?? 'Premio'} goal={setup.reward?.cost ?? 1} eligible={setup.business.status === 'ACTIVE' && setup.program?.status === 'ACTIVE' && !!setup.reward?.is_active && setup.branches.some(b=>b.is_active)} disabled={operating} visible={view === 'inicio'} />}
+      <div className={view === 'inicio' && !section ? '' : 'hidden'} inert={view !== 'inicio' || !!section}>
+      {session && <StampCheckout businessId={businessId} userId={session.user.id} rewardName={setup.reward?.name ?? 'Premio'} goal={setup.reward?.cost ?? 1} eligible={setup.business.status === 'ACTIVE' && setup.program?.status === 'ACTIVE' && !!setup.reward?.is_active && setup.branches.some(b=>b.is_active)} disabled={operating} visible={view === 'inicio' && !section} />}
       </div>
-      {view === 'inicio' && <>
-        {setup.reward && <section className="grid gap-3 rounded-[20px] border border-fidelia-line bg-white p-4"><div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="text-xs font-extrabold uppercase tracking-wider text-fidelia-brand">Recompensa</p><h2 className="break-words text-xl font-bold">{setup.reward.name}</h2></div><Icon name="gift" className="size-8 shrink-0 text-fidelia-brand"/></div><dl className="grid grid-cols-3 gap-2">{[{label:'Sellos',value:setup.reward.cost},{label:'Mínimo',value:setup.program?.minimum_purchase_amount == null?'Sin mínimo':'S/ '+setup.program.minimum_purchase_amount},{label:'Stock',value:setup.reward.available_quantity}].map(item=><div key={item.label} className="min-w-0"><dt className="text-xs text-fidelia-muted">{item.label}</dt><dd className="break-words font-bold">{item.value}</dd></div>)}</dl></section>}
-        {canPrepare && !setup.reward && <Link className={primaryButtonClassName+' w-full'} to={manageUrl+'&seccion=programa'}>Crea tu tarjeta</Link>}
-        {ready && <Link className={secondaryButtonClassName+' w-full gap-2'} to={manageUrl+'&seccion=invitaciones'}><Icon name="qr"/>Invitar clientes</Link>}
-        {setup.business.status !== 'PENDING' && <button className={secondaryButtonClassName+' w-full gap-2'} type="button" disabled={operating} onClick={()=>void refresh()}><Icon name="refresh"/>Actualizar estado</button>}
+      {view === 'inicio' && !section && <>
+        {canPrepare && !ready && <Link className={primaryButtonClassName+' w-full'} to={cardUrl}>{setup.reward ? 'Ver mi tarjeta' : 'Crea tu tarjeta'}</Link>}
+        {ready && setup.reward?.available_quantity === 0 && <Link className={secondaryButtonClassName+' w-full gap-2'} to={cardUrl+'&seccion=premios'}><Icon name="alert"/>Reponer premio agotado</Link>}
+        {ready && <Link className={secondaryButtonClassName+' w-full gap-2'} to={inviteUrl}><Icon name="qr"/>Invitar clientes</Link>}
+        {setup.business.status !== 'PENDING' && setup.business.status !== 'ACTIVE' && <button className={secondaryButtonClassName+' w-full gap-2'} type="button" disabled={operating} onClick={()=>void refresh()}><Icon name="refresh"/>Actualizar estado</button>}
       </>}
-      {view === 'actividad' && <><section className="grid gap-2 rounded-[20px] border border-fidelia-line bg-white p-5 text-center"><Icon name="clock" className="mx-auto size-8 text-fidelia-brand"/><h2 className="font-bold">Historial en preparación</h2><p className="text-sm text-fidelia-muted">El registro de operaciones y los indicadores estarán disponibles en una próxima etapa.</p></section><Link className={primaryButtonClassName+' w-full'} to={panelUrl}>Volver a atención</Link></>}
-      <div className={view === 'gestion' && !section ? 'space-y-2' : 'hidden'} inert={view !== 'gestion' || !!section}>
-        <ManagementLink to={manageUrl+'&seccion=programa'} icon="gift" label="Mi programa" />
-        <ManagementLink to={manageUrl+'&seccion=premios'} icon="package" label="Premios e inventario" />
-        <DeferredManagementItem icon="user" label="Empleados" />
-        <DeferredManagementItem icon="card" label="Suscripción" />
-        <ManagementLink to="/cuenta" icon="settings" label="Mi cuenta" />
-        <ManagementLink to={manageUrl+'&seccion=invitaciones'} icon="qr" label="Invitar clientes" />
-        <DeferredManagementItem icon="gift" label="Canjear recompensa" />
-        <details className="rounded-[14px] border border-fidelia-line bg-white p-3 text-sm"><summary className="cursor-pointer font-bold text-fidelia-brand">Datos del negocio</summary><p className="mt-2 break-words">{setup.business.address}</p><p>{setup.business.ruc ? 'RUC: '+setup.business.ruc : 'RUC no registrado'}</p><Link className="inline-flex min-h-11 items-center font-semibold text-fidelia-brand underline" to="/cuenta">Mis negocios</Link></details>
-        <ManagementLink to="/tarjetas" icon="card" label="Mis tarjetas como cliente" />
-      </div>
+      {view === 'actividad' && <OwnerActivity panelUrl={panelUrl} requestedSection={requestedSection} />}
+      {view === 'negocio' && <OwnerBusiness setup={setup} panelUrl={panelUrl} requestedSection={requestedSection} operating={operating} onRefresh={refresh} />}
+      {view === 'tarjeta' && <nav aria-label="Secciones de tarjeta" className="grid grid-cols-2 gap-2 rounded-xl bg-white p-1 border border-fidelia-line">{[{id:'programa',label:'Mi tarjeta',to:cardUrl},{id:'premios',label:'Premios',to:cardUrl+'&seccion=premios'}].map(item=><Link key={item.id} to={item.to} aria-current={section===item.id?'page':undefined} className={'flex min-h-11 items-center justify-center rounded-lg text-sm font-bold '+(section===item.id?'bg-fidelia-brand text-white':'text-fidelia-brand')}>{item.label}</Link>)}</nav>}
       <div className={section === 'programa' ? 'space-y-3' : 'hidden'} inert={section !== 'programa'}>
         {canPrepare ? <CardPreparation key={JSON.stringify([setup.program, setup.reward])} setup={setup} onSaved={loadSetup} controls={controls} /> : <Alert tone="warning">Este negocio no permite editar el programa en su estado actual.</Alert>}
         {setup.reward && <section className="grid gap-2 rounded-[20px] border border-fidelia-line bg-white p-4"><h2 className="text-lg font-bold">Reglas del programa</h2><p className="text-sm">Un sello por compra válida.</p><p className="text-sm text-fidelia-muted">{setup.program?.rules_locked ? 'Meta y condiciones protegidas por afiliaciones anteriores.' : 'Puedes ajustar las reglas antes de afiliar clientes.'}</p></section>}
-        <Link className={primaryButtonClassName+' w-full'} to={manageUrl+'&seccion=premios'}>Gestionar premios</Link>
-        <Link className={secondaryButtonClassName+' w-full'} to={manageUrl}>Volver a gestión</Link>
       </div>
       <div className={section === 'premios' ? 'space-y-3' : 'hidden'} inert={section !== 'premios'}>
-        {setup.reward ? <section className="grid gap-3 rounded-[20px] border border-fidelia-line bg-white p-4"><h2 className="break-words text-xl font-bold">{setup.reward.name}</h2><dl className="grid grid-cols-2 gap-2">{[{label:'Sellos requeridos',value:setup.reward.cost},{label:'Disponibles',value:setup.reward.available_quantity}].map(item=><div key={item.label} className="rounded-[15px] border border-fidelia-line p-3"><dt className="text-xs text-fidelia-muted">{item.label}</dt><dd className="break-words text-2xl font-bold">{item.value}</dd></div>)}</dl><p className="text-sm text-fidelia-muted">{setup.reward.available_quantity > 0 ? 'Stock registrado. Los canjes se habilitarán en una próxima etapa.' : 'Sin existencias. Repón el inventario cuando corresponda.'}</p></section> : <Alert tone="info">Primero configura tu tarjeta para registrar un premio.</Alert>}
-        <InventorySection visible={section === 'premios'} businessId={businessId} canReplenish={['PENDING', 'ACTIVE'].includes(setup.business.status) && setup.reward?.is_active === true} onSaved={loadSetup} controls={controls} />
-        <Link className={secondaryButtonClassName+' w-full'} to={manageUrl+'&seccion=programa'}>Volver a programa</Link>
-        <Link className={secondaryButtonClassName+' w-full'} to={manageUrl}>Volver a gestión</Link>
+        <section className="grid gap-3 rounded-[20px] border border-fidelia-line bg-white p-4">
+          {setup.reward ? <>
+            <div className="flex items-center gap-3"><span className="grid size-12 shrink-0 place-items-center rounded-xl bg-fidelia-mint text-fidelia-brand"><Icon name="gift" className="size-6"/></span><div className="min-w-0 flex-1"><h2 className="break-words font-bold">{setup.reward.name}</h2><p className="text-sm text-fidelia-muted">{setup.reward.cost} sellos · {setup.reward.is_active?'Visible':'No disponible'}</p></div></div>
+            <div className="flex items-center justify-between gap-2 border-t border-fidelia-line pt-3"><div className="min-w-0"><p className="text-xs text-fidelia-muted">Disponibles</p><p className="break-words text-2xl font-bold">{setup.reward.available_quantity}</p></div>{setup.reward.available_quantity===0 && <span className="rounded-lg bg-amber-50 px-2 py-1 text-xs font-semibold text-amber-900">Agotado</span>}</div>
+          </> : <p className="text-sm text-fidelia-muted">Primero configura tu tarjeta para registrar un premio.</p>}
+          <InventorySection visible={section === 'premios'} businessId={businessId} canReplenish={['PENDING', 'ACTIVE'].includes(setup.business.status) && setup.reward?.is_active === true} onSaved={loadSetup} controls={controls} />
+        </section>
+        <p className="text-xs text-fidelia-muted">Por ahora puedes administrar el inventario de tu primer premio. Los premios adicionales y canjes se habilitarán en una próxima entrega.</p>
       </div>
       <div className={section === 'invitaciones' ? 'space-y-3' : 'hidden'} inert={section !== 'invitaciones'}>
+        <Link className={secondaryButtonClassName+' w-full'} to={panelUrl}>Volver a inicio</Link>
         {ready ? <JoinCodeSection visible={section === 'invitaciones'} businessId={businessId} businessName={setup.business.name} joinCode={setup.join_code} hasActiveCode={setup.has_active_join_code} onSaved={loadSetup} controls={controls} /> : <Alert tone="info">Podrás invitar clientes cuando tu negocio y tarjeta estén activos.</Alert>}
-        <Link className={secondaryButtonClassName+' w-full'} to={manageUrl}>Volver a gestión</Link>
       </div>
     </section>
   )
-}
-
-function ManagementLink({ to, icon, label }: { to: string; icon: IconName; label: string }) {
-  return <Link to={to} className="flex min-h-14 items-center gap-3 rounded-[14px] border border-fidelia-line bg-white px-4 py-3 font-bold text-fidelia-brand hover:bg-fidelia-mint/40 focus-visible:outline-2 focus-visible:outline-offset-2"><Icon name={icon}/><span className="flex-1">{label}</span><Icon name="chevron" className="size-4"/></Link>
-}
-function DeferredManagementItem({ icon, label }: { icon: IconName; label: string }) {
-  return <div className="flex min-h-14 items-center gap-3 rounded-[14px] border border-fidelia-line bg-white px-4 py-3 text-fidelia-muted"><Icon name={icon}/><span className="flex-1 text-sm font-medium">{label}</span><span className="text-xs">Próximamente</span></div>
 }
 
 function ResubmitForm({
@@ -397,6 +386,8 @@ type PanelControls = { operating: boolean; beginOperation: () => boolean; endOpe
 
 function CardPreparation({ setup, onSaved, controls }: { setup: BusinessSetup; onSaved: () => Promise<void>; controls: PanelControls }) {
   const [editing, setEditing] = useState(!setup.reward)
+  const [step, setStep] = useState(0)
+  const [customGoal, setCustomGoal] = useState(![5, 8, 10, 12].includes(setup.reward?.cost ?? 10))
   const [reward, setReward] = useState(setup.reward?.name ?? '')
   const [goal, setGoal] = useState(String(setup.reward?.cost ?? 10))
   const [stock, setStock] = useState(String(setup.reward?.available_quantity ?? 0))
@@ -420,6 +411,8 @@ function CardPreparation({ setup, onSaved, controls }: { setup: BusinessSetup; o
     setAllowVisit(setup.program?.allow_visit_without_purchase ?? false)
     setError(null)
     setEditing(false)
+    setStep(0)
+    setCustomGoal(![5, 8, 10, 12].includes(setup.reward?.cost ?? 10))
   }
 
   async function save(event: FormEvent<HTMLFormElement>) {
@@ -445,7 +438,7 @@ function CardPreparation({ setup, onSaved, controls }: { setup: BusinessSetup; o
     <section className="space-y-3 rounded-2xl bg-linear-to-br from-[#086653] to-fidelia-dark p-5 text-white">
       <div className="flex items-center justify-between gap-2">
         <p className="flex items-center gap-2 text-sm font-semibold text-emerald-100"><Icon name="card" />Programa de sellos</p>
-        <button type="button" className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg px-2 text-sm font-semibold hover:bg-emerald-800 focus-visible:outline-2 disabled:opacity-50" disabled={disabled} onClick={() => setEditing(true)}><Icon name="edit" />Editar tarjeta</button>
+        <button type="button" className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg px-2 text-sm font-semibold hover:bg-emerald-800 focus-visible:outline-2 disabled:opacity-50" disabled={disabled} onClick={() => { setStep(0); setError(null); setEditing(true) }}><Icon name="edit" />Editar tarjeta</button>
       </div>
       <h2 className="break-words text-xl font-bold sm:text-2xl">{setup.reward.name}</h2>
       <dl className="grid grid-cols-3 gap-2 rounded-xl bg-emerald-950/40 p-3">
@@ -458,40 +451,57 @@ function CardPreparation({ setup, onSaved, controls }: { setup: BusinessSetup; o
     </section>
   )
 
+  function advance(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setError(null)
+    if (step === 0) {
+      if (reward.trim().length < 2 || reward.trim().length > 120) { setError('Escribe un nombre de premio de 2 a 120 caracteres.'); return }
+      if (!Number.isInteger(goalNumber) || goalNumber < 1 || goalNumber > 2147483647) { setError('Ingresa una cantidad válida de sellos.'); return }
+      setStep(1)
+    } else if (step === 1) {
+      if (minimum !== '' && (!Number.isFinite(Number(minimum)) || Number(minimum) < 0)) { setError('Revisa la compra mínima.'); return }
+      if (!stock.trim() || !Number.isInteger(Number(stock)) || Number(stock) < 0 || Number(stock) > 2147483647) { setError('Ingresa una cantidad entera mayor o igual a cero.'); return }
+      setStep(2)
+    } else void save(event)
+  }
+
   return (
-    <section className="space-y-3 rounded-[20px] border border-fidelia-line bg-white p-4 sm:p-6">
+    <section className="space-y-3 rounded-[20px] border border-fidelia-line bg-white p-3 sm:p-5">
       <div className="flex items-start justify-between gap-2">
-        {setup.reward ? <h2 className="text-xl font-bold">Editar tarjeta</h2> : <div className="min-w-0"><p className="text-xs font-extrabold uppercase tracking-[.12em] text-fidelia-brand">Tu negocio · 2 de 2</p><h2 className="mt-2 text-2xl font-bold tracking-tight">Crea tu tarjeta</h2><p className="mt-1 text-sm text-fidelia-muted">Define el premio y cómo se consiguen los sellos.</p></div>}
+        <div className="min-w-0"><p className="text-xs font-extrabold uppercase tracking-wide text-fidelia-brand">Paso {step + 1} de 3</p><h2 className="text-xl font-bold">{['Elige tu premio', 'Define las condiciones', 'Revisa tu tarjeta'][step]}</h2></div>
         {setup.reward && <button type="button" className="inline-flex min-h-11 items-center gap-1 px-2 text-sm font-semibold text-slate-600" disabled={disabled} onClick={cancel}><Icon name="close" />Cancelar</button>}
       </div>
-      <div className="space-y-2 rounded-xl bg-emerald-900 p-3 text-white">
-        <p className="text-xs font-semibold uppercase tracking-wide text-emerald-100">Vista previa</p>
+      <div className="h-1.5 overflow-hidden rounded-full bg-fidelia-mint" role="progressbar" aria-label="Progreso de configuración" aria-valuemin={0} aria-valuemax={3} aria-valuenow={step+1}><div className="h-full rounded-full bg-fidelia-brand" style={{width: ((step+1)/3*100)+'%'}} /></div>
+      <div className="space-y-1.5 rounded-xl bg-fidelia-dark p-3 text-white">
+        <p className="text-xs font-semibold text-emerald-100">Vista previa · {setup.business.name}</p>
         <p className="break-words text-lg font-bold">{reward.trim() || 'Tu premio'}</p>
         <p className="text-sm text-emerald-100">{previewCount ? 'Completa ' + goalNumber + ' sellos y gana' : 'Define tu meta de sellos'}</p>
-        <div className="flex flex-wrap items-center gap-1.5" aria-hidden="true">{Array.from({ length: previewCount }, (_, i) => <span key={i} className="grid size-7 place-items-center rounded-full border border-emerald-400 text-emerald-100">{i === goalNumber - 1 ? <Icon name="gift" className="size-4" /> : <span className="size-2 rounded-full border border-emerald-300" />}</span>)}{goalNumber > 10 && previewCount > 0 && <span className="text-xs">+{goalNumber - 10}</span>}</div>
-        <p className="text-xs text-emerald-100">Ejemplo visual, sin saldo real.</p>
+        {goalNumber <= 10 && previewCount > 0 ? <div className="flex flex-wrap items-center gap-1" aria-hidden="true">{Array.from({ length: previewCount }, (_, i) => <span key={i} className="grid size-6 place-items-center rounded-full border border-emerald-400">{i === goalNumber - 1 ? <Icon name="gift" className="size-4" /> : <span className="size-2 rounded-full border border-emerald-300" />}</span>)}</div> : previewCount > 0 && <div className="flex items-center gap-2 text-xs"><div className="h-2 flex-1 rounded-full bg-white/25" />0 de {goalNumber}</div>}
+        {step > 0 && <p className="break-words text-xs text-emerald-100">1 sello por compra{minimum !== '' && Number(minimum)>0 ? ' desde S/ '+minimum : ' válida'}{allowVisit ? ' o visita sin compra' : ''}</p>}
       </div>
-      {locked && <Alert><span className="flex items-start gap-2"><Icon name="lock" className="size-5 shrink-0" />{goalLocked ? 'Los sellos y las condiciones de compra están protegidos por afiliaciones anteriores. Puedes editar el premio y reponer stock.' : 'Las condiciones de compra están protegidas. Puedes configurar tu primer premio.'}</span></Alert>}
+      {locked && <Alert><span className="flex items-start gap-2"><Icon name="lock" className="size-5 shrink-0" />Las condiciones ofrecidas a tus clientes están protegidas.</span></Alert>}
       {error && <Alert tone="error">{error}</Alert>}
-      <form className="space-y-3" onSubmit={save}>
+      <form className="space-y-3" onSubmit={advance}>
         <fieldset disabled={disabled} className="min-w-0 space-y-3">
-          <FormField label="¿Qué vas a regalar?"><input className={inputClassName} required minLength={2} maxLength={120} placeholder="Ej. Pizza personal gratis" value={reward} onChange={e => setReward(e.target.value)} /></FormField>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div className="min-w-0">
-              <label htmlFor="card-goal" className="text-sm font-semibold text-slate-800">Sellos necesarios</label>
-              <div className="mt-1.5 flex items-center gap-1">
-                <button type="button" aria-label="Restar un sello" disabled={goalLocked || goalNumber <= 1} className="grid size-11 shrink-0 place-items-center rounded-lg border border-slate-300 text-teal-800 disabled:opacity-40" onClick={() => setGoal(String(Math.max(1, (Number.isInteger(goalNumber) ? goalNumber : 1) - 1)))}><Icon name="minus" /></button>
-                <input id="card-goal" className={inputClassName + ' min-w-0 px-1 text-center'} type="number" inputMode="numeric" min={1} max={2147483647} step={1} required disabled={goalLocked} value={goal} onChange={e => setGoal(e.target.value)} />
-                <button type="button" aria-label="Agregar un sello" disabled={goalLocked || goalNumber >= 2147483647} className="grid size-11 shrink-0 place-items-center rounded-lg border border-slate-300 text-teal-800 disabled:opacity-40" onClick={() => setGoal(String(Math.min(2147483647, Math.max(1, (Number.isInteger(goalNumber) ? goalNumber : 0) + 1))))}><Icon name="plus" /></button>
-              </div>
-            </div>
-            <FormField label="Compra mínima (S/)"><input className={inputClassName} type="number" inputMode="decimal" min={0} step="0.01" placeholder="Sin mínimo" disabled={locked} value={minimum} onChange={e => setMinimum(e.target.value)} /></FormField>
-          </div>
-          <FormField label="Premios disponibles" hint={setup.reward ? 'Para agregar unidades, usa Reponer premios.' : 'Puedes comenzar con cero.'}><input className={inputClassName} type="number" inputMode="numeric" min={0} max={2147483647} step={1} required disabled={!!setup.reward} value={stock} onChange={e => setStock(e.target.value)} /></FormField>
-          <label className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" className="size-5 shrink-0 accent-emerald-800" disabled={locked} checked={allowVisit} onChange={e => setAllowVisit(e.target.checked)} /> Permitir un sello por visita sin compra.</label>
+          {step === 0 && <>
+            <FormField label="¿Qué vas a regalar?"><input className={inputClassName} required minLength={2} maxLength={120} placeholder="Ej. Pizza personal gratis" value={reward} onChange={e => setReward(e.target.value)} /></FormField>
+            <fieldset disabled={goalLocked} className="min-w-0 space-y-2"><legend className="text-sm font-semibold">Sellos para ganar</legend>
+              <div className="grid grid-cols-4 gap-1.5">{[5,8,10,12].map(n=><button key={n} type="button" aria-pressed={!customGoal && goalNumber===n} className={'min-h-11 rounded-lg border px-1 text-sm font-bold '+(!customGoal && goalNumber===n?'border-fidelia-brand bg-fidelia-brand text-white':'border-fidelia-line text-fidelia-brand')} onClick={()=>{setGoal(String(n));setCustomGoal(false)}}>{n}</button>)}</div>
+              {!goalLocked && <button type="button" className="min-h-11 text-sm font-semibold text-fidelia-brand underline" aria-expanded={customGoal} onClick={()=>setCustomGoal(true)}>{customGoal?'Cantidad personalizada':'Otra cantidad'}</button>}
+              {(customGoal || goalLocked) && <FormField label="Cantidad de sellos"><input className={inputClassName} type="number" inputMode="numeric" min={1} max={2147483647} step={1} required disabled={goalLocked} value={goal} onChange={e=>setGoal(e.target.value)} /></FormField>}
+            </fieldset>
+          </>}
+          {step === 1 && <>
+            <FormField label="Compra mínima (S/)"><input className={inputClassName} type="number" inputMode="decimal" min={0} step="0.01" placeholder="Sin mínimo" disabled={locked} value={minimum} onChange={e=>setMinimum(e.target.value)} /></FormField>
+            <label className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" className="size-5 shrink-0 accent-emerald-800" disabled={locked} checked={allowVisit} onChange={e=>setAllowVisit(e.target.checked)} /> Permitir un sello por visita sin compra.</label>
+            <FormField label="Premios disponibles" hint={setup.reward?'Para agregar unidades, usa Reponer premios.':'Puedes comenzar con cero.'}><input className={inputClassName} type="number" inputMode="numeric" min={0} max={2147483647} step={1} required disabled={!!setup.reward} value={stock} onChange={e=>setStock(e.target.value)} /></FormField>
+          </>}
+          {step === 2 && <div className="space-y-2 rounded-xl border border-fidelia-line p-3 text-sm"><p className="font-bold">Todo listo para guardar</p><p>{stock} premios disponibles</p><p>{minimum === '' || Number(minimum)===0 ? 'Sin compra mínima' : 'Compra mínima: S/ '+minimum}</p><p>{allowVisit?'También por visita sin compra':'Por compra válida'}</p>{!setup.reward && <p className="text-xs text-fidelia-muted">La tarjeta se habilita cuando el negocio esté aprobado y cumpla las condiciones de activación.</p>}</div>}
         </fieldset>
-        {!setup.reward && <p className="rounded-xl bg-fidelia-mint/50 p-3 text-xs leading-relaxed text-fidelia-muted">La tarjeta solo se habilita al aprobarse el negocio y cumplirse las condiciones de activación.</p>}
-        <button className={primaryButtonClassName + ' w-full'} disabled={disabled} type="submit">{saving ? 'Guardando…' : setup.reward ? 'Guardar tarjeta' : 'Crear tarjeta'}</button>
+        <div className={step>0?'grid grid-cols-2 gap-2':'grid gap-2'}>
+          {step>0 && <button type="button" className={secondaryButtonClassName} disabled={disabled} onClick={()=>{setStep(step-1);setError(null)}}>Atrás</button>}
+          <button className={primaryButtonClassName+' w-full'} disabled={disabled} type="submit">{saving?'Guardando…':step<2?'Continuar':setup.reward?'Guardar tarjeta':'Crear mi tarjeta'}</button>
+        </div>
       </form>
     </section>
   )
@@ -508,6 +518,8 @@ function readReplenishment(storageKey: string): PendingReplenishment | null {
 
 function InventorySection({ businessId, canReplenish, onSaved, controls, visible }: { visible: boolean; businessId: string; canReplenish: boolean; onSaved: () => Promise<void>; controls: PanelControls }) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const trigger = useRef<HTMLButtonElement>(null)
+  const [customQuantity, setCustomQuantity] = useState(false)
   useEffect(() => { if (!visible && dialog.current?.open) dialog.current.close() }, [visible])
   const { session } = useSession()
   const storageKey = 'fideliza.replenish.' + session?.user.id + '.' + businessId
@@ -523,6 +535,7 @@ function InventorySection({ businessId, canReplenish, onSaved, controls, visible
   const busy = useRef(false)
 
   function open() {
+    setCustomQuantity(false)
     try {
       const stored = readReplenishment(storageKey)
       setPending(stored)
@@ -595,16 +608,17 @@ function InventorySection({ businessId, canReplenish, onSaved, controls, visible
 
   if (!canReplenish && !pending && !initial.error) return null
   return <section className="min-w-0">
-    <button className="flex min-h-28 w-full flex-col items-center justify-center gap-1 rounded-2xl border border-emerald-200 bg-white p-3 text-center text-emerald-800 hover:bg-emerald-50 disabled:opacity-50" type="button" disabled={controls.operating} onClick={open}><Icon name="package" className="size-7" /><span className="text-sm font-bold">{pending ? 'Reposición pendiente' : 'Reponer premios'}</span></button>
+    <button ref={trigger} className={primaryButtonClassName+' w-full gap-2'} type="button" disabled={controls.operating} onClick={open}><Icon name="plus" /><span className="text-sm font-bold">{pending ? 'Reposición pendiente' : 'Reponer premios'}</span></button>
     {message && <p role="status" className="mt-1 text-xs text-emerald-800">{message}</p>}
-    <dialog ref={dialog} aria-labelledby="inventory-title" onCancel={event => { if (saving) event.preventDefault() }} className="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-sm overflow-y-auto rounded-2xl border border-slate-200 bg-white p-4 shadow-xl backdrop:bg-slate-950/40">
-      <div className="flex items-center justify-between gap-2"><h2 id="inventory-title" className="text-lg font-bold">{pending ? 'Reposición pendiente' : 'Reponer premios'}</h2><button type="button" aria-label="Cerrar reposición" disabled={saving} className="grid size-11 place-items-center rounded-lg text-slate-600" onClick={() => dialog.current?.close()}><Icon name="close" /></button></div>
+    <dialog ref={dialog} aria-labelledby="inventory-title" onCancel={event => { if (saving) event.preventDefault() }} onClose={() => { if (visible) trigger.current?.focus() }} className="fixed inset-x-0 top-auto bottom-0 mx-auto my-0 max-h-[calc(100dvh_-_1rem)] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-[25px] border-0 bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-xl backdrop:bg-fidelia-dark/60">
+      <div className="mx-auto mb-3 h-1 w-9 rounded-full bg-fidelia-line" aria-hidden="true"/><div className="flex items-center justify-between gap-2"><h2 id="inventory-title" className="text-lg font-bold">{pending ? 'Reposición pendiente' : 'Reponer premios'}</h2><button type="button" aria-label="Cerrar reposición" disabled={saving} className="grid size-11 place-items-center rounded-lg text-slate-600" onClick={() => dialog.current?.close()}><Icon name="close" /></button></div>
       <form onSubmit={event => { event.preventDefault(); void execute('submit') }} className="space-y-3">
         {error && <Alert tone="error">{error}</Alert>}
         {pending && <Alert tone="warning">Hay una solicitud de {pending.quantity} unidades sin confirmar. Consulta su resultado o reintenta la misma solicitud, sin duplicar el incremento.</Alert>}
-        <FormField label="¿Cuántos premios vas a agregar?"><input className={inputClassName} type="number" inputMode="numeric" min={1} max={2147483647} step={1} required value={quantity} disabled={saving || controls.operating || !!pending || !canReplenish} onChange={e => setQuantity(e.target.value)} /></FormField>
+        {!pending && canReplenish && <fieldset disabled={saving || controls.operating} className="min-w-0 space-y-2"><legend className="text-sm font-semibold">¿Cuántos premios vas a agregar?</legend><div className="grid grid-cols-4 gap-2">{[5,10,20,50].map(n=><button key={n} type="button" aria-pressed={!customQuantity && quantity===String(n)} className={'min-h-12 rounded-xl border font-bold '+(!customQuantity && quantity===String(n)?'border-fidelia-brand bg-fidelia-brand text-white':'border-fidelia-line text-fidelia-brand')} onClick={()=>{setQuantity(String(n));setCustomQuantity(false)}}>+{n}</button>)}</div><button type="button" aria-expanded={customQuantity} className="min-h-11 text-sm font-semibold text-fidelia-brand underline" onClick={()=>{setCustomQuantity(!customQuantity);setQuantity('')}}>Otra cantidad</button>{customQuantity && <FormField label="Cantidad personalizada"><input className={inputClassName} type="number" inputMode="numeric" min={1} max={2147483647} step={1} required value={quantity} onChange={e=>setQuantity(e.target.value)} /></FormField>}</fieldset>}
+        {pending && <p className="rounded-xl bg-fidelia-mint p-3 text-sm font-semibold">Cantidad pendiente: {pending.quantity}</p>}
         {pending && <button className={secondaryButtonClassName + ' w-full'} type="button" disabled={saving || controls.operating} onClick={() => void execute('recover')}>Consultar resultado</button>}
-        {canReplenish && <button className={primaryButtonClassName + ' w-full'} type="submit" disabled={saving || controls.operating}>{saving ? 'Confirmando…' : pending ? 'Reintentar misma reposición' : 'Agregar premios'}</button>}
+        {canReplenish && <button className={primaryButtonClassName + ' w-full'} type="submit" disabled={saving || controls.operating || (!pending && (!Number.isInteger(Number(quantity)) || Number(quantity)<=0 || Number(quantity)>2147483647))}>{saving ? 'Confirmando…' : pending ? 'Reintentar misma reposición' : 'Agregar premios'}</button>}
       </form>
     </dialog>
   </section>

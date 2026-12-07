@@ -1,5 +1,7 @@
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 
+import { Icon } from '../components/Icon'
+import { ownerViewFromSearch } from './ownerNavigation'
 import { BottomNav } from '../components/BottomNav'
 import type { NavigationItem } from '../components/BottomNav'
 import { useSession } from '../features/auth/session'
@@ -21,7 +23,7 @@ export function AppLayout() {
   const location = useLocation()
   const ownerMatch = session && !session.user.is_anonymous ? /^\/panel\/([^/]+)\/?$/.exec(location.pathname) : null
   const ownerPath = ownerMatch ? location.pathname.replace(/\/$/, '') : null
-  const ownerNavigation: NavigationItem[] = ownerPath ? [{to:ownerPath,label:'Inicio',end:true,icon:'store'},{to:ownerPath+'?vista=actividad',label:'Actividad',end:true,icon:'chart'},{to:ownerPath+'?vista=gestion',label:'Gestión',end:true,icon:'settings'}] : []
+  const ownerNavigation: NavigationItem[] = ownerPath ? [{to:ownerPath,label:'Inicio',end:true,icon:'home'},{to:ownerPath+'?vista=tarjeta',label:'Tarjeta',end:true,icon:'card'},{to:ownerPath+'?vista=actividad',label:'Actividad',end:true,icon:'chart'},{to:ownerPath+'?vista=negocio',label:'Negocio',end:true,icon:'store'}] : []
   const navigation = ownerPath ? ownerNavigation : [...publicNavigation, ...(session ? (session.user.is_anonymous ? sessionNavigation.filter(item => item.to !== '/panel') : sessionNavigation) : guestNavigation)]
 
   return (
@@ -53,7 +55,7 @@ export function AppLayout() {
             <ul className="flex flex-wrap items-center gap-1 sm:gap-2">
               {navigation.map((item) => (
                 <li key={item.to}>
-                  {ownerPath ? <Link to={item.to} aria-current={(['gestion','actividad'].includes(new URLSearchParams(location.search).get('vista') ?? '') ? new URLSearchParams(location.search).get('vista') : 'inicio') === (new URLSearchParams(item.to.split('?')[1] ?? '').get('vista') ?? 'inicio') ? 'page' : undefined} className={'inline-flex min-h-12 items-center rounded-lg px-3 py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 '+((['gestion','actividad'].includes(new URLSearchParams(location.search).get('vista') ?? '') ? new URLSearchParams(location.search).get('vista') : 'inicio') === (new URLSearchParams(item.to.split('?')[1] ?? '').get('vista') ?? 'inicio')?'bg-fidelia-mint text-fidelia-brand':'text-fidelia-muted')}>{item.label}</Link> : <NavLink
+                  {ownerPath ? <Link to={item.to} aria-current={ownerViewFromSearch(location.search) === ownerViewFromSearch(item.to.split('?')[1] ?? '') ? 'page' : undefined} className={'inline-flex min-h-12 items-center rounded-lg px-3 py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 '+(ownerViewFromSearch(location.search) === ownerViewFromSearch(item.to.split('?')[1] ?? '')?'bg-fidelia-mint text-fidelia-brand':'text-fidelia-muted')}>{item.label}</Link> : <NavLink
                     to={item.to}
                     end={item.end}
                     className={({ isActive }) =>
@@ -71,6 +73,7 @@ export function AppLayout() {
               ))}
             </ul>
           </nav>
+          {ownerPath && <Link to={"/cuenta?negocio="+encodeURIComponent(ownerMatch?.[1] ?? "")} aria-label="Mi perfil" className="grid size-11 shrink-0 place-items-center rounded-xl bg-fidelia-mint text-fidelia-brand"><Icon name="user" /></Link>}
         </div>
       </header>
 
@@ -80,7 +83,7 @@ export function AppLayout() {
 
       {session && <BottomNav items={navigation.filter(item => item.to !== '/')} />}
 
-      <footer className={'border-t border-fidelia-line bg-white' + (session ? ' hidden md:block' : '')}>
+      <footer className={'border-t border-fidelia-line bg-white' + (session ? (ownerPath ? ' hidden' : ' hidden md:block') : '')}>
         <div className="mx-auto max-w-6xl px-5 py-6 text-sm text-slate-600 sm:px-8">
           FIDELIA · Tarjetas digitales para tu negocio
         </div>
