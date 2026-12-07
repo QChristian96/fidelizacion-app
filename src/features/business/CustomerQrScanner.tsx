@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { ScannerView } from '../../components/ScannerView'
 
-export function CustomerQrScanner({ onRead, onClose }: { onRead: (code: string) => void; onClose: () => void }) {
+const parseCustomerCode = (value: string) => value.match(/^fideliza:customer:([0-9a-f]{64})$/)?.[1] ?? null
+
+export function CustomerQrScanner({ onRead, onClose, parse = parseCustomerCode, invitation = false }: { onRead: (code: string) => void; onClose: () => void; parse?: (value: string) => string | null; invitation?: boolean }) {
   const video = useRef<HTMLVideoElement>(null)
   const [error, setError] = useState('')
+  const [invalid, setInvalid] = useState(false)
   useEffect(() => {
     let alive = true
     let stream: MediaStream | undefined
@@ -37,8 +40,11 @@ export function CustomerQrScanner({ onRead, onClose }: { onRead: (code: string) 
             ctx.drawImage(element, 0, 0, canvas.width, canvas.height)
             const data = ctx.getImageData(0, 0, canvas.width, canvas.height)
             const result = decode(data.data, data.width, data.height, { inversionAttempts: 'dontInvert' })
-            const match = result?.data.match(/^fideliza:customer:([0-9a-f]{64})$/)
-            if (match) { stop(); onRead(match[1]); return }
+            if (result) {
+              const code = parse(result.data)
+              if (code) { stop(); onRead(code); return }
+              if (invitation) setInvalid(true)
+            }
           }
           frame = requestAnimationFrame(scan)
         }
@@ -48,8 +54,16 @@ export function CustomerQrScanner({ onRead, onClose }: { onRead: (code: string) 
         if (alive) setError('No pudimos acceder a la cámara. Revisa los permisos o utiliza el código manual.')
       }
     }
+    function onVisibility() {
+      if (invitation && document.visibilityState === 'hidden') {
+        alive = false
+        stop()
+        setError('Cámara detenida. Vuelve a abrirla para escanear.')
+      }
+    }
+    if (invitation) document.addEventListener('visibilitychange', onVisibility)
     void start()
-    return () => { alive = false; stop() }
-  }, [onRead])
-  return <ScannerView error={error} onManual={onClose}><video ref={video} muted playsInline autoPlay className="h-full w-full object-cover" /></ScannerView>
+    return () => { alive = false; stop(); document.removeEventListener('visibilitychange', onVisibility) }
+  }, [onRead, parse, invitation])
+  return <ScannerView error={error} onManual={onClose} invitation={invitation} invalid={invalid}><video ref={video} muted playsInline autoPlay className="h-full w-full object-cover" /></ScannerView>
 }

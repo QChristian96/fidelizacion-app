@@ -4,7 +4,7 @@ import { Link } from 'react-router'
 import { AccessHeading } from '../../components/AccessHeading'
 import { Icon } from '../../components/Icon'
 import { GuestSessionNotice } from '../../components/GuestSessionNotice'
-import { secondaryButtonClassName } from '../../components/ui'
+import { primaryButtonClassName, secondaryButtonClassName } from '../../components/ui'
 import { getMyStampCard } from '../../integrations/supabase/rpc'
 import type { EnrollmentSummary } from '../../integrations/supabase/types'
 
@@ -37,7 +37,7 @@ export function CustomerWallet({ cards, guest }: { cards: EnrollmentSummary[]; g
       <span aria-live="polite" className="text-xs text-fidelia-muted">{currentPage+1} de {pageCount}</span>
       <button type="button" className={secondaryButtonClassName} disabled={currentPage+1===pageCount} onClick={() => setPage(currentPage+1)}>Siguiente</button>
     </nav>}
-    <Link className={secondaryButtonClassName+' w-full gap-2'} to="/unirse"><Icon name="plus"/>{cards.length ? 'Obtener otra tarjeta' : 'Obtener mi tarjeta'}</Link>
+    <Link className={primaryButtonClassName+' w-full gap-2'} to="/unirse?camara=1"><Icon name="qr"/>Escanear QR de un negocio</Link>
     {guest && <GuestSessionNotice />}
     {selected && <CustomerCodeSheet key={selected.enrollment_id} card={selected} onClose={() => setSelected(null)}/> }
   </section>

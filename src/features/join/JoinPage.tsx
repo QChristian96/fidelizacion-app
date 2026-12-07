@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 
+import { CustomerQrScanner } from '../business/CustomerQrScanner'
 import { AccessHeading } from '../../components/AccessHeading'
 import { Icon } from '../../components/Icon'
 import { Alert, FormField, LoadingMessage, inputClassName, primaryButtonClassName, secondaryButtonClassName } from '../../components/ui'
@@ -11,6 +12,18 @@ import type { JoinResult } from '../../integrations/supabase/types'
 import { describeAuthError, useSession } from '../auth/session'
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+// Only accept real invitation links from this application in the camera.
+function parseInvitationQr(value: string): string | null {
+  try {
+    const url = new URL(value)
+    if (url.origin !== window.location.origin || url.username || url.password) return null
+    const match = /^\/unirse\/([^/]+)$/.exec(url.pathname)
+    const token = url.searchParams.get('qr')
+    if (!match || !uuidPattern.test(match[1]) || !token || !/^[0-9a-f]{64}$/.test(token) || url.searchParams.getAll('qr').length !== 1) return null
+    return '/unirse/' + match[1] + '?qr=' + token
+  } catch { return null }
+}
 
 export function JoinPage() {
   const { businessId } = useParams()
@@ -31,6 +44,9 @@ function JoinFlow() {
   const [error, setError] = useState<string | null>(null)
   const [joining, setJoining] = useState(false)
   const [pastedLink, setPastedLink] = useState('')
+  const [scanning, setScanning] = useState(searchParams.get('camara') === '1')
+  const [alternate, setAlternate] = useState(false)
+  const onInvitationRead = useCallback((path: string) => navigate(path, { replace: true }), [navigate])
 
   const joinBusy = useRef(false)
   const completeJoin = useCallback(async (join: () => Promise<JoinResult>) => {
@@ -130,19 +146,23 @@ function JoinFlow() {
   if (!businessId) {
     return <section className={shell}>
       <AccessHeading eyebrow="Afiliación" title="Obtén tu tarjeta" description="Escanea el QR del negocio o abre el enlace que te compartieron." />
-      <div className="space-y-2 rounded-2xl border border-fidelia-line bg-white p-4 text-center">
+      {scanning ? <div className="rounded-2xl border border-fidelia-line bg-white p-3">
+        <CustomerQrScanner invitation parse={parseInvitationQr} onRead={onInvitationRead} onClose={() => { setScanning(false); setAlternate(true) }} />
+      </div> : <div className="space-y-3 rounded-2xl border border-fidelia-line bg-white p-4 text-center">
         <Icon name="qr" className="mx-auto size-12 text-fidelia-brand"/>
-        <h2 className="font-bold">Tu próxima recompensa te espera</h2>
-        <p className="text-sm text-fidelia-muted">Usa la cámara de tu celular para leer el QR. No necesitas registrarte ni descargar una app.</p>
-      </div>
+        <p className="text-sm text-fidelia-muted">Apunta la cámara al QR de invitación del negocio.</p>
+        <button type="button" className={primaryButtonClassName+' w-full gap-2'} onClick={() => { setError(null); setScanning(true); setAlternate(false) }}><Icon name="qr"/>Escanear QR</button>
+        <button type="button" className={secondaryButtonClassName+' w-full'} onClick={() => setAlternate(!alternate)} aria-expanded={alternate}>Tengo un enlace o código</button>
+      </div>}
       {error && <Alert tone="error">{error}</Alert>}
-      <form className="space-y-3 rounded-2xl border border-fidelia-line bg-white p-3" onSubmit={handleOpenPastedLink}>
-        <FormField label="Enlace del negocio" hint="Pega el enlace completo que recibiste.">
+      {!scanning && alternate && <form className="space-y-3 rounded-2xl border border-fidelia-line bg-white p-3" onSubmit={handleOpenPastedLink}>
+        <p className="text-sm text-fidelia-muted">Abre directamente el enlace que te compartió el negocio. Si tienes un código de seis dígitos, necesitas también su enlace para identificarlo.</p>
+        <FormField label="Enlace del negocio" hint="Pega el enlace solo si no puedes abrirlo directamente.">
           <input className={inputClassName} type="text" placeholder="https://…/unirse/…" value={pastedLink} onChange={event => setPastedLink(event.target.value)} required />
         </FormField>
         <button className={primaryButtonClassName+' w-full'} type="submit">Continuar</button>
-      </form>
-      <p className="text-sm text-fidelia-muted">¿Tienes un código de seis dígitos? Abre primero el enlace del negocio y luego ingresa el código.</p>
+      </form>}
+      <p className="text-sm text-fidelia-muted">También puedes escanear con la cámara normal de tu celular.</p>
       {back}
     </section>
   }
@@ -172,7 +192,7 @@ function JoinFlow() {
       <p className="text-sm text-fidelia-muted">Si no se completa, podrás usar el código manual.</p>
     </div> : <form className="space-y-3 rounded-2xl border border-fidelia-line bg-white p-4" onSubmit={handleManualSubmit}>
       <FormField label="Código de invitación">
-        <input className={inputClassName+' text-center font-mono text-3xl tracking-[0.3em]'} type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} required disabled={joining} value={manualCode} onChange={event => setManualCode(event.target.value.replace(/\D/g, '').slice(0, 6))}/>
+        <input className={inputClassName+' text-center font-mono text-3xl tracking-[0.3em]'} type="text" inputMode="numeric" autoComplete="one-time-code" required disabled={joining} value={manualCode} onChange={event => setManualCode(event.target.value.replace(/\D/g, '').slice(0, 6))}/>
       </FormField>
       <button className={primaryButtonClassName+' w-full'} type="submit" disabled={joining || manualCode.length !== 6}>{joining ? 'Validando…' : 'Obtener mi tarjeta gratis'}</button>
     </form>}
