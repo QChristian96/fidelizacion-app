@@ -246,12 +246,12 @@ function BusinessDashboard({ businessId }: { businessId: string }) {
   const canPrepare = ['PENDING', 'ACTIVE'].includes(setup.business.status)
   const ready = setup.business.status === 'ACTIVE' && setup.program?.status === 'ACTIVE' && !!setup.reward?.is_active && setup.branches.some(b => b.is_active)
   return (
-    <section className="mx-auto w-full max-w-lg space-y-3 px-[18px] py-5 sm:py-8">
+    <section className="mx-auto w-full max-w-lg space-y-3 px-4 py-3 sm:py-6">
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0"><p className="break-words font-bold">{setup.business.name}</p><p className="text-xs text-fidelia-muted">{setup.business.district}</p></div>
         <StatusBadge status={setup.business.status} />
       </div>
-      <AccessHeading eyebrow="Mi negocio" title={section === 'invitaciones' ? 'Invitar clientes' : view === 'tarjeta' ? 'Mi tarjeta' : view === 'actividad' ? 'Actividad' : view === 'negocio' ? 'Mi negocio' : 'Inicio'} />
+      <AccessHeading eyebrow="FIDELIA" title={section === 'invitaciones' ? 'Invitar clientes' : view === 'tarjeta' ? 'Mi tarjeta' : view === 'actividad' ? 'Actividad' : view === 'negocio' ? 'Mi negocio' : 'Inicio'} />
       <div className={view === 'inicio' && !section ? 'space-y-3' : 'hidden'} inert={view !== 'inicio' || !!section}>
       {setup.business.status === 'PENDING' && <section className="grid gap-2 rounded-[20px] border border-fidelia-line bg-white p-4"><h2 className="text-xl font-bold tracking-tight">¡Ya casi estás!</h2><p className="text-sm leading-relaxed text-fidelia-muted">Tu tarjeta se habilitará cuando FIDELIA apruebe el negocio. Mientras tanto puedes prepararla; aún no puedes incorporar clientes.</p><button className={secondaryButtonClassName+' w-full'} type="button" disabled={operating} onClick={() => void refresh()}>Actualizar estado</button></section>}
 
@@ -487,7 +487,7 @@ function CardPreparation({ setup, onSaved, controls }: { setup: BusinessSetup; o
             <FormField label="¿Qué vas a regalar?"><input className={inputClassName} required minLength={2} maxLength={120} placeholder="Ej. Pizza personal gratis" value={reward} onChange={e => setReward(e.target.value)} /></FormField>
             <fieldset disabled={goalLocked} className="min-w-0 space-y-2"><legend className="text-sm font-semibold">Sellos para ganar</legend>
               <div className="grid grid-cols-4 gap-1.5">{[5,8,10,12].map(n=><button key={n} type="button" aria-pressed={!customGoal && goalNumber===n} className={'min-h-11 rounded-lg border px-1 text-sm font-bold '+(!customGoal && goalNumber===n?'border-fidelia-brand bg-fidelia-brand text-white':'border-fidelia-line text-fidelia-brand')} onClick={()=>{setGoal(String(n));setCustomGoal(false)}}>{n}</button>)}</div>
-              {!goalLocked && <button type="button" className="min-h-11 text-sm font-semibold text-fidelia-brand underline" aria-expanded={customGoal} onClick={()=>setCustomGoal(!customGoal)}>{customGoal?'Ocultar cantidad personalizada':'Otra cantidad'}</button>}
+              {!goalLocked && <button type="button" className="min-h-11 text-sm font-semibold text-fidelia-brand underline" aria-expanded={customGoal} onClick={()=>setCustomGoal(true)}>{customGoal?'Cantidad personalizada':'Otra cantidad'}</button>}
               {(customGoal || goalLocked) && <FormField label="Cantidad de sellos"><input className={inputClassName} type="number" inputMode="numeric" min={1} max={2147483647} step={1} required disabled={goalLocked} value={goal} onChange={e=>setGoal(e.target.value)} /></FormField>}
             </fieldset>
           </>}

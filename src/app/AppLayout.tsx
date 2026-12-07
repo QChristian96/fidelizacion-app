@@ -73,7 +73,7 @@ export function AppLayout() {
               ))}
             </ul>
           </nav>
-          {ownerPath && <Link to="/cuenta" aria-label="Mi perfil" className="grid size-11 shrink-0 place-items-center rounded-xl bg-fidelia-mint text-fidelia-brand"><Icon name="user" /></Link>}
+          {ownerPath && <Link to={"/cuenta?negocio="+encodeURIComponent(ownerMatch?.[1] ?? "")} aria-label="Mi perfil" className="grid size-11 shrink-0 place-items-center rounded-xl bg-fidelia-mint text-fidelia-brand"><Icon name="user" /></Link>}
         </div>
       </header>
 
@@ -83,7 +83,7 @@ export function AppLayout() {
 
       {session && <BottomNav items={navigation.filter(item => item.to !== '/')} />}
 
-      <footer className={'border-t border-fidelia-line bg-white' + (session ? ' hidden md:block' : '')}>
+      <footer className={'border-t border-fidelia-line bg-white' + (session ? (ownerPath ? ' hidden' : ' hidden md:block') : '')}>
         <div className="mx-auto max-w-6xl px-5 py-6 text-sm text-slate-600 sm:px-8">
           FIDELIA · Tarjetas digitales para tu negocio
         </div>
