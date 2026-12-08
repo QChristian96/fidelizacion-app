@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router'
 import { Alert, FormField, inputClassName, primaryButtonClassName, secondaryButtonClassName } from '../../components/ui'
 import { getEmployeeClient } from '../../integrations/supabase/client'
+import { EmployeeOperations } from './EmployeeOperations'
 import { randomAccessToken, isAccessToken } from './employeeTokens'
 
 type Access = { employee_id: string; name: string; business_id: string; business_name?: string }
@@ -55,6 +56,8 @@ export function EmployeeAccessPage() {
     const interval = setInterval(() => void validate(), 30000)
     return () => { live = false; clearTimeout(idle); clearInterval(interval); window.removeEventListener('pointerdown', renewIdle); window.removeEventListener('keydown', renewIdle); document.removeEventListener('visibilitychange', onVisible) }
   }, [operation])
+
+  const onUnauthorized = useCallback(() => { setAccess(null); setOperation(''); setError('Tu acceso ya no está disponible. Consulta con el propietario.') }, [])
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -122,10 +125,9 @@ export function EmployeeAccessPage() {
     <main className="mx-auto max-w-md space-y-3 px-[18px] py-5">
       {error && <Alert tone="error">{error}</Alert>}
       {access ? <section className="space-y-3 rounded-[20px] border border-fidelia-line bg-white p-4">
-        <h1 className="text-2xl font-bold">Hola, {access.name}</h1>
-        <p className="text-sm text-fidelia-muted">{access.business_name}</p>
-        <Alert tone="success">Tu acceso está activado.</Alert>
-        <p className="text-sm">La atención al cliente aún no está habilitada.</p>
+        <h1 className="text-2xl font-bold">Atención</h1>
+        <p className="text-sm text-fidelia-muted">{access.business_name} · {access.name}</p>
+        <EmployeeOperations businessId={access.business_id} operationToken={operation} onUnauthorized={onUnauthorized}/>
         <button className={secondaryButtonClassName+' w-full'} type="button" onClick={()=>void lock()}>Bloquear acceso</button>
       </section> : <section className="space-y-3 rounded-[20px] border border-fidelia-line bg-white p-4">
         <h1 className="text-2xl font-bold">{activating?'Activar acceso':'Acceso de empleado'}</h1>
