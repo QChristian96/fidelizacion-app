@@ -43,3 +43,7 @@ Referencias: https://supabase.com/docs/guides/auth/sessions ; https://supabase.c
 
 ## EV02B.2 — Corrección de compilación
 - Run #45 (47948873537), commit cbf8564: database success, verify failure en TypeScript (TS2345/TS2339). El ReturnType de createClient genérico perdió la inferencia del esquema RPC. Se reutiliza typeof supabase para el cliente separado, sin cambiar opciones Auth, permisos ni contratos. Pendiente reejecutar CI; lint/build no ejecutados en run #45. EV02B.3 no iniciado hasta verificar corrección.
+
+## EV02B.3 — Motor compartido de acumulación
+- Run #46 (47949491187), b780b64: verify/database success, TypeScript/lint/build correctos, 315/315 pgTAP y 85/85 runner. Remoto omitido.
+- Migración CLI 20261208000928_ev02b_employee_stamp_operations.sql: motor privado compartido, wrappers OWNER conservados, RPC explícitas para empleado verifican token/sesión/tenant bajo bloqueo negocio; sucursal fija, replay ligado al actor y sucursal. Decisión técnica: membresía histórica contable inactiva creada en primera compra, rol EMPLOYEE y local asignado, FK a invitación consumida; autorización comercial exclusivamente por acceso operativo, no por membresía genérica. Historial no se reasigna. Lectura limitada de recompensa e invitación vigente sin rotar. 14 comprobaciones nuevas de runner pendientes CI. Interfaz aún no conectada, sin despliegue. Pendientes expiración por inactividad servidor, auditoría de carreras y advisors.
