@@ -58,7 +58,7 @@ function WalletRow({ card, onShowCode, revision }: { card: EnrollmentSummary; on
   const refreshing = loadedRevision !== revision
   const summary = refreshing ? 'Consultando sellos…' : error ? 'Saldo no disponible' : balance === null ? 'Consultando sellos…' : balance+' '+(balance===1?'sello':'sellos')
   const reward = card.reward
-  const hint = !reward ? 'Premio aún no disponible' : !reward.available ? 'Premio agotado por ahora' : refreshing || balance === null ? reward.name : balance >= reward.cost ? 'Meta alcanzada · Canjes aún no disponibles' : (reward.cost-balance === 1 ? 'Te falta 1 sello para ' : 'Te faltan '+(reward.cost-balance)+' sellos para ')+reward.name
+  const hint = !reward ? 'Premio aún no disponible' : !reward.available ? 'Premio agotado por ahora' : refreshing || balance === null ? reward.name : balance >= reward.cost ? 'Meta alcanzada · Consulta tus premios' : (reward.cost-balance === 1 ? 'Te falta 1 sello para ' : 'Te faltan '+(reward.cost-balance)+' sellos para ')+reward.name
   return <article className="flex min-w-0 items-center gap-2 rounded-2xl border border-fidelia-line bg-white p-2.5">
     <Link to={'/tarjetas/'+card.business_id} className="flex min-h-14 min-w-0 flex-1 items-center gap-2 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700">
       <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-fidelia-mint text-fidelia-brand"><Icon name="store"/></span>
