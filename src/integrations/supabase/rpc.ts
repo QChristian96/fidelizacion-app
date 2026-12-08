@@ -11,6 +11,10 @@ import type {
 } from './types'
 
 type RpcName =
+  | 'get_my_rewards'
+  | 'authorize_reward_redemption'
+  | 'cancel_reward_authorization'
+  | 'get_my_redemptions'
   | 'list_reward_catalog'
   | 'create_reward'
   | 'update_reward'
@@ -249,4 +253,20 @@ export function executeCatalogMutation(businessId: string, request: CatalogMutat
     case 'deliver': return callRpc<unknown>('deliver_reward_redemption', { ...base, target_redemption_id: request.id })
     case 'reverse': return callRpc<unknown>('reverse_reward_redemption', { ...base, target_redemption_id: request.id, reversal_reason: request.reason, request_key: request.key })
   }
+}
+
+export type CustomerRewards = { balance: number; business_active: boolean; rewards: CatalogReward[] }
+export type RewardAuthorization = { authorization_id: string; qr_token: string; manual_code: string; expires_at: string; reward_name: string; cost: number }
+export type CustomerRedemption = { redemption_id: string; receipt: string; reward_name: string; cost: number; status: 'CONFIRMED' | 'DELIVERED' | 'REVERSED'; confirmed_at: string; delivered_at: string | null; reversed_at: string | null }
+export function getMyRewards(businessId: string) {
+  return callRpc<CustomerRewards>('get_my_rewards', { target_business_id: businessId })
+}
+export function authorizeReward(businessId: string, reward: CatalogReward) {
+  return callRpc<RewardAuthorization>('authorize_reward_redemption', { target_business_id: businessId, target_reward_id: reward.id, expected_version_id: reward.version_id })
+}
+export function cancelRewardAuthorization(businessId: string, authorizationId: string) {
+  return callRpc<{ cancelled: boolean }>('cancel_reward_authorization', { target_business_id: businessId, target_authorization_id: authorizationId })
+}
+export function getMyRedemptions(businessId: string) {
+  return callRpc<CustomerRedemption[]>('get_my_redemptions', { target_business_id: businessId })
 }
