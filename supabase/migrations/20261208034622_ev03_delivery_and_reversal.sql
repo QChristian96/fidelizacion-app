@@ -101,8 +101,8 @@ returns jsonb language plpgsql volatile security definer set search_path='' as $
 declare member uuid; d private.redemptions%rowtype; prev private.redemptions%rowtype; bal integer; stock integer; reason_value text:=btrim(reversal_reason);
 begin
  member:=private.redemption_owner_member(target_business_id);
- if target_redemption_id is null or request_key is null or char_length(coalesce(reason_value,'')) not between 3 and 500 then raise exception 'Indica el motivo de la corrección.' using errcode='22023'; end if;
- select * into prev from private.redemptions where business_id=target_business_id and reversal_request_key=request_key;
+ if target_redemption_id is null or reverse_reward_redemption.request_key is null or char_length(coalesce(reason_value,'')) not between 3 and 500 then raise exception 'Indica el motivo de la corrección.' using errcode='22023'; end if;
+ select * into prev from private.redemptions where business_id=target_business_id and reversal_request_key=reverse_reward_redemption.request_key;
  if found then
    if prev.id<>target_redemption_id or prev.reversed_by_membership_id<>member or prev.reversal_reason<>reason_value then raise exception 'Solicitud ya utilizada.' using errcode='22023'; end if;
    return jsonb_build_object('redemption_id',prev.id,'status','REVERSED','balance',prev.reversal_balance_after,'available_quantity',prev.reversal_stock_after,'idempotent_replay',true);
@@ -117,9 +117,9 @@ begin
  if not found then raise exception 'Inventario no disponible.' using errcode='P0001'; end if;
  insert into public.loyalty_transactions(business_id,account_id,program_version_id,branch_id,actor_membership_id,kind,delta,balance_after,redemption_id)
  values(d.business_id,d.account_id,d.program_version_id,d.branch_id,member,'REDEMPTION_REVERSAL',d.cost,bal,d.id);
- update private.redemptions set status='REVERSED',reversed_at=clock_timestamp(),reversed_by_membership_id=member,reversal_reason=reason_value,reversal_request_key=request_key,reversal_balance_after=bal,reversal_stock_after=stock where business_id=d.business_id and id=d.id;
+ update private.redemptions set status='REVERSED',reversed_at=clock_timestamp(),reversed_by_membership_id=member,reversal_reason=reason_value,reversal_request_key=reverse_reward_redemption.request_key,reversal_balance_after=bal,reversal_stock_after=stock where business_id=d.business_id and id=d.id;
  insert into public.audit_events(business_id,actor_user_id,action,entity_type,entity_id,reason,metadata)
- values(d.business_id,auth.uid(),'redemption.reversed','redemption',d.id,reason_value,jsonb_build_object('cost',d.cost,'request_key',request_key));
+ values(d.business_id,auth.uid(),'redemption.reversed','redemption',d.id,reason_value,jsonb_build_object('cost',d.cost,'request_key',reverse_reward_redemption.request_key));
  return jsonb_build_object('redemption_id',d.id,'status','REVERSED','balance',bal,'available_quantity',stock,'idempotent_replay',false);
 end;
 $$;
