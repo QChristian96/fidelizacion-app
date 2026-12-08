@@ -23,6 +23,7 @@ export function CustomerRewardsPanel({ businessId, revision, onRefresh }: Props)
   const locked = useRef(false)
   const alive = useRef(false)
   const issued = useRef<string | null>(null)
+  const refreshedExpiry = useRef<string | null>(null)
   useEffect(() => {
     alive.current = true
     return () => {
@@ -44,10 +45,15 @@ export function CustomerRewardsPanel({ businessId, revision, onRefresh }: Props)
   useEffect(() => {
     if (!code) return
     const timer = window.setInterval(() => {
-      setSeconds(Math.max(0, Math.ceil((code.deadline - performance.now()) / 1000)))
+      const remaining = Math.max(0, Math.ceil((code.deadline - performance.now()) / 1000))
+      setSeconds(remaining)
+      if (remaining === 0 && refreshedExpiry.current !== code.authorization.authorization_id) {
+        refreshedExpiry.current = code.authorization.authorization_id
+        onRefresh()
+      }
     }, 250)
     return () => window.clearInterval(timer)
-  }, [code])
+  }, [code, onRefresh])
   async function generate() {
     if (!selected || locked.current || loadedRevision !== revision) return
     locked.current = true
@@ -64,7 +70,7 @@ export function CustomerRewardsPanel({ businessId, revision, onRefresh }: Props)
       // Conservative monotonic countdown includes request latency; the server remains authoritative.
       const deadline = started + 60000
       let image = ''
-      try { image = await QRCode.toDataURL(authorization.qr_token, { width: 320, margin: 4, errorCorrectionLevel: 'M' }) } catch { /* manual code remains available */ }
+      try { image = await QRCode.toDataURL('fideliza:redemption:' + authorization.qr_token, { width: 320, margin: 4, errorCorrectionLevel: 'M' }) } catch { /* manual code remains available */ }
       if (!alive.current) return
       setSeconds(Math.max(0, Math.ceil((deadline - performance.now()) / 1000)))
       setCode({ authorization, image, deadline })
@@ -114,8 +120,8 @@ export function CustomerRewardsPanel({ businessId, revision, onRefresh }: Props)
           {code.image && <img src={code.image} alt="QR temporal para canjear el premio" className="mx-auto aspect-square w-full max-w-[200px]"/>}
           <p className="text-xs text-fidelia-muted">Código manual</p><p className="break-all text-xl font-bold tracking-wide">{code.authorization.manual_code.toUpperCase()}</p>
           <p className="font-semibold tabular-nums">Vence en {seconds} s</p>
-        </> : <Alert tone="warning">El código venció. Cierra y selecciona el premio nuevamente si deseas canjearlo.</Alert>}
-        <button type="button" className={secondaryButtonClassName+' w-full'} disabled={busy} onClick={() => void close()}>{code ? 'Cerrar y cancelar código' : 'Volver'}</button>
+        </> : <Alert tone="warning">El código venció. Consulta tu saldo y premios antes de solicitar otro.</Alert>}
+        <button type="button" className={secondaryButtonClassName+' w-full'} disabled={busy} onClick={() => void close()}>{code ? 'Cerrar código y actualizar' : 'Volver'}</button>
       </div>}
     </BottomSheet>
   </>
