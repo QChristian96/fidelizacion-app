@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { CustomerRewardsPanel } from './CustomerRewardsPanel'
 import { CustomerCodeSheet } from './CustomerCodeSheet'
 import { Icon } from '../../components/Icon'
 import { getMyStampCard } from '../../integrations/supabase/rpc'
@@ -6,7 +7,7 @@ import type { StampCard } from '../../integrations/supabase/rpc'
 import type { EnrollmentSummary } from '../../integrations/supabase/types'
 
 export function StampCardProgress({ card }: { card: EnrollmentSummary }) {
-  const { business_id: businessId, enrollment_id: enrollmentId, reward } = card
+  const { business_id: businessId, enrollment_id: enrollmentId } = card
   const [data, setData] = useState<StampCard | null>(null)
   const [show, setShow] = useState(false)
   const [error, setError] = useState('')
@@ -28,7 +29,6 @@ export function StampCardProgress({ card }: { card: EnrollmentSummary }) {
 
   const refreshing = loadedRevision !== revision
   const balance = refreshing ? null : data?.balance ?? null
-  const percent = balance !== null && reward && Number.isSafeInteger(reward.cost) && reward.cost > 0 ? Math.min(100, Math.floor(balance / reward.cost * 100)) : null
   return <>
     <article className="space-y-3 rounded-2xl bg-fidelia-brand p-4 text-white">
       <div className="flex items-center justify-between gap-2">
@@ -39,15 +39,7 @@ export function StampCardProgress({ card }: { card: EnrollmentSummary }) {
       <p className="text-sm text-fidelia-mint">Muestra tu código en caja para recibir sellos por compras válidas.</p>
       <button type="button" disabled={!data || refreshing} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-fidelia-gold px-3 py-2 font-bold text-fidelia-dark disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white" onClick={() => setShow(true)}><Icon name="qr"/>Mostrar mi código</button>
     </article>
-    <section className="space-y-2" aria-label="Recompensa">
-      <h2 className="font-bold">Tu recompensa</h2>
-      {reward ? <article className="space-y-3 rounded-2xl border border-fidelia-line bg-white p-3">
-        <div className="flex items-center gap-3"><span className="grid size-11 shrink-0 place-items-center rounded-xl bg-fidelia-mint text-fidelia-brand"><Icon name="gift" className="size-6"/></span><div className="min-w-0"><h3 className="break-words font-bold">{reward.name}</h3><p className="text-sm text-fidelia-muted">{reward.cost} {reward.cost===1?'sello necesario':'sellos necesarios'}</p></div></div>
-        {percent !== null && <><div role="progressbar" aria-label="Progreso hacia el premio" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} className="h-2 overflow-hidden rounded-full bg-fidelia-line"><div className="h-full rounded-full bg-fidelia-brand" style={{width:percent+'%'}}/></div><p className="text-sm font-semibold text-fidelia-brand">{balance! >= reward.cost ? '¡Meta alcanzada!' : reward.cost-balance! === 1 ? 'Te falta 1 sello.' : 'Te faltan '+(reward.cost-balance!)+' sellos.'}</p>{balance! > reward.cost && <p className="text-xs text-fidelia-muted">Conservas {balance!-reward.cost} sellos adicionales.</p>}</>}
-        {!reward.available && <p className="text-sm text-fidelia-muted">Premio agotado por ahora.</p>}
-        <p className="text-xs text-fidelia-muted">Los canjes aún no están disponibles.</p>
-      </article> : <p className="rounded-xl border border-fidelia-line bg-white p-3 text-sm text-fidelia-muted">No hay recompensas disponibles por ahora.</p>}
-    </section>
+    <CustomerRewardsPanel businessId={businessId} revision={revision} onRefresh={() => setRevision(n => n+1)} />
     {show && <CustomerCodeSheet key={enrollmentId} card={card} onClose={() => setShow(false)}/>}
 
   </>
