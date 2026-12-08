@@ -11,6 +11,7 @@ import type {
 } from './types'
 
 type RpcName =
+  | 'recover_reward_redemption'
   | 'inspect_reward_redemption'
   | 'confirm_reward_redemption'
   | 'get_my_rewards'
@@ -284,4 +285,12 @@ export function redemptionArgs(businessId: string, request: RedemptionRequest) {
 }
 export function confirmRedemption(businessId: string, request: RedemptionRequest) {
   return callRpc<RedemptionResult>('confirm_reward_redemption', redemptionArgs(businessId, request))
+}
+
+export type RedemptionRecovery = { authorizationId: string; key: string }
+export function redemptionRecoveryArgs(businessId: string, request: RedemptionRecovery) {
+  return { target_business_id: businessId, target_request_key: request.key, target_authorization_id: request.authorizationId }
+}
+export function recoverRedemption(businessId: string, request: RedemptionRecovery) {
+  return callRpc<Extract<RedemptionResult, { ok: true }> | null>('recover_reward_redemption', redemptionRecoveryArgs(businessId, request))
 }
