@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { CustomerRewardsPanel } from './CustomerRewardsPanel'
 import { CustomerCodeSheet } from './CustomerCodeSheet'
 import { Icon } from '../../components/Icon'
@@ -13,6 +13,7 @@ export function StampCardProgress({ card }: { card: EnrollmentSummary }) {
   const [error, setError] = useState('')
   const [revision, setRevision] = useState(0)
   const [loadedRevision, setLoadedRevision] = useState(-1)
+  const refresh = useCallback(() => setRevision(n => n+1), [])
   useEffect(() => {
     let active = true
     getMyStampCard(businessId).then(value => {
@@ -39,7 +40,7 @@ export function StampCardProgress({ card }: { card: EnrollmentSummary }) {
       <p className="text-sm text-fidelia-mint">Muestra tu código en caja para recibir sellos por compras válidas.</p>
       <button type="button" disabled={!data || refreshing} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-fidelia-gold px-3 py-2 font-bold text-fidelia-dark disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white" onClick={() => setShow(true)}><Icon name="qr"/>Mostrar mi código</button>
     </article>
-    <CustomerRewardsPanel businessId={businessId} revision={revision} onRefresh={() => setRevision(n => n+1)} />
+    <CustomerRewardsPanel businessId={businessId} revision={revision} onRefresh={refresh} />
     {show && <CustomerCodeSheet key={enrollmentId} card={card} onClose={() => setShow(false)}/>}
 
   </>
