@@ -118,3 +118,6 @@ Mantener visitas sin consumo cuando proceda, aislamiento multiempresa e idempote
 
 ## Estado consolidado UX09C (2026-12-07)
 La secuencia V4 de [UX09B5_V4_BASELINE.md](UX09B5_V4_BASELINE.md) prevalece como planificación incremental. EV02A (acumulación por propietario), UX09A, UX09B.5 y UX09C aceptados para desarrollo; EV02B (empleados/caja) es el siguiente bloque, aún no autorizado para implementación. UX09C: [cierre y pendientes](UX09C_VALIDATION.md). EV03–05 conservan sus alcances. Vista previa, estado comercial y condiciones cliente requieren asignación de contrato/entrega; pruebas multiempresa específicas y prepiloto pendientes. Ideas EV06–11 registradas como propuestas posteriores a EV05, sin aprobación de alcance, precio ni integraciones. No alterar reglas aprobadas ni iniciar siguiente bloque por el cierre documental.
+
+## EV02B simplificado — 2026-12-07
+Cuatro bloques aprobados: base técnica/Mi equipo, activación/PIN, atención y validación. Ver [plan EV02B](EV02B_SIMPLIFIED_PLAN.md). No gestionar dispositivos, sesiones configurables ni permisos avanzados. Validar identidad antes de modificar permisos; EV03–EV05 conservan alcance.

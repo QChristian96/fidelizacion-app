@@ -30,6 +30,11 @@ type RpcName =
   | 'award_stamp'
   | 'list_business_review_queue'
   | 'get_business_setup'
+  | 'list_employees'
+  | 'create_employee'
+  | 'disable_employee'
+  | 'issue_employee_invitation'
+  | 'reset_employee_access'
 
 export class RpcError extends Error {
   constructor(message: string, readonly code: string) { super(message); this.name = 'RpcError' }
@@ -188,3 +193,12 @@ export function identifyStampCustomer(businessId: string, code: string) {
 export function awardStamp(businessId: string, request: StampRequest) {
   return callRpc<{ operation_id: string; balance: number; idempotent_replay: boolean }>('award_stamp', { target_business_id: businessId, target_enrollment_id: request.enrollmentId, operation_kind: request.kind, consumption_amount: request.amount, request_key: request.requestKey })
 }
+
+export type EmployeeSummary = { id: string; name: string; status: 'PENDING' | 'ACTIVE' | 'DISABLED'; branch_name: string }
+export function listEmployees(businessId: string) { return callRpc<EmployeeSummary[]>('list_employees', { target_business_id: businessId }) }
+export function createEmployee(businessId: string, name: string, requestKey: string) { return callRpc<{id:string;status:EmployeeSummary['status'];idempotent_replay:boolean}>('create_employee', {target_business_id:businessId,employee_name:name,request_key:requestKey}) }
+export function disableEmployee(businessId: string, employeeId: string) { return callRpc<{id:string;status:'DISABLED'}>('disable_employee',{target_business_id:businessId,target_employee_id:employeeId}) }
+
+export function issueEmployeeInvitation(businessId:string,employeeId:string,token:string) { return callRpc<{employee_id:string;expires_at:string;idempotent_replay:boolean}>('issue_employee_invitation',{target_business_id:businessId,target_employee_id:employeeId,activation_token:token}) }
+
+export function resetEmployeeAccess(businessId:string,employeeId:string,token:string) { return callRpc<{employee_id:string;expires_at:string;idempotent_replay:boolean}>('reset_employee_access',{target_business_id:businessId,target_employee_id:employeeId,activation_token:token}) }

@@ -68,3 +68,6 @@ UX-06 fue aceptado por el responsable en prueba manual 04 (17/17 reportadas, run
 
 ## UX-08 — Cliente
 Aprobado tras manual 07 (15/15 reportadas, móvil independiente). Tarjeta y lista compactas con premio/meta reales, sin sellos/saldo ficticios, cuenta con lenguaje cotidiano y ayuda contextual; advertencia visible de sesión invitada y confirmación propia para cerrar sesión. Formulario de vinculación preservado pero no montado hasta recuperación efectiva en EV-04. Conservar acceso de propietario/admin y navegación móvil sin cubrir contenido final. No adelantar acumulación, identificación de caja, historial ni canje. Run #19 y #20 exitosos, UX-08 aceptado 18/18 reportadas; manual 08 y 09 aprobadas. Cierre técnico publicado por PR #7/run #22, F-03 10/10 reportadas; 147 comprobaciones manuales acumuladas. Autonomía y objetivos temporales pendientes de medir antes del piloto. EV-01.1 cerrada para desarrollo.
+
+## Ajuste EV02B aprobado (2026-12-07)
+En sustitución de la emisión de PIN por propietario: este comparte invitación individual y empleado crea su PIN en activación. Local principal por defecto, rol operativo fijo, restablecimiento/revocación por propietario, identidad dedicada y controles de sesión internos; sin módulo de dispositivos ni caja compartida. Ver [plan simplificado](EV02B_SIMPLIFIED_PLAN.md); mecanismo técnico aún pendiente de validación.

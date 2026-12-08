@@ -15,7 +15,7 @@ function readPending(key: string): StampRequest | null {
   return value
 }
 
-export function StampCheckout({ businessId, userId, rewardName, goal, eligible, disabled, visible = true }: { businessId: string; userId: string; rewardName: string; goal: number; eligible: boolean; disabled: boolean; visible?: boolean }) {
+export function StampCheckout({ businessId, userId, rewardName, goal, eligible, disabled, visible = true, identifyCustomer = identifyStampCustomer, awardCustomerStamp = awardStamp }: { businessId: string; userId: string; rewardName: string; goal: number; eligible: boolean; disabled: boolean; visible?: boolean; identifyCustomer?: typeof identifyStampCustomer; awardCustomerStamp?: typeof awardStamp }) {
   const storageKey = 'fideliza.stamp.'+userId+'.'+businessId
   const [initial] = useState(() => { try { return {pending: readPending(storageKey), error: ''} } catch { return {pending: null, error: 'No podemos leer las solicitudes guardadas. Revisa el almacenamiento del navegador.'} } })
   const [pending, setPending] = useState<StampRequest | null>(initial.pending)
@@ -35,16 +35,16 @@ export function StampCheckout({ businessId, userId, rewardName, goal, eligible, 
   const [error, setError] = useState(initial.error)
   const mutex = useRef(false)
   const identify = useCallback(async (value: string) => {
-    if (mutex.current) return
+    if (mutex.current || disabled || !eligible) return
     mutex.current = true
     setBusy(true); setCamera(false); setError('')
     try {
-      const data = await identifyStampCustomer(businessId,value)
+      const data = await identifyCustomer(businessId,value)
       if (!data.ok) { setError(data.error); return }
       setCustomer(data); setAmount(''); setVisit(false)
     } catch { setError('No pudimos identificar la tarjeta. Reintenta.') }
     finally { mutex.current = false; setBusy(false) }
-  }, [businessId])
+  }, [businessId, identifyCustomer, disabled, eligible])
   const onRead = useCallback((value: string) => { void identify(value) }, [identify])
   function next() { setCustomer(null); setResult(null); setCode(''); setAmount(''); setVisit(false); setError(''); setCamera(true) }
   async function submit() {
@@ -61,7 +61,7 @@ export function StampCheckout({ businessId, userId, rewardName, goal, eligible, 
         localStorage.setItem(storageKey, JSON.stringify(request))
         setPending(request); fresh = true
       }
-      const data = await awardStamp(businessId,request)
+      const data = await awardCustomerStamp(businessId,request)
       if (readPending(storageKey)?.requestKey === request.requestKey) localStorage.removeItem(storageKey)
       setPending(null); setResult(data); setCustomer(null)
     } catch (e) {
@@ -86,7 +86,7 @@ export function StampCheckout({ businessId, userId, rewardName, goal, eligible, 
         {!visit && <FormField label="Importe de compra (S/)" hint={customer.minimum_purchase_amount?'Compra mínima: S/ '+Number(customer.minimum_purchase_amount).toFixed(2):'Ingresa el importe real de la compra.'}><input className={inputClassName+' text-xl font-bold'} inputMode="decimal" value={amount} disabled={busy} onChange={e=>setAmount(e.target.value.replace(',','.'))}/></FormField>}
         <button disabled={busy || disabled || !eligible || !valid} className={primaryButtonClassName+' w-full gap-2'} onClick={()=>void submit()}><Icon name="plus"/>Agregar sello</button><button disabled={busy} className={secondaryButtonClassName+' w-full'} onClick={next}>Cambiar cliente</button></div>
       : camera && visible ? <CustomerQrScanner onRead={onRead} onClose={()=>setCamera(false)}/>
-      : <div className="space-y-3"><FormField label="Código de la tarjeta"><input className={inputClassName+' text-center text-xl tracking-widest'} inputMode="numeric" maxLength={6} value={code} onChange={e=>setCode(e.target.value.replace(/\D/g,''))}/></FormField><button disabled={busy || code.length!==6} className={primaryButtonClassName+' w-full'} onClick={()=>void identify(code)}>Identificar cliente</button><button disabled={busy} className={secondaryButtonClassName+' w-full gap-2'} onClick={()=>setCamera(true)}><Icon name="qr"/>Abrir cámara</button></div>}
+      : <div className="space-y-3"><FormField label="Código de la tarjeta"><input className={inputClassName+' text-center text-xl tracking-widest'} inputMode="numeric" maxLength={6} value={code} onChange={e=>setCode(e.target.value.replace(/\D/g,''))}/></FormField><button disabled={busy || disabled || !eligible || code.length!==6} className={primaryButtonClassName+' w-full'} onClick={()=>void identify(code)}>Identificar cliente</button><button disabled={busy || disabled || !eligible} className={secondaryButtonClassName+' w-full gap-2'} onClick={()=>setCamera(true)}><Icon name="qr"/>Abrir cámara</button></div>}
     </>}
     </div>}
   </section>

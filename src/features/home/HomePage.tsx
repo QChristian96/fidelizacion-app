@@ -28,6 +28,7 @@ export function HomePage() {
         <p className="text-sm leading-relaxed text-fidelia-muted">Utiliza el enlace o QR que te compartió el negocio. Si te dieron un código manual, también necesitarás su enlace.</p>
         <Link className={secondaryButtonClassName+' w-full'} to="/unirse">Obtener mi tarjeta</Link>
       </section>
+      <Link className="min-h-12 py-3 text-center text-sm font-semibold text-fidelia-brand" to="/empleado">Acceso de empleado</Link>
     </section>
   )
 }
