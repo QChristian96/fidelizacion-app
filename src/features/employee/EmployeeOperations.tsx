@@ -5,6 +5,7 @@ import { RpcError, redemptionArgs } from '../../integrations/supabase/rpc'
 import type { StampCustomer, StampRequest, RedemptionPreview, RedemptionRequest, RedemptionResult, PendingRedemption } from '../../integrations/supabase/rpc'
 import { RedemptionCheckout } from '../business/RedemptionCheckout'
 import { StampCheckout } from '../business/StampCheckout'
+import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { BottomSheet } from '../../components/BottomSheet'
 import { Alert, LoadingMessage, inputClassName, secondaryButtonClassName } from '../../components/ui'
 import { Icon } from '../../components/Icon'
@@ -21,6 +22,7 @@ export function EmployeeOperations({businessId,operationToken,onUnauthorized}:{b
   const [deliveries,setDeliveries]=useState<PendingRedemption[]|null>(null)
   const [deliveryError,setDeliveryError]=useState('')
   const [deliveryBusy,setDeliveryBusy]=useState(false)
+  const [deliveryTarget,setDeliveryTarget]=useState<PendingRedemption|null>(null)
   const deliveryMutex=useRef(false)
   const [invitation,setInvitation]=useState<Invitation|null>(null)
   const [inviteError,setInviteError]=useState('')
@@ -79,6 +81,7 @@ export function EmployeeOperations({businessId,operationToken,onUnauthorized}:{b
     try{
       const {error}=await getEmployeeClient().rpc('employee_deliver_reward_redemption',{target_business_id:businessId,target_redemption_id:id,operation_token:operationToken})
       if(error)handleError(error)
+      setDeliveryTarget(null)
       await loadDeliveries()
     }catch{setDeliveryError('No pudimos confirmar la entrega. Reintenta la misma operación.')}
     finally{deliveryMutex.current=false;setDeliveryBusy(false)}
@@ -127,9 +130,13 @@ export function EmployeeOperations({businessId,operationToken,onUnauthorized}:{b
       <div className="space-y-3">
         {deliveryError&&<Alert tone="warning">{deliveryError}</Alert>}
         <button type="button" className={secondaryButtonClassName+' w-full'} disabled={deliveryBusy} onClick={()=>void loadDeliveries()}>Actualizar</button>
-        {!deliveries&&!deliveryError?<LoadingMessage/>:deliveries?.length===0?<p className="text-sm text-fidelia-muted">No hay premios pendientes.</p>:deliveries?.map(item=><article key={item.redemption_id} className="space-y-2 rounded-xl border border-fidelia-line p-3"><h3 className="font-bold break-words">{item.reward_name}</h3><p className="text-sm text-fidelia-muted">Referencia: {item.receipt}</p><button type="button" className={secondaryButtonClassName+' w-full'} disabled={deliveryBusy} onClick={()=>{if(window.confirm('¿Confirmas que entregaste este premio?'))void deliver(item.redemption_id)}}>Confirmar entrega</button></article>)}
+        {!deliveries&&!deliveryError?<LoadingMessage/>:deliveries?.length===0?<p className="text-sm text-fidelia-muted">No hay premios pendientes.</p>:deliveries?.map(item=><article key={item.redemption_id} className="space-y-2 rounded-xl border border-fidelia-line p-3"><h3 className="font-bold break-words">{item.reward_name}</h3><p className="text-sm text-fidelia-muted">Referencia: {item.receipt}</p><button type="button" className={secondaryButtonClassName+' w-full'} disabled={deliveryBusy} onClick={()=>setDeliveryTarget(item)}>Confirmar entrega</button></article>)}
       </div>
     </BottomSheet>
+    <ConfirmDialog open={!!deliveryTarget} title="Confirmar entrega" confirmLabel="Confirmar entrega" busy={deliveryBusy} onCancel={()=>{if(!deliveryMutex.current)setDeliveryTarget(null)}} onConfirm={()=>{if(deliveryTarget)void deliver(deliveryTarget.redemption_id)}}>
+      <p>¿Confirmas que entregaste {deliveryTarget?.reward_name}?</p>
+      {deliveryError&&<Alert tone="warning">{deliveryError}</Alert>}
+    </ConfirmDialog>
     <BottomSheet open={inviteOpen} title="Invitar cliente" onClose={closeInvitation}>
       {inviteError?<Alert tone="warning">{inviteError}</Alert>:!invitation?<LoadingMessage/>:<div className="space-y-3 text-center">
         <p className="text-sm text-fidelia-muted">Tu cliente escanea con su celular y obtiene su tarjeta gratis.</p>
