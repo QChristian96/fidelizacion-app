@@ -35,6 +35,9 @@ type RpcName =
   | 'disable_employee'
   | 'issue_employee_invitation'
   | 'reset_employee_access'
+  | 'get_employee_invitation'
+  | 'prepare_employee_invitation'
+  | 'create_employee_with_invitation'
 
 export class RpcError extends Error {
   constructor(message: string, readonly code: string) { super(message); this.name = 'RpcError' }
@@ -194,7 +197,7 @@ export function awardStamp(businessId: string, request: StampRequest) {
   return callRpc<{ operation_id: string; balance: number; idempotent_replay: boolean }>('award_stamp', { target_business_id: businessId, target_enrollment_id: request.enrollmentId, operation_kind: request.kind, consumption_amount: request.amount, request_key: request.requestKey })
 }
 
-export type EmployeeSummary = { id: string; name: string; status: 'PENDING' | 'ACTIVE' | 'DISABLED'; branch_name: string }
+export type EmployeeSummary = { id: string; name: string; status: 'PENDING' | 'ACTIVE' | 'DISABLED'; branch_name: string; invitation_state?: 'NONE'|'EXPIRED'|'LEGACY'|'READY' }
 export function listEmployees(businessId: string) { return callRpc<EmployeeSummary[]>('list_employees', { target_business_id: businessId }) }
 export function createEmployee(businessId: string, name: string, requestKey: string) { return callRpc<{id:string;status:EmployeeSummary['status'];idempotent_replay:boolean}>('create_employee', {target_business_id:businessId,employee_name:name,request_key:requestKey}) }
 export function disableEmployee(businessId: string, employeeId: string) { return callRpc<{id:string;status:'DISABLED'}>('disable_employee',{target_business_id:businessId,target_employee_id:employeeId}) }
@@ -202,3 +205,8 @@ export function disableEmployee(businessId: string, employeeId: string) { return
 export function issueEmployeeInvitation(businessId:string,employeeId:string,token:string) { return callRpc<{employee_id:string;expires_at:string;idempotent_replay:boolean}>('issue_employee_invitation',{target_business_id:businessId,target_employee_id:employeeId,activation_token:token}) }
 
 export function resetEmployeeAccess(businessId:string,employeeId:string,token:string) { return callRpc<{employee_id:string;expires_at:string;idempotent_replay:boolean}>('reset_employee_access',{target_business_id:businessId,target_employee_id:employeeId,activation_token:token}) }
+
+export type EmployeeInvitation = {token:string;expires_at:string}
+export function getEmployeeInvitation(businessId:string,employeeId:string) { return callRpc<EmployeeInvitation|null>('get_employee_invitation',{target_business_id:businessId,target_employee_id:employeeId}) }
+export function prepareEmployeeInvitation(businessId:string,employeeId:string,nonce:string,reset:boolean) { return callRpc<EmployeeInvitation>('prepare_employee_invitation',{target_business_id:businessId,target_employee_id:employeeId,request_nonce:nonce,reset_access:reset}) }
+export function createEmployeeWithInvitation(businessId:string,name:string,key:string) { return callRpc<{employee:EmployeeSummary;invitation:EmployeeInvitation|null}>('create_employee_with_invitation',{target_business_id:businessId,employee_name:name,request_key:key}) }

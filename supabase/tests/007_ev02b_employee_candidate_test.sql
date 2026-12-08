@@ -133,5 +133,24 @@ select ok(not has_function_privilege('anon','public.employee_award_stamp(uuid,uu
 select ok(not has_function_privilege('anon','public.employee_get_checkout(uuid,text)','execute'),'anon no consulta atención');
 select ok(not has_function_privilege('anon','public.employee_identify_stamp_customer(uuid,text,text)','execute'),'anon no identifica cliente');
 
+
+-- Recoverable invitation contract: privileged key, atomic creation, stable recovery, tenant isolation.
+select ok(not has_table_privilege('authenticated','private.employee_invitation_keys','select'),'clave HMAC no accesible');
+select ok(not has_function_privilege('authenticated','private.employee_invitation_token(uuid)','execute'),'derivación privada');
+select ok(not has_function_privilege('anon','public.get_employee_invitation(uuid,uuid)','execute'),'anon no recupera invitación');
+set local role authenticated;
+set local request.jwt.claim.sub='b1200000-0000-0000-0000-000000000002';
+set local request.jwt.claims='{"sub":"b1200000-0000-0000-0000-000000000002","role":"authenticated","is_anonymous":false}';
+insert into ev02b_state select 'ux_create',public.create_employee_with_invitation((select value::uuid from ev02b_state where key='business'),'UX prueba','b2200000-0000-4000-8000-000000000099')::text;
+select ok((select value::jsonb->'invitation'->>'token' from ev02b_state where key='ux_create') ~ '^[0-9a-f]{64}
+rollback;
+,'alta emite token');
+select is(public.create_employee_with_invitation((select value::uuid from ev02b_state where key='business'),'UX prueba','b2200000-0000-4000-8000-000000000099'),(select value::jsonb from ev02b_state where key='ux_create'),'alta reintento idéntico');
+select is(public.get_employee_invitation((select value::uuid from ev02b_state where key='business'),(select (value::jsonb->'employee'->>'id')::uuid from ev02b_state where key='ux_create')),(select value::jsonb->'invitation' from ev02b_state where key='ux_create'),'recuperación estable');
+set local request.jwt.claim.sub='b1300000-0000-0000-0000-000000000003';
+set local request.jwt.claims='{"sub":"b1300000-0000-0000-0000-000000000003","role":"authenticated","is_anonymous":false}';
+select throws_ok($q$select public.get_employee_invitation((select value::uuid from ev02b_state where key='business'),(select (value::jsonb->'employee'->>'id')::uuid from ev02b_state where key='ux_create'))$q$,'42501',null,'tercero no recupera');
+reset role;
+
 select * from finish();
 rollback;
