@@ -16,7 +16,7 @@ type Props = {
   inspect?: typeof inspectRedemption
   confirm?: typeof confirmRedemption
 }
-const parse = (value: string) => /^[0-9a-f]{64}$/i.test(value) ? value.toLowerCase() : null
+const parse = (value: string) => value.match(/^fideliza:redemption:([0-9a-f]{64})$/i)?.[1].toLowerCase() ?? null
 export function RedemptionCheckout({businessId, enabled, open, onClose, onConfirmed, inspect = inspectRedemption, confirm = confirmRedemption}: Props) {
   const [camera,setCamera] = useState(false)
   const [code,setCode] = useState('')
