@@ -142,7 +142,15 @@ set local role authenticated;
 set local request.jwt.claim.sub='b1200000-0000-0000-0000-000000000002';
 set local request.jwt.claims='{"sub":"b1200000-0000-0000-0000-000000000002","role":"authenticated","is_anonymous":false}';
 insert into ev02b_state select 'ux_create',public.create_employee_with_invitation((select value::uuid from ev02b_state where key='business'),'UX prueba','b2200000-0000-4000-8000-000000000099')::text;
-select ok((select value::jsonb->'invitation'->>'token' from ev02b_state where key='ux_create') ~ '^[0-9a-f]{64}
+select ok((select value::jsonb->'invitation'->>'token' from ev02b_state where key='ux_create') ~ '^[0-9a-f]{64}'alta emite token');
+select is(public.create_employee_with_invitation((select value::uuid from ev02b_state where key='business'),'UX prueba','b2200000-0000-4000-8000-000000000099'),(select value::jsonb from ev02b_state where key='ux_create'),'alta reintento idéntico');
+select is(public.get_employee_invitation((select value::uuid from ev02b_state where key='business'),(select (value::jsonb->'employee'->>'id')::uuid from ev02b_state where key='ux_create')),(select value::jsonb->'invitation' from ev02b_state where key='ux_create'),'recuperación estable');
+set local request.jwt.claim.sub='b1300000-0000-0000-0000-000000000003';
+set local request.jwt.claims='{"sub":"b1300000-0000-0000-0000-000000000003","role":"authenticated","is_anonymous":false}';
+select throws_ok($q$select public.get_employee_invitation((select value::uuid from ev02b_state where key='business'),(select (value::jsonb->'employee'->>'id')::uuid from ev02b_state where key='ux_create'))$q$,'42501',null,'tercero no recupera');
+reset role;
+
+select * from finish();
 rollback;
 ,'alta emite token');
 select is(public.create_employee_with_invitation((select value::uuid from ev02b_state where key='business'),'UX prueba','b2200000-0000-4000-8000-000000000099'),(select value::jsonb from ev02b_state where key='ux_create'),'alta reintento idéntico');
