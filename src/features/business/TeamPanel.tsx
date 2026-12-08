@@ -5,7 +5,7 @@ import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { BottomSheet } from '../../components/BottomSheet'
 import { Icon } from '../../components/Icon'
 import { Alert, FormField, LoadingMessage, inputClassName, primaryButtonClassName, secondaryButtonClassName } from '../../components/ui'
-import { createEmployee, disableEmployee, listEmployees, issueEmployeeInvitation, isDefinitiveInputError } from '../../integrations/supabase/rpc'
+import { createEmployee, disableEmployee, listEmployees, issueEmployeeInvitation, resetEmployeeAccess, isDefinitiveInputError } from '../../integrations/supabase/rpc'
 import { randomAccessToken } from '../employee/employeeTokens'
 import type { EmployeeSummary } from '../../integrations/supabase/rpc'
 
@@ -21,7 +21,7 @@ export function TeamPanel({ businessId, eligible }: { businessId: string; eligib
   const [invite, setInvite] = useState<{url:string;expires:string;qr:string|null}|null>(null)
   const [confirmation,setConfirmation]=useState<{employee:EmployeeSummary;action:'disable'|'issue'}|null>(null)
   const [copied, setCopied] = useState(false)
-  const invitationAttempt = useRef<{employeeId:string;token:string}|null>(null)
+  const invitationAttempt = useRef<{employeeId:string;token:string;reset:boolean}|null>(null)
   const [busy, setBusy] = useState(false)
   const busyRef = useRef(false)
   const pending = useRef<{ name: string; key: string } | null>(null)
@@ -62,16 +62,11 @@ export function TeamPanel({ businessId, eligible }: { businessId: string; eligib
     if (busyRef.current || !eligible) return
     const retry = invitationAttempt.current?.employeeId === employee.id ? invitationAttempt.current : null
     setConfirmation(null)
-    const attempt = retry ?? {employeeId:employee.id, token:randomAccessToken()}
+    const attempt = retry ?? {employeeId:employee.id, token:randomAccessToken(),reset:employee.status==='ACTIVE'}
     invitationAttempt.current = attempt
     busyRef.current = true; setBusy(true); setSheetError(''); setInvite(null); setCopied(false)
     try {
-      // A reset is intentionally fail-closed. Do not repeat disable on issuance retry.
-      if (employee.status === 'ACTIVE' && !retry) {
-        await disableEmployee(businessId, employee.id)
-        setSheet({...employee,status:'DISABLED'})
-      }
-      const result = await issueEmployeeInvitation(businessId, employee.id, attempt.token)
+      const result = await (attempt.reset ? resetEmployeeAccess : issueEmployeeInvitation)(businessId, employee.id, attempt.token)
       invitationAttempt.current = null
       setSheet({...employee,status:'PENDING'})
       const url=window.location.origin+'/empleado#activar='+attempt.token
@@ -81,9 +76,7 @@ export function TeamPanel({ businessId, eligible }: { businessId: string; eligib
       reload()
     } catch (error) {
       if (isDefinitiveInputError(error)) invitationAttempt.current = null
-      // An uncertain disable must not be repeated blindly against a new activation.
-      if (employee.status==='ACTIVE') { invitationAttempt.current=null; setSheet(null); reload(); setNotice('No pudimos confirmar el restablecimiento. Actualiza el equipo antes de continuar.') }
-      else setSheetError('No pudimos confirmar la invitación. Reintenta o actualiza el estado del empleado.')
+      setSheetError('No pudimos confirmar la invitación. Reintenta la misma solicitud o actualiza el equipo.')
     } finally { busyRef.current = false; setBusy(false) }
   }
   async function copyInvitation() {
