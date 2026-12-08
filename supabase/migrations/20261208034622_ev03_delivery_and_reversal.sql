@@ -127,3 +127,39 @@ $$;
 revoke all on function private.pending_redemption_rows(uuid,uuid),private.deliver_redemption_core(uuid,uuid,uuid,uuid) from public,anon,authenticated;
 revoke all on function public.list_pending_redemptions(uuid),public.employee_list_pending_redemptions(uuid,text),public.get_my_redemptions(uuid),public.deliver_reward_redemption(uuid,uuid),public.employee_deliver_reward_redemption(uuid,uuid,text),public.reverse_reward_redemption(uuid,uuid,text,uuid) from public,anon,authenticated;
 grant execute on function public.list_pending_redemptions(uuid),public.employee_list_pending_redemptions(uuid,text),public.get_my_redemptions(uuid),public.deliver_reward_redemption(uuid,uuid),public.employee_deliver_reward_redemption(uuid,uuid,text),public.reverse_reward_redemption(uuid,uuid,text,uuid) to authenticated;
+
+-- Read-only reconciliation of an uncertain confirmation. No capability is retained
+-- on the device. The request key is scoped to the original accounting actor.
+create function private.recover_redemption_core(bid uuid,req uuid,aid uuid,member uuid,branch_filter uuid)
+returns jsonb language plpgsql stable set search_path='' as $$
+declare d private.redemptions%rowtype;
+begin
+ if req is null or aid is null or member is null then raise exception 'Solicitud inválida.' using errcode='22023'; end if;
+ select * into d from private.redemptions
+ where business_id=bid and request_key=req and authorization_id=aid
+ and actor_membership_id=member and (branch_filter is null or branch_id=branch_filter);
+ if not found then return null; end if;
+ return jsonb_build_object('ok',true,'redemption_id',d.id,'status',d.status,
+ 'balance',d.balance_after,'available_quantity',d.stock_after,'idempotent_replay',true);
+end;
+$$;
+create function public.recover_reward_redemption(target_business_id uuid,target_request_key uuid,target_authorization_id uuid)
+returns jsonb language plpgsql volatile security definer set search_path='' as $$
+declare member uuid;
+begin
+ member:=private.redemption_owner_member(target_business_id);
+ return private.recover_redemption_core(target_business_id,target_request_key,target_authorization_id,member,null);
+end;
+$$;
+create function public.employee_recover_reward_redemption(target_business_id uuid,target_request_key uuid,target_authorization_id uuid,operation_token text)
+returns jsonb language plpgsql volatile security definer set search_path='' as $$
+declare e private.employees%rowtype; member uuid;
+begin
+ e:=private.require_employee_operation(target_business_id,operation_token);
+ member:=private.employee_accounting_membership(e);
+ return private.recover_redemption_core(target_business_id,target_request_key,target_authorization_id,member,e.branch_id);
+end;
+$$;
+revoke all on function private.recover_redemption_core(uuid,uuid,uuid,uuid,uuid) from public,anon,authenticated;
+revoke all on function public.recover_reward_redemption(uuid,uuid,uuid),public.employee_recover_reward_redemption(uuid,uuid,uuid,text) from public,anon,authenticated;
+grant execute on function public.recover_reward_redemption(uuid,uuid,uuid),public.employee_recover_reward_redemption(uuid,uuid,uuid,text) to authenticated;
