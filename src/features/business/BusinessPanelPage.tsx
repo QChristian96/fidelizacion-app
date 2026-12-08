@@ -290,7 +290,7 @@ function BusinessDashboard({ businessId }: { businessId: string }) {
         {setup.reward && <section className="grid gap-2 rounded-[20px] border border-fidelia-line bg-white p-4"><h2 className="text-lg font-bold">Reglas del programa</h2><p className="text-sm">Un sello por compra válida.</p><p className="text-sm text-fidelia-muted">{setup.program?.rules_locked ? 'Meta y condiciones protegidas por afiliaciones anteriores.' : 'Puedes ajustar las reglas antes de afiliar clientes.'}</p></section>}
       </div>
       <div className={section === 'premios' ? 'space-y-3' : 'hidden'} inert={section !== 'premios'}>
-        {session && <OwnerRewardCatalog businessId={businessId} userId={session.user.id} visible={section === 'premios'} canManage={canPrepare} hasInitial={!!setup.reward} canDeliver={setup.business.status === 'ACTIVE'} operating={operating} beginOperation={beginOperation} endOperation={endOperation} onSaved={loadSetup} />}
+        {session && <OwnerRewardCatalog businessId={businessId} userId={session.user.id} visible={section === 'premios'} canManage={canPrepare} hasInitial={!!setup.reward} initialStock={setup.reward?.available_quantity} initialVersion={setup.reward?.version} canDeliver={setup.business.status === 'ACTIVE'} operating={operating} beginOperation={beginOperation} endOperation={endOperation} onSaved={loadSetup} />}
         <InventorySection visible={section === 'premios'} businessId={businessId} canReplenish={canPrepare && setup.reward?.is_active === true} onSaved={loadSetup} controls={controls} />
       </div>
 
