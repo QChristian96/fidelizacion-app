@@ -11,6 +11,8 @@ import type {
 } from './types'
 
 type RpcName =
+  | 'inspect_reward_redemption'
+  | 'confirm_reward_redemption'
   | 'get_my_rewards'
   | 'authorize_reward_redemption'
   | 'cancel_reward_authorization'
@@ -269,4 +271,17 @@ export function cancelRewardAuthorization(businessId: string, authorizationId: s
 }
 export function getMyRedemptions(businessId: string) {
   return callRpc<CustomerRedemption[]>('get_my_redemptions', { target_business_id: businessId })
+}
+
+export type RedemptionPreview = { ok: true; authorization_id: string; reward_name: string; cost: number; balance: number; remaining_balance: number; expires_at: string } | { ok: false; error: string }
+export type RedemptionRequest = { code: string; authorizationId: string; key: string; deliverNow: boolean }
+export type RedemptionResult = { ok: true; redemption_id: string; status: 'CONFIRMED' | 'DELIVERED' | 'REVERSED'; balance: number; available_quantity: number; idempotent_replay: boolean } | { ok: false; error: string }
+export function inspectRedemption(businessId: string, code: string) {
+  return callRpc<RedemptionPreview>('inspect_reward_redemption', { target_business_id: businessId, redemption_code: code })
+}
+export function redemptionArgs(businessId: string, request: RedemptionRequest) {
+  return { target_business_id: businessId, redemption_code: request.code, expected_authorization_id: request.authorizationId, request_key: request.key, deliver_now: request.deliverNow }
+}
+export function confirmRedemption(businessId: string, request: RedemptionRequest) {
+  return callRpc<RedemptionResult>('confirm_reward_redemption', redemptionArgs(businessId, request))
 }
