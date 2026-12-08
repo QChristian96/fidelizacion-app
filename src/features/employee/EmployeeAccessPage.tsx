@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router'
+import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { Alert, FormField, inputClassName, primaryButtonClassName, secondaryButtonClassName } from '../../components/ui'
 import { getEmployeeClient } from '../../integrations/supabase/client'
 import { EmployeeOperations } from './EmployeeOperations'
@@ -20,6 +21,7 @@ export function EmployeeAccessPage() {
   const [activating, setActivating] = useState(() => Boolean(initialInvitation()))
   const [pin, setPin] = useState('')
   const [confirmation, setConfirmation] = useState('')
+  const [replaceConfirm,setReplaceConfirm]=useState(false)
   const [access, setAccess] = useState<Access | null>(null)
   const [operation, setOperation] = useState('')
   const [error, setError] = useState('')
@@ -139,9 +141,10 @@ export function EmployeeAccessPage() {
           <button className={primaryButtonClassName+' w-full'} type="submit" disabled={busy}>{busy?'Verificando…':activating?'Activar acceso':'Ingresar'}</button>
         </form>
         {activating ? <button className={secondaryButtonClassName+' w-full'} type="button" disabled={busy} onClick={()=>{setActivating(false);setPin('');setConfirmation('');setError('')}}>Ya tengo acceso</button> : <button className={secondaryButtonClassName+' w-full'} type="button" disabled={busy} onClick={()=>setActivating(true)}>Activar nuevo acceso</button>}
-        {activating && <button className={secondaryButtonClassName+' w-full'} type="button" disabled={busy} onClick={()=>{if(window.confirm('¿Reemplazar el acceso de empleado guardado en este navegador? Necesitarás una invitación nueva.')) void newAccess()}}>Usar una invitación de reemplazo</button>}
+        {activating && <button className={secondaryButtonClassName+' w-full'} type="button" disabled={busy} onClick={()=>setReplaceConfirm(true)}>Usar una invitación de reemplazo</button>}
         <Link className="block min-h-12 py-3 text-center text-sm font-semibold text-fidelia-brand" to="/">Volver al inicio</Link>
       </section>}
     </main>
+    <ConfirmDialog open={replaceConfirm} title="Reemplazar acceso" confirmLabel="Continuar" destructive busy={busy} onCancel={()=>setReplaceConfirm(false)} onConfirm={()=>{setReplaceConfirm(false);void newAccess()}}>Se cerrará el acceso de empleado guardado en este navegador. Necesitarás una invitación nueva. No afecta tu cuenta de propietario ni tus tarjetas de cliente.</ConfirmDialog>
   </div>
 }

@@ -54,3 +54,7 @@ Referencias: https://supabase.com/docs/guides/auth/sessions ; https://supabase.c
 
 ## EV02B.3 — Corrección de compilación de atención
 - Run #48 (47956023724), f90a6ca: database success, 315/315 pgTAP y 99/99 runner; verify failure por TS2339 en EmployeeOperations.tsx (PromiseLike no expone catch). Se sustituye la cadena por async/await con try/catch y se conserva cancelación lógica, validación de acceso y tratamiento de errores. Lint/build omitidos por fallo de typecheck. Corrección pendiente CI; no merge/deploy. EV02B.4 sigue pendiente: expiración servidor, carreras de revocación/activación, aislamiento, QR de activación, confirmaciones y recuperación, pruebas navegador y advisors.
+
+## EV02B.4 — Ajustes UX y recuperación de estado
+- Run #49 (47956786807), 8d773ea: verify/database success, 315/315 pgTAP, 99/99 runner, Data API sin esquema private; remoto omitido.
+- QR de activación individual generado localmente mediante dependencia qrcode existente; enlace disponible si falla QR. ConfirmDialog propio sustituye confirmaciones nativas de equipo y reemplazo de acceso. Ante baja/reset activo incierto se cierra detalle, se bloquean cambios y se exige actualizar estado antes de continuar; se evita repetir automáticamente la baja. No constituye reset atómico ni garantiza recuperación entre pestañas. CI y pruebas navegador pendientes. Siguiente incremento: migración versionada de inactividad servidor y reset atómico, pruebas de carreras/aislamiento y revisión de permisos. No merge/deploy.
