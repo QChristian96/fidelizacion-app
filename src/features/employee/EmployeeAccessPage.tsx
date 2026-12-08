@@ -17,6 +17,7 @@ function initialInvitation() {
 }
 
 export function EmployeeAccessPage() {
+  const [directInvitation, setDirectInvitation] = useState(() => Boolean(initialInvitation()))
   const [invitation, setInvitation] = useState(initialInvitation)
   const [activating, setActivating] = useState(() => Boolean(initialInvitation()))
   const [pin, setPin] = useState('')
@@ -65,7 +66,11 @@ export function EmployeeAccessPage() {
     event.preventDefault()
     if (running.current) return
     if (!/^\d{6}$/.test(pin)) { setError('Ingresa un PIN de seis dígitos.'); return }
-    if (activating && (!isAccessToken(invitation) || pin !== confirmation || /^(\d)\1{5}$/.test(pin) || ['123456','654321','012345'].includes(pin))) { setError('Revisa el código de invitación y elige un PIN válido que coincida en ambos campos.'); return }
+    if (activating) {
+      if (!isAccessToken(invitation)) { setError('El código de activación no es válido. Abre la invitación que te compartió el propietario.'); return }
+      if (/^(\d)\1{5}$/.test(pin) || ['123456','654321','012345'].includes(pin)) { setError('Elige un PIN distinto de los números iguales o de las secuencias 123456, 654321 y 012345.'); return }
+      if (pin !== confirmation) { setError('Los PIN no coinciden. Vuelve a confirmar tu PIN.'); return }
+    }
     running.current = true; setBusy(true); setError('')
     try {
       const client = getEmployeeClient()
@@ -89,7 +94,7 @@ export function EmployeeAccessPage() {
         const activated = await client.rpc('activate_employee', { activation_token: invitation, pin, browser_secret: secret })
         if (activated.error) throw new Error('activation')
         if (!activated.data?.ok) { setError('No pudimos activar la invitación. Comprueba su vigencia o solicita una nueva.'); return }
-        setActivating(false); setInvitation(''); setConfirmation('')
+        setActivating(false); setDirectInvitation(false); setInvitation(''); setConfirmation('')
       }
       const token = randomAccessToken()
       const unlocked = await client.rpc('unlock_employee', { pin, browser_secret: secret, operation_token: token })
@@ -132,15 +137,16 @@ export function EmployeeAccessPage() {
         <EmployeeOperations businessId={access.business_id} operationToken={operation} onUnauthorized={onUnauthorized}/>
         <button className={secondaryButtonClassName+' w-full'} type="button" onClick={()=>void lock()}>Bloquear acceso</button>
       </section> : <section className="space-y-3 rounded-[20px] border border-fidelia-line bg-white p-4">
-        <h1 className="text-2xl font-bold">{activating?'Activar acceso':'Acceso de empleado'}</h1>
-        <p className="text-sm text-fidelia-muted">{activating?'Crea tu PIN personal.':'Ingresa tu PIN en este navegador.'}</p>
-        <form className="space-y-3" onSubmit={submit}>
-          {activating && <FormField label="Código de activación"><input className={inputClassName} value={invitation} onChange={e=>setInvitation(e.target.value.trim())} autoComplete="off" spellCheck={false} maxLength={64} required disabled={busy}/></FormField>}
-          <FormField label={activating?'Nuevo PIN':'PIN personal'}><input className={inputClassName} type="password" inputMode="numeric" autoComplete="off" pattern="[0-9]{6}" maxLength={6} required value={pin} disabled={busy} onChange={e=>setPin(e.target.value.replace(/\D/g,''))}/></FormField>
-          {activating && <FormField label="Repite tu PIN"><input className={inputClassName} type="password" inputMode="numeric" autoComplete="off" pattern="[0-9]{6}" maxLength={6} required value={confirmation} disabled={busy} onChange={e=>setConfirmation(e.target.value.replace(/\D/g,''))}/></FormField>}
-          <button className={primaryButtonClassName+' w-full'} type="submit" disabled={busy}>{busy?'Verificando…':activating?'Activar acceso':'Ingresar'}</button>
+        <h1 className="text-2xl font-bold">{activating?'¡Bienvenido!':'Acceso de empleado'}</h1>
+        <p className="text-sm text-fidelia-muted">{activating?'Crea tu PIN personal para comenzar a atender clientes.':'Ingresa tu PIN de 6 dígitos en este navegador.'}</p>
+        <form className="space-y-3" onSubmit={submit} noValidate>
+          {activating && !directInvitation && <FormField label="Código de activación" hint="Pega el código de 64 caracteres de tu invitación o abre el enlace que te compartieron."><input className={inputClassName} value={invitation} onChange={e=>setInvitation(e.target.value.trim())} autoComplete="off" spellCheck={false} maxLength={64} required disabled={busy}/></FormField>}
+          <FormField label={activating?'Crea tu PIN de 6 dígitos':'PIN de 6 dígitos'} hint={activating?'Evita seis números iguales o las secuencias 123456, 654321 y 012345.':undefined}><input className={inputClassName} type="password" inputMode="numeric" autoComplete="off" pattern="[0-9]{6}" maxLength={6} required value={pin} disabled={busy} onChange={e=>setPin(e.target.value.replace(/\D/g,''))}/></FormField>
+          {activating && <FormField label="Confirma tu PIN"><input className={inputClassName} type="password" inputMode="numeric" autoComplete="off" pattern="[0-9]{6}" maxLength={6} required value={confirmation} disabled={busy} onChange={e=>setConfirmation(e.target.value.replace(/\D/g,''))}/></FormField>}
+          <button className={primaryButtonClassName+' w-full'} type="submit" disabled={busy}>{busy?'Verificando…':activating?'Activar y comenzar':'Ingresar'}</button>
         </form>
-        {activating ? <button className={secondaryButtonClassName+' w-full'} type="button" disabled={busy} onClick={()=>{setActivating(false);setPin('');setConfirmation('');setError('')}}>Ya tengo acceso</button> : <button className={secondaryButtonClassName+' w-full'} type="button" disabled={busy} onClick={()=>setActivating(true)}>Activar nuevo acceso</button>}
+        {activating ? <button className={secondaryButtonClassName+' w-full'} type="button" disabled={busy} onClick={()=>{setActivating(false);setDirectInvitation(false);setInvitation('');setPin('');setConfirmation('');setError('')}}>Ya tengo acceso</button> : <button className={secondaryButtonClassName+' w-full'} type="button" disabled={busy} onClick={()=>setActivating(true)}>Activar nuevo acceso</button>}
+        {activating && <p className="text-center text-xs text-fidelia-muted">Tu PIN es personal y privado.</p>}
         {activating && <button className={secondaryButtonClassName+' w-full'} type="button" disabled={busy} onClick={()=>setReplaceConfirm(true)}>Usar una invitación de reemplazo</button>}
         <Link className="block min-h-12 py-3 text-center text-sm font-semibold text-fidelia-brand" to="/">Volver al inicio</Link>
       </section>}
