@@ -32,3 +32,10 @@ Pruebas nuevas para doble canje, última unidad simultánea, saldo insuficiente,
 - RPC tipadas de catálogo, inventario, entrega y reversión en rpc.ts; OwnerRewardCatalog.tsx integrado en Tarjeta → Premios de BusinessPanelPage. Formularios BottomSheet, catálogo bajo demanda, costo protegido, premio inicial no ocultable y reposición histórica conservada. Entregas pendientes y reversión con motivo.
 - Solicitudes nuevas persistidas por usuario/negocio, replay con mismo payload y clave, eventos storage/focus y Web Locks cuando disponible; fallback sin exclusión garantizada entre pestañas. La reposición inicial mantiene su journal anterior. Refresco del catálogo ante cambios de stock o versión inicial. Commits cbadfa920, e858f033, 006834af, f03899a y aa0b515.
 - Candidato no validado: pendientes typecheck, lint, build, pruebas de recuperación (incluidas pestañas y respuestas inciertas), accesibilidad y responsive. Sin nuevas dependencias, cambios de migraciones, merge ni despliegue.
+
+## EV03.4B–D — Candidato integrado (alcance congelado)
+- Cliente: saldo e identificación existentes, catálogo múltiple, autorización de 60 s, QR de canje separado, alternativa manual, cancelación y pendientes de recoger.
+- Atención: componente RedemptionCheckout compartido, permisos de propietario y sesión separada del empleado, confirmación inmediata o diferida, entrega posterior con ConfirmDialog.
+- Recuperación: RPC de solo lectura limitada a negocio, actor, autorización y solicitud, con sucursal para empleado. El registro local conserva identificadores, no el código temporal. Una consulta nula no prueba que la operación no se ejecutó; mantener advertencia y no duplicar entrega. Pendiente validar salida de este escenario y concurrencia.
+- Commits de integración: 4db096de, 6d3d549, a85916f, 352e766, f626909, d994c3a, c284c61, 64ecf9b, bd408aa, a871864, 4103e1d, 3f2519d, b42f2f7, ee61a10, 87a4f11, 66b3b94.
+- Alcance congelado por el responsable: corregir solo fallos concretos, verificar CI y pruebas focalizadas. No rediseño ni ampliación funcional. Candidato no validado; no merge, migraciones remotas ni deploy.
