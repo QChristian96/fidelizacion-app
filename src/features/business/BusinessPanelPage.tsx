@@ -1,6 +1,7 @@
 import QRCode from 'qrcode'
 import { AccessHeading } from '../../components/AccessHeading'
 import { StampCheckout } from './StampCheckout'
+import { OwnerRewardCatalog } from './OwnerRewardCatalog'
 import { OwnerActivity, OwnerBusiness } from './OwnerOverview'
 import { Icon } from '../../components/Icon'
 import type { IconName } from '../../components/Icon'
@@ -289,14 +290,8 @@ function BusinessDashboard({ businessId }: { businessId: string }) {
         {setup.reward && <section className="grid gap-2 rounded-[20px] border border-fidelia-line bg-white p-4"><h2 className="text-lg font-bold">Reglas del programa</h2><p className="text-sm">Un sello por compra válida.</p><p className="text-sm text-fidelia-muted">{setup.program?.rules_locked ? 'Meta y condiciones protegidas por afiliaciones anteriores.' : 'Puedes ajustar las reglas antes de afiliar clientes.'}</p></section>}
       </div>
       <div className={section === 'premios' ? 'space-y-3' : 'hidden'} inert={section !== 'premios'}>
-        <section className="grid gap-3 rounded-[20px] border border-fidelia-line bg-white p-4">
-          {setup.reward ? <>
-            <div className="flex items-center gap-3"><span className="grid size-12 shrink-0 place-items-center rounded-xl bg-fidelia-mint text-fidelia-brand"><Icon name="gift" className="size-6"/></span><div className="min-w-0 flex-1"><h2 className="break-words font-bold">{setup.reward.name}</h2><p className="text-sm text-fidelia-muted">{setup.reward.cost} sellos · {setup.reward.is_active?'Visible':'No disponible'}</p></div></div>
-            <div className="flex items-center justify-between gap-2 border-t border-fidelia-line pt-3"><div className="min-w-0"><p className="text-xs text-fidelia-muted">Disponibles</p><p className="break-words text-2xl font-bold">{setup.reward.available_quantity}</p></div>{setup.reward.available_quantity===0 && <span className="rounded-lg bg-amber-50 px-2 py-1 text-xs font-semibold text-amber-900">Agotado</span>}</div>
-          </> : <p className="text-sm text-fidelia-muted">Primero configura tu tarjeta para registrar un premio.</p>}
-          <InventorySection visible={section === 'premios'} businessId={businessId} canReplenish={['PENDING', 'ACTIVE'].includes(setup.business.status) && setup.reward?.is_active === true} onSaved={loadSetup} controls={controls} />
-        </section>
-        <p className="text-xs text-fidelia-muted">Por ahora puedes administrar el inventario de tu primer premio. Los premios adicionales y canjes se habilitarán en una próxima entrega.</p>
+        {session && <OwnerRewardCatalog businessId={businessId} userId={session.user.id} visible={section === 'premios'} canManage={canPrepare} hasInitial={!!setup.reward} canDeliver={setup.business.status === 'ACTIVE'} operating={operating} beginOperation={beginOperation} endOperation={endOperation} onSaved={loadSetup} />}
+        <InventorySection visible={section === 'premios'} businessId={businessId} canReplenish={canPrepare && setup.reward?.is_active === true} onSaved={loadSetup} controls={controls} />
       </div>
 
     </section>
