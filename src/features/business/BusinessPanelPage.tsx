@@ -282,7 +282,7 @@ function BusinessDashboard({ businessId }: { businessId: string }) {
         {ready && setup.reward?.available_quantity === 0 && <Link className={secondaryButtonClassName+' w-full gap-2'} to={cardUrl+'&seccion=premios'}><Icon name="alert"/>Reponer premio agotado</Link>}
         {setup.business.status !== 'PENDING' && setup.business.status !== 'ACTIVE' && <button className={secondaryButtonClassName+' w-full gap-2'} type="button" disabled={operating} onClick={()=>void refresh()}><Icon name="refresh"/>Actualizar estado</button>}
       </>}
-      <RedemptionCheckout businessId={businessId} enabled={ready && !operating} open={redemptionOpen} onClose={() => setRedemptionOpen(false)} onConfirmed={() => { void loadSetup() }} />
+      {session && <RedemptionCheckout userId={session.user.id} businessId={businessId} enabled={ready && !operating} open={redemptionOpen} onClose={() => setRedemptionOpen(false)} onConfirmed={() => { void loadSetup() }} />}
       <div className={view === 'inicio' && ready ? '' : 'hidden'} inert={view !== 'inicio' || !ready}>
         <JoinCodeSection visible={view === 'inicio' && ready && !redemptionOpen} legacyOpen={legacyInvitation} onOpenChange={setInvitationOpen} businessId={businessId} businessName={setup.business.name} joinCode={ready ? setup.join_code : null} hasActiveCode={ready ? setup.has_active_join_code : false} onSaved={loadSetup} controls={controls} />
       </div>
