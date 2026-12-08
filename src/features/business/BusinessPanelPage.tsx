@@ -1,6 +1,7 @@
 import QRCode from 'qrcode'
 import { AccessHeading } from '../../components/AccessHeading'
 import { StampCheckout } from './StampCheckout'
+import { RedemptionCheckout } from './RedemptionCheckout'
 import { OwnerRewardCatalog } from './OwnerRewardCatalog'
 import { OwnerActivity, OwnerBusiness } from './OwnerOverview'
 import { Icon } from '../../components/Icon'
@@ -172,6 +173,7 @@ function BusinessDashboard({ businessId }: { businessId: string }) {
   const section = view === 'tarjeta' ? requestedSection === 'premios' ? 'premios' : 'programa' : null
   const legacyInvitation = view === 'inicio' && requestedSection === 'invitaciones'
   const [invitationOpen, setInvitationOpen] = useState(false)
+  const [redemptionOpen, setRedemptionOpen] = useState(false)
   const panelUrl = '/panel/' + businessId
   const cardUrl = panelUrl + '?vista=tarjeta'
   const [setup, setSetup] = useState<BusinessSetup | null>(null)
@@ -272,15 +274,17 @@ function BusinessDashboard({ businessId }: { businessId: string }) {
       </div>
       {/* Keep checkout mounted for pending operations; leaving Inicio releases the camera. */}
       <div className={view === 'inicio' && !section ? '' : 'hidden'} inert={view !== 'inicio' || !!section}>
-      {session && <StampCheckout businessId={businessId} userId={session.user.id} rewardName={setup.reward?.name ?? 'Premio'} goal={setup.reward?.cost ?? 1} eligible={setup.business.status === 'ACTIVE' && setup.program?.status === 'ACTIVE' && !!setup.reward?.is_active && setup.branches.some(b=>b.is_active)} disabled={operating} visible={view === 'inicio' && !section && !invitationOpen} />}
+      {session && <StampCheckout businessId={businessId} userId={session.user.id} rewardName={setup.reward?.name ?? 'Premio'} goal={setup.reward?.cost ?? 1} eligible={setup.business.status === 'ACTIVE' && setup.program?.status === 'ACTIVE' && !!setup.reward?.is_active && setup.branches.some(b=>b.is_active)} disabled={operating || redemptionOpen} visible={view === 'inicio' && !section && !invitationOpen && !redemptionOpen} />}
       </div>
       {view === 'inicio' && !section && <>
+        {ready && <button type="button" className={secondaryButtonClassName+' w-full gap-2'} disabled={operating || invitationOpen || redemptionOpen} onClick={() => setRedemptionOpen(true)}><Icon name="gift"/>Canjear premio</button>}
         {canPrepare && !ready && <Link className={primaryButtonClassName+' w-full'} to={cardUrl}>{setup.reward ? 'Ver mi tarjeta' : 'Crea tu tarjeta'}</Link>}
         {ready && setup.reward?.available_quantity === 0 && <Link className={secondaryButtonClassName+' w-full gap-2'} to={cardUrl+'&seccion=premios'}><Icon name="alert"/>Reponer premio agotado</Link>}
         {setup.business.status !== 'PENDING' && setup.business.status !== 'ACTIVE' && <button className={secondaryButtonClassName+' w-full gap-2'} type="button" disabled={operating} onClick={()=>void refresh()}><Icon name="refresh"/>Actualizar estado</button>}
       </>}
+      <RedemptionCheckout businessId={businessId} enabled={ready && !operating} open={redemptionOpen} onClose={() => setRedemptionOpen(false)} onConfirmed={() => { void loadSetup() }} />
       <div className={view === 'inicio' && ready ? '' : 'hidden'} inert={view !== 'inicio' || !ready}>
-        <JoinCodeSection visible={view === 'inicio' && ready} legacyOpen={legacyInvitation} onOpenChange={setInvitationOpen} businessId={businessId} businessName={setup.business.name} joinCode={ready ? setup.join_code : null} hasActiveCode={ready ? setup.has_active_join_code : false} onSaved={loadSetup} controls={controls} />
+        <JoinCodeSection visible={view === 'inicio' && ready && !redemptionOpen} legacyOpen={legacyInvitation} onOpenChange={setInvitationOpen} businessId={businessId} businessName={setup.business.name} joinCode={ready ? setup.join_code : null} hasActiveCode={ready ? setup.has_active_join_code : false} onSaved={loadSetup} controls={controls} />
       </div>
       {view === 'actividad' && <OwnerActivity panelUrl={panelUrl} requestedSection={requestedSection} />}
       {view === 'negocio' && <OwnerBusiness setup={setup} panelUrl={panelUrl} requestedSection={requestedSection} operating={operating} onRefresh={refresh} />}
