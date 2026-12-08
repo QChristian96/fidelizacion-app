@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import QRCode from 'qrcode'
 import { getEmployeeClient } from '../../integrations/supabase/client'
-import { RpcError, redemptionArgs } from '../../integrations/supabase/rpc'
-import type { StampCustomer, StampRequest, RedemptionPreview, RedemptionRequest, RedemptionResult, PendingRedemption } from '../../integrations/supabase/rpc'
+import { RpcError, redemptionArgs, redemptionRecoveryArgs } from '../../integrations/supabase/rpc'
+import type { StampCustomer, StampRequest, RedemptionPreview, RedemptionRequest, RedemptionResult, PendingRedemption, RedemptionRecovery } from '../../integrations/supabase/rpc'
 import { RedemptionCheckout } from '../business/RedemptionCheckout'
 import { StampCheckout } from '../business/StampCheckout'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
@@ -66,6 +66,11 @@ export function EmployeeOperations({businessId,operationToken,onUnauthorized}:{b
     if(error)handleError(error)
     return data as RedemptionResult
   },[operationToken,handleError])
+  const recoverRedemption=useCallback(async(id:string,request:RedemptionRecovery):Promise<Extract<RedemptionResult,{ok:true}>|null>=>{
+    const {data,error}=await getEmployeeClient().rpc('employee_recover_reward_redemption',{...redemptionRecoveryArgs(id,request),operation_token:operationToken})
+    if(error)handleError(error)
+    return data as Extract<RedemptionResult,{ok:true}>|null
+  },[operationToken,handleError])
   async function loadDeliveries(){
     setDeliveryError('')
     setDeliveries(null)
@@ -125,7 +130,7 @@ export function EmployeeOperations({businessId,operationToken,onUnauthorized}:{b
       <button type="button" className={secondaryButtonClassName+' w-full'} disabled={inviteOpen||redemptionOpen||deliveryOpen} onClick={()=>{setDeliveryOpen(true);void loadDeliveries()}}>Entregas pendientes</button>
       <button type="button" className={secondaryButtonClassName+' w-full gap-2'} onClick={()=>void openInvitation()} disabled={!setup.reward}><Icon name="qr"/>Invitar cliente</button>
     </>}
-    <RedemptionCheckout businessId={businessId} enabled={!!setup?.reward} open={redemptionOpen} onClose={()=>setRedemptionOpen(false)} onConfirmed={()=>setRevision(n=>n+1)} inspect={inspectRedemption} confirm={confirmRedemption}/>
+    {setup && <RedemptionCheckout userId={setup.user_id} businessId={businessId} enabled={!!setup?.reward} open={redemptionOpen} onClose={()=>setRedemptionOpen(false)} onConfirmed={()=>setRevision(n=>n+1)} inspect={inspectRedemption} confirm={confirmRedemption} recover={recoverRedemption}/>}
     <BottomSheet open={deliveryOpen} title="Entregas pendientes" onClose={()=>{if(!deliveryMutex.current)setDeliveryOpen(false)}} dismissOnBackdrop={!deliveryBusy}>
       <div className="space-y-3">
         {deliveryError&&<Alert tone="warning">{deliveryError}</Alert>}
