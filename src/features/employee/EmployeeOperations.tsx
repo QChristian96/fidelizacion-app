@@ -26,11 +26,15 @@ export function EmployeeOperations({businessId,operationToken,onUnauthorized}:{b
   },[onUnauthorized])
   useEffect(()=>{
     let live=true
-    void getEmployeeClient().rpc('employee_get_checkout',{target_business_id:businessId,operation_token:operationToken}).then(({data,error})=>{
-      if(!live)return
-      if(error){if(error.code==='42501')onUnauthorized();else setError('No pudimos consultar la tarjeta del negocio.');return}
-      setSetup(data as Checkout)
-    }).catch(()=>{if(live)setError('No pudimos consultar la tarjeta del negocio.')})
+    async function loadCheckout(){
+      try {
+        const {data,error}=await getEmployeeClient().rpc('employee_get_checkout',{target_business_id:businessId,operation_token:operationToken})
+        if(!live)return
+        if(error){if(error.code==='42501')onUnauthorized();else setError('No pudimos consultar la tarjeta del negocio.');return}
+        setSetup(data as Checkout)
+      } catch {if(live)setError('No pudimos consultar la tarjeta del negocio.')}
+    }
+    void loadCheckout()
     return ()=>{live=false}
   },[businessId,operationToken,revision,onUnauthorized])
   const identify=useCallback(async(id:string,code:string):Promise<StampCustomer>=>{
