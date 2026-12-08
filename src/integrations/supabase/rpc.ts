@@ -11,6 +11,20 @@ import type {
 } from './types'
 
 type RpcName =
+  | 'recover_reward_redemption'
+  | 'inspect_reward_redemption'
+  | 'confirm_reward_redemption'
+  | 'get_my_rewards'
+  | 'authorize_reward_redemption'
+  | 'cancel_reward_authorization'
+  | 'get_my_redemptions'
+  | 'list_reward_catalog'
+  | 'create_reward'
+  | 'update_reward'
+  | 'replenish_reward'
+  | 'list_pending_redemptions'
+  | 'deliver_reward_redemption'
+  | 'reverse_reward_redemption'
   | 'register_business'
   | 'review_business'
   | 'resubmit_business'
@@ -210,3 +224,73 @@ export type EmployeeInvitation = {token:string;expires_at:string}
 export function getEmployeeInvitation(businessId:string,employeeId:string) { return callRpc<EmployeeInvitation|null>('get_employee_invitation',{target_business_id:businessId,target_employee_id:employeeId}) }
 export function prepareEmployeeInvitation(businessId:string,employeeId:string,nonce:string,reset:boolean) { return callRpc<EmployeeInvitation>('prepare_employee_invitation',{target_business_id:businessId,target_employee_id:employeeId,request_nonce:nonce,reset_access:reset}) }
 export function createEmployeeWithInvitation(businessId:string,name:string,key:string) { return callRpc<{employee:EmployeeSummary;invitation:EmployeeInvitation|null}>('create_employee_with_invitation',{target_business_id:businessId,employee_name:name,request_key:key}) }
+
+export type CatalogReward = {
+  id: string; version_id: string; version: number; name: string; cost: number
+  available_quantity: number; is_active: boolean; is_initial: boolean
+}
+export type RewardCatalog = { cost_locked: boolean; rewards: CatalogReward[] }
+export type PendingRedemption = {
+  redemption_id: string; reward_name: string; cost: number
+  confirmed_at: string; branch_name: string; receipt: string
+}
+export type CatalogMutation =
+  | { kind: 'create'; name: string; cost: number; stock: number; key: string }
+  | { kind: 'update'; id: string; versionId: string; name: string; cost: number; active: boolean; key: string }
+  | { kind: 'replenish'; id: string; quantity: number; key: string }
+  | { kind: 'deliver'; id: string }
+  | { kind: 'reverse'; id: string; reason: string; key: string }
+
+export function listRewardCatalog(businessId: string) {
+  return callRpc<RewardCatalog>('list_reward_catalog', { target_business_id: businessId })
+}
+export function listPendingRedemptions(businessId: string) {
+  return callRpc<PendingRedemption[]>('list_pending_redemptions', { target_business_id: businessId })
+}
+export function executeCatalogMutation(businessId: string, request: CatalogMutation) {
+  const base = { target_business_id: businessId }
+  switch (request.kind) {
+    case 'create': return callRpc<unknown>('create_reward', { ...base, reward_name: request.name, reward_cost: request.cost, initial_stock: request.stock, request_key: request.key })
+    case 'update': return callRpc<unknown>('update_reward', { ...base, target_reward_id: request.id, expected_version_id: request.versionId, reward_name: request.name, reward_cost: request.cost, reward_active: request.active, request_key: request.key })
+    case 'replenish': return callRpc<unknown>('replenish_reward', { ...base, target_reward_id: request.id, quantity: request.quantity, request_key: request.key })
+    case 'deliver': return callRpc<unknown>('deliver_reward_redemption', { ...base, target_redemption_id: request.id })
+    case 'reverse': return callRpc<unknown>('reverse_reward_redemption', { ...base, target_redemption_id: request.id, reversal_reason: request.reason, request_key: request.key })
+  }
+}
+
+export type CustomerRewards = { balance: number; business_active: boolean; rewards: CatalogReward[] }
+export type RewardAuthorization = { authorization_id: string; qr_token: string; manual_code: string; expires_at: string; reward_name: string; cost: number }
+export type CustomerRedemption = { redemption_id: string; receipt: string; reward_name: string; cost: number; status: 'CONFIRMED' | 'DELIVERED' | 'REVERSED'; confirmed_at: string; delivered_at: string | null; reversed_at: string | null }
+export function getMyRewards(businessId: string) {
+  return callRpc<CustomerRewards>('get_my_rewards', { target_business_id: businessId })
+}
+export function authorizeReward(businessId: string, reward: CatalogReward) {
+  return callRpc<RewardAuthorization>('authorize_reward_redemption', { target_business_id: businessId, target_reward_id: reward.id, expected_version_id: reward.version_id })
+}
+export function cancelRewardAuthorization(businessId: string, authorizationId: string) {
+  return callRpc<{ cancelled: boolean }>('cancel_reward_authorization', { target_business_id: businessId, target_authorization_id: authorizationId })
+}
+export function getMyRedemptions(businessId: string) {
+  return callRpc<CustomerRedemption[]>('get_my_redemptions', { target_business_id: businessId })
+}
+
+export type RedemptionPreview = { ok: true; authorization_id: string; reward_name: string; cost: number; balance: number; remaining_balance: number; expires_at: string } | { ok: false; error: string }
+export type RedemptionRequest = { code: string; authorizationId: string; key: string; deliverNow: boolean }
+export type RedemptionResult = { ok: true; redemption_id: string; status: 'CONFIRMED' | 'DELIVERED' | 'REVERSED'; balance: number; available_quantity: number; idempotent_replay: boolean } | { ok: false; error: string }
+export function inspectRedemption(businessId: string, code: string) {
+  return callRpc<RedemptionPreview>('inspect_reward_redemption', { target_business_id: businessId, redemption_code: code })
+}
+export function redemptionArgs(businessId: string, request: RedemptionRequest) {
+  return { target_business_id: businessId, redemption_code: request.code, expected_authorization_id: request.authorizationId, request_key: request.key, deliver_now: request.deliverNow }
+}
+export function confirmRedemption(businessId: string, request: RedemptionRequest) {
+  return callRpc<RedemptionResult>('confirm_reward_redemption', redemptionArgs(businessId, request))
+}
+
+export type RedemptionRecovery = { authorizationId: string; key: string }
+export function redemptionRecoveryArgs(businessId: string, request: RedemptionRecovery) {
+  return { target_business_id: businessId, target_request_key: request.key, target_authorization_id: request.authorizationId }
+}
+export function recoverRedemption(businessId: string, request: RedemptionRecovery) {
+  return callRpc<Extract<RedemptionResult, { ok: true }> | null>('recover_reward_redemption', redemptionRecoveryArgs(businessId, request))
+}

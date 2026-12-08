@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import QRCode from 'qrcode'
 import { getEmployeeClient } from '../../integrations/supabase/client'
-import { RpcError } from '../../integrations/supabase/rpc'
-import type { StampCustomer, StampRequest } from '../../integrations/supabase/rpc'
+import { RpcError, redemptionArgs, redemptionRecoveryArgs } from '../../integrations/supabase/rpc'
+import type { StampCustomer, StampRequest, RedemptionPreview, RedemptionRequest, RedemptionResult, PendingRedemption, RedemptionRecovery } from '../../integrations/supabase/rpc'
+import { RedemptionCheckout } from '../business/RedemptionCheckout'
 import { StampCheckout } from '../business/StampCheckout'
+import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { BottomSheet } from '../../components/BottomSheet'
 import { Alert, LoadingMessage, inputClassName, secondaryButtonClassName } from '../../components/ui'
 import { Icon } from '../../components/Icon'
@@ -15,6 +17,13 @@ export function EmployeeOperations({businessId,operationToken,onUnauthorized}:{b
   const [error,setError]=useState('')
   const [revision,setRevision]=useState(0)
   const [inviteOpen,setInviteOpen]=useState(false)
+  const [redemptionOpen,setRedemptionOpen]=useState(false)
+  const [deliveryOpen,setDeliveryOpen]=useState(false)
+  const [deliveries,setDeliveries]=useState<PendingRedemption[]|null>(null)
+  const [deliveryError,setDeliveryError]=useState('')
+  const [deliveryBusy,setDeliveryBusy]=useState(false)
+  const [deliveryTarget,setDeliveryTarget]=useState<PendingRedemption|null>(null)
+  const deliveryMutex=useRef(false)
   const [invitation,setInvitation]=useState<Invitation|null>(null)
   const [inviteError,setInviteError]=useState('')
   const [copyStatus,setCopyStatus]=useState('')
@@ -47,6 +56,41 @@ export function EmployeeOperations({businessId,operationToken,onUnauthorized}:{b
     if(error)handleError(error)
     return data as {operation_id:string;balance:number;idempotent_replay:boolean}
   },[operationToken,handleError])
+  const inspectRedemption=useCallback(async(id:string,code:string):Promise<RedemptionPreview>=>{
+    const {data,error}=await getEmployeeClient().rpc('employee_inspect_reward_redemption',{target_business_id:id,redemption_code:code,operation_token:operationToken})
+    if(error)handleError(error)
+    return data as RedemptionPreview
+  },[operationToken,handleError])
+  const confirmRedemption=useCallback(async(id:string,request:RedemptionRequest):Promise<RedemptionResult>=>{
+    const {data,error}=await getEmployeeClient().rpc('employee_confirm_reward_redemption',{...redemptionArgs(id,request),operation_token:operationToken})
+    if(error)handleError(error)
+    return data as RedemptionResult
+  },[operationToken,handleError])
+  const recoverRedemption=useCallback(async(id:string,request:RedemptionRecovery):Promise<Extract<RedemptionResult,{ok:true}>|null>=>{
+    const {data,error}=await getEmployeeClient().rpc('employee_recover_reward_redemption',{...redemptionRecoveryArgs(id,request),operation_token:operationToken})
+    if(error)handleError(error)
+    return data as Extract<RedemptionResult,{ok:true}>|null
+  },[operationToken,handleError])
+  async function loadDeliveries(){
+    setDeliveryError('')
+    setDeliveries(null)
+    try{
+      const {data,error}=await getEmployeeClient().rpc('employee_list_pending_redemptions',{target_business_id:businessId,operation_token:operationToken})
+      if(error)handleError(error)
+      setDeliveries(data as PendingRedemption[])
+    }catch{setDeliveryError('No pudimos consultar las entregas. Reintenta.')}
+  }
+  async function deliver(id:string){
+    if(deliveryMutex.current)return
+    deliveryMutex.current=true;setDeliveryBusy(true);setDeliveryError('')
+    try{
+      const {error}=await getEmployeeClient().rpc('employee_deliver_reward_redemption',{target_business_id:businessId,target_redemption_id:id,operation_token:operationToken})
+      if(error)handleError(error)
+      setDeliveryTarget(null)
+      await loadDeliveries()
+    }catch{setDeliveryError('No pudimos confirmar la entrega. Reintenta la misma operación.')}
+    finally{deliveryMutex.current=false;setDeliveryBusy(false)}
+  }
   async function openInvitation(){
     const version=++requestVersion.current
     setInviteOpen(true);setInvitation(null);setInviteError('');setCopyStatus('')
@@ -81,9 +125,23 @@ export function EmployeeOperations({businessId,operationToken,onUnauthorized}:{b
   return <div className="space-y-3">
     {error?<><Alert tone="error">{error}</Alert><button className={secondaryButtonClassName+' w-full'} onClick={()=>{setError('');setRevision(n=>n+1)}}>Reintentar</button></>:!setup?<LoadingMessage/>:<>
       {!setup.reward&&<Alert tone="info">La tarjeta aún no está disponible. Consulta con el propietario.</Alert>}
-      <StampCheckout key={setup.user_id+businessId} businessId={businessId} userId={setup.user_id} rewardName={setup.reward?.name??''} goal={setup.reward?.cost??1} eligible={!!setup.reward} disabled={!setup.reward} identifyCustomer={identify} awardCustomerStamp={award} visible={!inviteOpen}/>
+      <StampCheckout key={setup.user_id+businessId} businessId={businessId} userId={setup.user_id} rewardName={setup.reward?.name??''} goal={setup.reward?.cost??1} eligible={!!setup.reward} disabled={!setup.reward||redemptionOpen||deliveryOpen} identifyCustomer={identify} awardCustomerStamp={award} visible={!inviteOpen&&!redemptionOpen&&!deliveryOpen}/>
+      <button type="button" className={secondaryButtonClassName+' w-full gap-2'} disabled={!setup.reward||inviteOpen||deliveryOpen||redemptionOpen} onClick={()=>setRedemptionOpen(true)}><Icon name="gift"/>Canjear premio</button>
+      <button type="button" className={secondaryButtonClassName+' w-full'} disabled={inviteOpen||redemptionOpen||deliveryOpen} onClick={()=>{setDeliveryOpen(true);void loadDeliveries()}}>Entregas pendientes</button>
       <button type="button" className={secondaryButtonClassName+' w-full gap-2'} onClick={()=>void openInvitation()} disabled={!setup.reward}><Icon name="qr"/>Invitar cliente</button>
     </>}
+    {setup && <RedemptionCheckout userId={setup.user_id} businessId={businessId} enabled={!!setup?.reward} open={redemptionOpen} onClose={()=>setRedemptionOpen(false)} onConfirmed={()=>setRevision(n=>n+1)} inspect={inspectRedemption} confirm={confirmRedemption} recover={recoverRedemption}/>}
+    <BottomSheet open={deliveryOpen} title="Entregas pendientes" onClose={()=>{if(!deliveryMutex.current)setDeliveryOpen(false)}} dismissOnBackdrop={!deliveryBusy}>
+      <div className="space-y-3">
+        {deliveryError&&<Alert tone="warning">{deliveryError}</Alert>}
+        <button type="button" className={secondaryButtonClassName+' w-full'} disabled={deliveryBusy} onClick={()=>void loadDeliveries()}>Actualizar</button>
+        {!deliveries&&!deliveryError?<LoadingMessage/>:deliveries?.length===0?<p className="text-sm text-fidelia-muted">No hay premios pendientes.</p>:deliveries?.map(item=><article key={item.redemption_id} className="space-y-2 rounded-xl border border-fidelia-line p-3"><h3 className="font-bold break-words">{item.reward_name}</h3><p className="text-sm text-fidelia-muted">Referencia: {item.receipt}</p><button type="button" className={secondaryButtonClassName+' w-full'} disabled={deliveryBusy} onClick={()=>setDeliveryTarget(item)}>Confirmar entrega</button></article>)}
+      </div>
+    </BottomSheet>
+    <ConfirmDialog open={!!deliveryTarget} title="Confirmar entrega" confirmLabel="Confirmar entrega" busy={deliveryBusy} onCancel={()=>{if(!deliveryMutex.current)setDeliveryTarget(null)}} onConfirm={()=>{if(deliveryTarget)void deliver(deliveryTarget.redemption_id)}}>
+      <p>¿Confirmas que entregaste {deliveryTarget?.reward_name}?</p>
+      {deliveryError&&<Alert tone="warning">{deliveryError}</Alert>}
+    </ConfirmDialog>
     <BottomSheet open={inviteOpen} title="Invitar cliente" onClose={closeInvitation}>
       {inviteError?<Alert tone="warning">{inviteError}</Alert>:!invitation?<LoadingMessage/>:<div className="space-y-3 text-center">
         <p className="text-sm text-fidelia-muted">Tu cliente escanea con su celular y obtiene su tarjeta gratis.</p>

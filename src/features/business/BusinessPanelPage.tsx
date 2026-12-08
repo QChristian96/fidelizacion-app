@@ -1,6 +1,8 @@
 import QRCode from 'qrcode'
 import { AccessHeading } from '../../components/AccessHeading'
 import { StampCheckout } from './StampCheckout'
+import { RedemptionCheckout } from './RedemptionCheckout'
+import { OwnerRewardCatalog } from './OwnerRewardCatalog'
 import { OwnerActivity, OwnerBusiness } from './OwnerOverview'
 import { Icon } from '../../components/Icon'
 import type { IconName } from '../../components/Icon'
@@ -171,6 +173,7 @@ function BusinessDashboard({ businessId }: { businessId: string }) {
   const section = view === 'tarjeta' ? requestedSection === 'premios' ? 'premios' : 'programa' : null
   const legacyInvitation = view === 'inicio' && requestedSection === 'invitaciones'
   const [invitationOpen, setInvitationOpen] = useState(false)
+  const [redemptionOpen, setRedemptionOpen] = useState(false)
   const panelUrl = '/panel/' + businessId
   const cardUrl = panelUrl + '?vista=tarjeta'
   const [setup, setSetup] = useState<BusinessSetup | null>(null)
@@ -271,15 +274,17 @@ function BusinessDashboard({ businessId }: { businessId: string }) {
       </div>
       {/* Keep checkout mounted for pending operations; leaving Inicio releases the camera. */}
       <div className={view === 'inicio' && !section ? '' : 'hidden'} inert={view !== 'inicio' || !!section}>
-      {session && <StampCheckout businessId={businessId} userId={session.user.id} rewardName={setup.reward?.name ?? 'Premio'} goal={setup.reward?.cost ?? 1} eligible={setup.business.status === 'ACTIVE' && setup.program?.status === 'ACTIVE' && !!setup.reward?.is_active && setup.branches.some(b=>b.is_active)} disabled={operating} visible={view === 'inicio' && !section && !invitationOpen} />}
+      {session && <StampCheckout businessId={businessId} userId={session.user.id} rewardName={setup.reward?.name ?? 'Premio'} goal={setup.reward?.cost ?? 1} eligible={setup.business.status === 'ACTIVE' && setup.program?.status === 'ACTIVE' && !!setup.reward?.is_active && setup.branches.some(b=>b.is_active)} disabled={operating || redemptionOpen} visible={view === 'inicio' && !section && !invitationOpen && !redemptionOpen} />}
       </div>
       {view === 'inicio' && !section && <>
+        {ready && <button type="button" className={secondaryButtonClassName+' w-full gap-2'} disabled={operating || invitationOpen || redemptionOpen} onClick={() => setRedemptionOpen(true)}><Icon name="gift"/>Canjear premio</button>}
         {canPrepare && !ready && <Link className={primaryButtonClassName+' w-full'} to={cardUrl}>{setup.reward ? 'Ver mi tarjeta' : 'Crea tu tarjeta'}</Link>}
         {ready && setup.reward?.available_quantity === 0 && <Link className={secondaryButtonClassName+' w-full gap-2'} to={cardUrl+'&seccion=premios'}><Icon name="alert"/>Reponer premio agotado</Link>}
         {setup.business.status !== 'PENDING' && setup.business.status !== 'ACTIVE' && <button className={secondaryButtonClassName+' w-full gap-2'} type="button" disabled={operating} onClick={()=>void refresh()}><Icon name="refresh"/>Actualizar estado</button>}
       </>}
+      {session && <RedemptionCheckout userId={session.user.id} businessId={businessId} enabled={ready && !operating} open={redemptionOpen} onClose={() => setRedemptionOpen(false)} onConfirmed={() => { void loadSetup() }} />}
       <div className={view === 'inicio' && ready ? '' : 'hidden'} inert={view !== 'inicio' || !ready}>
-        <JoinCodeSection visible={view === 'inicio' && ready} legacyOpen={legacyInvitation} onOpenChange={setInvitationOpen} businessId={businessId} businessName={setup.business.name} joinCode={ready ? setup.join_code : null} hasActiveCode={ready ? setup.has_active_join_code : false} onSaved={loadSetup} controls={controls} />
+        <JoinCodeSection visible={view === 'inicio' && ready && !redemptionOpen} legacyOpen={legacyInvitation} onOpenChange={setInvitationOpen} businessId={businessId} businessName={setup.business.name} joinCode={ready ? setup.join_code : null} hasActiveCode={ready ? setup.has_active_join_code : false} onSaved={loadSetup} controls={controls} />
       </div>
       {view === 'actividad' && <OwnerActivity panelUrl={panelUrl} requestedSection={requestedSection} />}
       {view === 'negocio' && <OwnerBusiness setup={setup} panelUrl={panelUrl} requestedSection={requestedSection} operating={operating} onRefresh={refresh} />}
@@ -289,14 +294,8 @@ function BusinessDashboard({ businessId }: { businessId: string }) {
         {setup.reward && <section className="grid gap-2 rounded-[20px] border border-fidelia-line bg-white p-4"><h2 className="text-lg font-bold">Reglas del programa</h2><p className="text-sm">Un sello por compra válida.</p><p className="text-sm text-fidelia-muted">{setup.program?.rules_locked ? 'Meta y condiciones protegidas por afiliaciones anteriores.' : 'Puedes ajustar las reglas antes de afiliar clientes.'}</p></section>}
       </div>
       <div className={section === 'premios' ? 'space-y-3' : 'hidden'} inert={section !== 'premios'}>
-        <section className="grid gap-3 rounded-[20px] border border-fidelia-line bg-white p-4">
-          {setup.reward ? <>
-            <div className="flex items-center gap-3"><span className="grid size-12 shrink-0 place-items-center rounded-xl bg-fidelia-mint text-fidelia-brand"><Icon name="gift" className="size-6"/></span><div className="min-w-0 flex-1"><h2 className="break-words font-bold">{setup.reward.name}</h2><p className="text-sm text-fidelia-muted">{setup.reward.cost} sellos · {setup.reward.is_active?'Visible':'No disponible'}</p></div></div>
-            <div className="flex items-center justify-between gap-2 border-t border-fidelia-line pt-3"><div className="min-w-0"><p className="text-xs text-fidelia-muted">Disponibles</p><p className="break-words text-2xl font-bold">{setup.reward.available_quantity}</p></div>{setup.reward.available_quantity===0 && <span className="rounded-lg bg-amber-50 px-2 py-1 text-xs font-semibold text-amber-900">Agotado</span>}</div>
-          </> : <p className="text-sm text-fidelia-muted">Primero configura tu tarjeta para registrar un premio.</p>}
-          <InventorySection visible={section === 'premios'} businessId={businessId} canReplenish={['PENDING', 'ACTIVE'].includes(setup.business.status) && setup.reward?.is_active === true} onSaved={loadSetup} controls={controls} />
-        </section>
-        <p className="text-xs text-fidelia-muted">Por ahora puedes administrar el inventario de tu primer premio. Los premios adicionales y canjes se habilitarán en una próxima entrega.</p>
+        {session && <OwnerRewardCatalog businessId={businessId} userId={session.user.id} visible={section === 'premios'} canManage={canPrepare} hasInitial={!!setup.reward} initialStock={setup.reward?.available_quantity} initialVersion={setup.reward?.version} canDeliver={setup.business.status === 'ACTIVE'} operating={operating} beginOperation={beginOperation} endOperation={endOperation} onSaved={loadSetup} />}
+        <InventorySection visible={section === 'premios'} businessId={businessId} canReplenish={canPrepare && setup.reward?.is_active === true} onSaved={loadSetup} controls={controls} />
       </div>
 
     </section>

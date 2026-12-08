@@ -74,3 +74,8 @@ Referencias: https://supabase.com/docs/guides/auth/sessions ; https://supabase.c
 
 ## EV02B-UX — Implementación integrada en rama
 - Migración 20261208030106: clave HMAC privada generada en instalación, nonce único, recuperación OWNER con comprobación hash y vigencia, alta+invitación atómica, compatibilidad legacy (renovación explícita), listado con estado sin token. TeamPanel conserva lista y detalle, alta automática, recuperación y renovación, reset transaccional. 7 nuevas pruebas pgTAP; CI y advisors pendientes. No merge ni despliegue. Limitaciones: respuesta incierta se reintenta en memoria; no se añade persistencia de solicitudes entre recargas. Compartir por copia de enlace, QR existente.
+
+## Cierre EV02B-UX — 2026-12-07 (hora Perú)
+- PR #20 integrado en 637c8ef0e15dd00c9ae248d1ec9a11bca2e0c866. Run #55 de rama y #56 (47977648846) main exitosos; 347 pgTAP + 110 runner = 457 comprobaciones. Run #56 aplicó exclusivamente 20261208030106_ev02b_ux_recoverable_invitations.sql, historial remoto 13/14 antes y 14/14 después, Data API sin esquema private; deploy https://4a3c7dc4.fidelizacion-dev.pages.dev.
+- Advisors locales del esquema actualizado reportados: 0 ERROR, 0 WARN, 10 INFO RLS sin política intencional, incluida private.employee_invitation_keys sin grants directos. Responsable reporta 15/15 comprobaciones UX y aprueba cierre. EV02B P01–P10 reportados exitosos; sin totales inventados para paquetes no detallados. No equivale a auditoría integral ni piloto autorizado.
+- Limitaciones conservadas: invitaciones legacy requieren renovación expresa; reintentos alta/reset en memoria, no persistentes entre recargas. Inactividad servidor desde última RPC comercial. Autonomía con usuarios nuevos y pruebas físicas exhaustivas pendientes EV05.

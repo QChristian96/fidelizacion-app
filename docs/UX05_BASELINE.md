@@ -71,3 +71,6 @@ Aprobado tras manual 07 (15/15 reportadas, móvil independiente). Tarjeta y list
 
 ## Ajuste EV02B aprobado (2026-12-07)
 En sustitución de la emisión de PIN por propietario: este comparte invitación individual y empleado crea su PIN en activación. Local principal por defecto, rol operativo fijo, restablecimiento/revocación por propietario, identidad dedicada y controles de sesión internos; sin módulo de dispositivos ni caja compartida. Ver [plan simplificado](EV02B_SIMPLIFIED_PLAN.md); mecanismo técnico aún pendiente de validación.
+
+## EV03 — Reglas aprobadas
+Ver [contrato EV03](EV03_IMPLEMENTATION_PLAN.md). Autorización explícita de cliente de 60 segundos prevalece sobre simulación de identificación ordinaria V4; costo protegido desde primera afiliación, saldo compartido, entrega diferida y reversión OWNER antes de entrega.
