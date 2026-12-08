@@ -15,3 +15,7 @@ Base: main 637c8ef0e15dd00c9ae248d1ec9a11bca2e0c866. Referencias: UX05_BASELINE.
 5. CI de rama, advisors locales, PR y autorización explícita de merge, main/deploy, aceptación manual focalizada. No cambios de workflow.
 ## Verificación
 Pruebas nuevas para doble canje, última unidad simultánea, saldo insuficiente, expiración, token ajeno/reutilizado, stock agotado, cambio versión, revocación empleado, aislamiento, entrega y reversión concurrentes, no doble descuento, rollback y compatibilidad EV02. No se declara implementación ni validación en esta fase documental. Decisión técnica conservadora: premio inicial no se oculta debido a dependencias actuales; revisar contrato antes de ampliar esta capacidad. 
+
+## EV03.1 — Catálogo candidato
+- Migración CLI 20261208034611_ev03_reward_catalog.sql: cinco RPC nuevas, helpers privados revocados, bloqueo negocio/programa, journal idempotente en auditoría existente, historial de versiones y stock independiente. Cambios de visibilidad crean versión para impedir reuso futuro de autorizaciones. Premio inicial conserva reposición anterior y permanece visible. Consulta cliente devuelve saldo compartido y solo premios visibles. Sin nuevos grants de tablas ni nuevas dependencias.
+- Prueba 008 con fixture aislado y comprobaciones de permisos, replay, costo protegido, visibilidad y stock. CI/advisors pendientes; no se han ejecutado estas pruebas. No merge/deploy. Migraciones de canje y entrega pendientes; no habilitar UI aún.
