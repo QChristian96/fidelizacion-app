@@ -148,3 +148,6 @@ EV-01 y EV-01.1 cerradas para desarrollo (2026-12-05). Línea base funcional: PR
 Las instrucciones obligatorias para agentes y colaboradores están en [AGENTS.md](AGENTS.md). No se deben realizar commits ni avanzar de etapa sin autorización.
 
 El flujo de colaboración acordado utiliza ramas temporales, ChatGPT para cambios acotados y OpenCode bajo demanda. El workflow existente se dispara solo por push a `main` o manualmente; no hay validación automática de cada push de rama. No integrar a `main` hasta aprobar el alcance, revisar el diff y completar las pruebas preintegración aplicables.
+
+## Estado actualizado — 2026-12-08
+EV01/EV01.1, UX09, EV02 y EV03 validadas en desarrollo. EV03: PR #21, [run #59](https://github.com/QChristian96/fidelizacion-app/actions/runs/47997160936), 464 pruebas pgTAP y 70/70 manuales reportadas. EV04 complementaria diferida por decisión del responsable. EV05 focalizada y piloto interno con datos limpios (conservar administrador) preceden a cualquier piloto comercial. Ver [plan vigente](docs/06-plan-implementacion.md) y [progreso](docs/09-progreso.md). No se ha ejecutado limpieza ni autorizado uso comercial.
