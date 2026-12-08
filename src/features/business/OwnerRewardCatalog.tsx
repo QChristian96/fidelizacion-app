@@ -6,7 +6,7 @@ import { executeCatalogMutation, isDefinitiveInputError, listRewardCatalog, list
 import type { CatalogMutation, CatalogReward, PendingRedemption, RewardCatalog } from '../../integrations/supabase/rpc'
 
 type Editor = { kind: 'create' } | { kind: 'update' | 'replenish'; reward: CatalogReward } | { kind: 'deliver' | 'reverse'; redemption: PendingRedemption }
-type Props = { businessId: string; userId: string; visible: boolean; canManage: boolean; hasInitial: boolean; canDeliver: boolean; operating: boolean; beginOperation: () => boolean; endOperation: () => void; onSaved: () => Promise<void> }
+type Props = { businessId: string; userId: string; visible: boolean; canManage: boolean; hasInitial: boolean; initialStock: number | undefined; initialVersion: number | undefined; canDeliver: boolean; operating: boolean; beginOperation: () => boolean; endOperation: () => void; onSaved: () => Promise<void> }
 const maxInteger = 2147483647
 const message = (e: unknown) => e instanceof Error ? e.message : 'No pudimos confirmar la operación.'
 function readPending(key: string): CatalogMutation | null {
@@ -16,7 +16,7 @@ function readPending(key: string): CatalogMutation | null {
   if (!v || !['create','update','replenish','deliver','reverse'].includes(v.kind)) throw new Error('No pudimos leer la solicitud pendiente. Solicita asistencia.')
   return v
 }
-export function OwnerRewardCatalog({ businessId, userId, visible, canManage, hasInitial, canDeliver, operating, beginOperation, endOperation, onSaved }: Props) {
+export function OwnerRewardCatalog({ businessId, userId, visible, canManage, hasInitial, initialStock, initialVersion, canDeliver, operating, beginOperation, endOperation, onSaved }: Props) {
   const storageKey = 'fideliza.ev03.owner.' + userId + '.' + businessId
   const [catalog, setCatalog] = useState<RewardCatalog | null>(null)
   const [deliveries, setDeliveries] = useState<PendingRedemption[] | null>(null)
@@ -24,8 +24,12 @@ export function OwnerRewardCatalog({ businessId, userId, visible, canManage, has
   const [deliveryError, setDeliveryError] = useState('')
   const [notice, setNotice] = useState('')
   const [editor, setEditor] = useState<Editor | null>(null)
-  const [pending, setPending] = useState<CatalogMutation | null>(null)
-  const [storageError, setStorageError] = useState('')
+  const [initialStorage] = useState(() => {
+    try { return { pending: readPending(storageKey), error: '' } }
+    catch (e) { return { pending: null, error: message(e) } }
+  })
+  const [pending, setPending] = useState<CatalogMutation | null>(initialStorage.pending)
+  const [storageError, setStorageError] = useState(initialStorage.error)
   const [saving, setSaving] = useState(false)
   const [revision, setRevision] = useState(0)
   const [name, setName] = useState('')
@@ -42,14 +46,20 @@ export function OwnerRewardCatalog({ businessId, userId, visible, canManage, has
     }
     listPendingRedemptions(businessId).then(value => { if (live) { setDeliveries(value); setDeliveryError('') } }).catch(e => { if (live) { setDeliveries(null); setDeliveryError(message(e)) } })
     return () => { live = false }
-  }, [businessId, visible, canManage, hasInitial, revision])
+  }, [businessId, visible, canManage, hasInitial, initialStock, initialVersion, revision])
   function inspectStorage() {
     try { const value = readPending(storageKey); setPending(value); setStorageError(''); return value }
     catch (e) { setStorageError(message(e)); throw e }
   }
   useEffect(() => {
     if (!visible) return
-    try { setPending(readPending(storageKey)); setStorageError('') } catch (e) { setStorageError(message(e)) }
+    function sync() {
+      try { setPending(readPending(storageKey)); setStorageError('') } catch (e) { setStorageError(message(e)) }
+    }
+    function onStorage(event: StorageEvent) { if (event.key === storageKey || event.key === null) sync() }
+    window.addEventListener('storage', onStorage)
+    window.addEventListener('focus', sync)
+    return () => { window.removeEventListener('storage', onStorage); window.removeEventListener('focus', sync) }
   }, [visible, storageKey])
   function open(value: Editor) {
     try { if (inspectStorage()) return } catch { return }
@@ -67,7 +77,7 @@ export function OwnerRewardCatalog({ businessId, userId, visible, canManage, has
     setSaving(true)
     setNotice('')
     let sent = false
-    try {
+    async function run() {
       const stored = inspectStorage()
       if (retry ? JSON.stringify(stored) !== JSON.stringify(request) : !!stored) throw new Error('La solicitud pendiente cambió. Revisa antes de continuar.')
       if (!retry) { localStorage.setItem(storageKey, JSON.stringify(request)); setPending(request) }
@@ -79,6 +89,10 @@ export function OwnerRewardCatalog({ businessId, userId, visible, canManage, has
       setNotice('Operación confirmada.')
       setRevision(n => n + 1)
       await onSaved()
+    }
+    try {
+      if (navigator.locks) await navigator.locks.request(storageKey, run)
+      else await run()
     } catch (e) {
       if (sent && !retry && isDefinitiveInputError(e)) {
         try { if (JSON.stringify(readPending(storageKey)) === JSON.stringify(request)) localStorage.removeItem(storageKey); inspectStorage() } catch { /* preserve pending */ }
@@ -101,10 +115,11 @@ export function OwnerRewardCatalog({ businessId, userId, visible, canManage, has
     void execute(request, false)
   }
   const blocked = operating || saving || !!pending || !!storageError
+  const pendingLabel = pending?.kind === 'create' ? 'Crear premio' : pending?.kind === 'update' ? 'Editar premio' : pending?.kind === 'replenish' ? 'Reponer inventario' : pending?.kind === 'deliver' ? 'Confirmar entrega' : 'Corregir canje'
   const title = editor?.kind === 'create' ? 'Nuevo premio' : editor?.kind === 'update' ? 'Editar premio' : editor?.kind === 'replenish' ? 'Reponer inventario' : editor?.kind === 'deliver' ? 'Confirmar entrega' : 'Corregir canje'
   return <div className="space-y-3">
     {storageError && <Alert tone="error">{storageError}</Alert>}
-    {pending && <section className="space-y-2 rounded-xl border border-amber-300 bg-white p-3"><Alert tone="warning">Hay una solicitud sin confirmar. Reintenta la misma operación antes de iniciar otra.</Alert><button type="button" className={primaryButtonClassName+' w-full'} disabled={operating || saving || !!storageError} onClick={() => void execute(pending, true)}>Reintentar solicitud</button></section>}
+    {pending && <section className="space-y-2 rounded-xl border border-amber-300 bg-white p-3"><Alert tone="warning">Hay una solicitud sin confirmar: {pendingLabel}. Reintenta la misma operación antes de iniciar otra.</Alert><button type="button" className={primaryButtonClassName+' w-full'} disabled={operating || saving || !!storageError} onClick={() => void execute(pending, true)}>Reintentar solicitud</button></section>}
     {notice && <p role="status" className="rounded-xl border border-fidelia-line bg-white p-3 text-sm">{notice}</p>}
     <section className="space-y-3 rounded-[20px] border border-fidelia-line bg-white p-4">
       <div className="flex items-center justify-between gap-2"><h2 className="text-lg font-bold">Mis premios</h2>{canManage && hasInitial && catalog && <button type="button" className={primaryButtonClassName} disabled={blocked} onClick={() => open({kind:'create'})}>Nuevo</button>}</div>
@@ -118,7 +133,7 @@ export function OwnerRewardCatalog({ businessId, userId, visible, canManage, has
       <div className="flex items-center justify-between gap-2"><h2 className="text-lg font-bold">Por entregar</h2><button type="button" className={secondaryButtonClassName} disabled={operating} onClick={() => setRevision(n => n+1)}>Actualizar</button></div>
       {deliveryError ? <Alert tone="error">{deliveryError}</Alert> : !deliveries ? <LoadingMessage/> : deliveries.length === 0 ? <p className="text-sm text-fidelia-muted">No hay premios pendientes.</p> : deliveries.map(redemption => <article key={redemption.redemption_id} className="space-y-2 border-t border-fidelia-line pt-3"><h3 className="break-words font-bold">{redemption.reward_name}</h3><p className="text-sm text-fidelia-muted">{redemption.receipt} · {redemption.branch_name} · {redemption.cost} sellos</p><p className="text-xs text-fidelia-muted">{new Date(redemption.confirmed_at).toLocaleString('es-PE')}</p><div className="grid grid-cols-2 gap-2"><button type="button" className={primaryButtonClassName} disabled={blocked || !canDeliver} onClick={() => open({kind:'deliver',redemption})}>Entregar</button><button type="button" className={secondaryButtonClassName} disabled={blocked} onClick={() => open({kind:'reverse',redemption})}>Corregir</button></div></article>)}
     </section>
-    <BottomSheet open={visible && !!editor && !pending} title={title} dismissOnBackdrop={!saving} onClose={() => { if (!busy.current) setEditor(null) }}>
+    <BottomSheet open={visible && !!editor && (!pending || saving)} title={title} dismissOnBackdrop={!saving} onClose={() => { if (!busy.current) setEditor(null) }}>
       {editor && <form className="space-y-3" onSubmit={submit}>
         {notice && <Alert tone="warning">{notice}</Alert>}
         <fieldset disabled={blocked} className="space-y-3">
